@@ -1,0 +1,27 @@
+# PHS-23 Online payment and webhooks
+
+Status: needs-info
+Delivery: open
+Priority: P1
+Blocked by: 22
+Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner); OD-02/OQ-15 (provider); OD-16 (late payment)
+
+## Scope
+
+`/payment-intents`, `/webhooks/payments/{provider}/{webhookKey}`; payment polling (J02), intent expiry (J03).
+
+## Requirements
+
+FR-PAY-007, FR-PAY-006 (S). Every `AT-<FR>.ACn` of these FRs applies (STD §3).
+
+## Tests
+
+TC-BR-109, TC-CON-030..034, TC-CON-050..052, TC-DB-023, TC-NJ-034, TC-SEC-076, TC-SEC-088, TC-ST-100, TC-ST-101, E2E-SC-24, E2E-SC-25
+
+## Acceptance criteria
+
+- Duplicate callbacks processed once
+- Late-payment workaround (OD-16)
+- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+
+## Comments

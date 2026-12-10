@@ -1,0 +1,26 @@
+# Contract lint (ADR-004, NFR-MNT-04, TC-API-001). Errors fail the build.
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-tag-defined: error
+  phsms-problem-response:
+    description: Every operation declares at least one 4xx response (RFC 9457 problem details).
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete]"
+    then:
+      field: responses
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          not:
+            propertyNames:
+              not:
+                pattern: "^4"
+  phsms-problem-media-type:
+    description: Inline 4xx/5xx responses use application/problem+json.
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete].responses[?(@property.match(/^[45]/))].content"
+    then:
+      field: application/problem+json
+      function: truthy

@@ -1,0 +1,194 @@
+# 06 – Authentication, Authorization and Security
+
+| Field | Value |
+|---|---|
+| Document ID | PHSMS-SDS-06 |
+| Version | 0.1.0 |
+| Status | Draft |
+| Related | [SRS 17 Security & Privacy](../requirements/17-security-and-privacy.md), [SRS 03 §6 Role matrix](../requirements/03-stakeholders-and-actors.md#6-rolepermission-matrix-role-templates), [SRS Global Rules](../requirements/06-business-rules/global-business-rules.md), [04 §7–8](04-api-design.md#7-frontend-authentication-integration) |
+
+## 1. Security architecture overview
+
+```mermaid
+flowchart LR
+  B["Browser (frontend repo)"] -->|"TLS 1.2+ / HSTS"| P["Reverse proxy (Caddy)<br/>TLS, body size limit"]
+  P --> F1["RequestIdFilter"] --> F2["RateLimitFilter"] --> F3["CORS"] --> F4["BearerTokenFilter<br/>(JWT ES256)"] --> F5["SessionCheck<br/>(revocation ≤ 60 s)"] --> F6["ContextFilter<br/>(RequestContext, app.org_id)"]
+  F6 --> C["Controller"] --> S["Application service<br/>AuthorizationService.require(...)"]
+  S --> DB[("PostgreSQL + RLS")]
+```
+
+## 2. Authentication
+
+### 2.1 Mechanisms (ADR-005)
+
+| Item | Design | Requirement |
+|---|---|---|
+| Identity store | Own `iam` schema; one platform identity per person | DEC-01, BR-DAT-012 |
+| Password hashing | Argon2id (m = 19 MiB, t = 2, p = 1; parameters in config, rehash on login when they change) | NFR-SEC-01 |
+| Password policy | Min 8 (owner) / 10 (staff), max 128, no composition rules, breached-password check against a local list (OD-08) | NFR-SEC-01 |
+| Contact verification | 6-digit OTP, hashed, 5 min expiry, ≤ 5 attempts, 60 s resend cooldown, per-destination and per-IP limits | FR-AUTH-002, NFR-SEC-06 |
+| Lockout | After N consecutive failures (N = 5, configurable) the account is temporarily locked with exponential back-off (1, 2, 4 … min, max 60 min) and the user is notified; a successful sign-in after the lock ends or a password reset clears the counter. The per-identifier rate limit (§9) is aligned with N | FR-AUTH-003.AC2, THR-12 |
+| Second factor | TOTP (preferred), SMS or email OTP fallback, 10 single-use recovery codes. Available to every user. Mandatory for PLATFORM_ADMIN, PLATFORM_SUPPORT, ORG_OWNER and any role the organization flags as privileged (organization setting listing privileged role codes; off by default for other templates) — exactly the BR-SEC-010 scope | NFR-SEC-02, BR-SEC-010 |
+| Step-up | Re-authentication (password + second factor) valid 5 min; required for role grants, exports, merges, refunds above threshold, break-glass approval | BR-SEC-010 |
+| Social sign-in | Google OIDC authorization code + PKCE, code exchanged by the backend; `id_token` verified (iss, aud, nonce); sign-in only for an already linked identity or new registration; never auto-link by email | FR-AUTH-004, EXT-05 |
+| Account recovery | OTP to a verified channel; revokes all sessions on success | FR-AUTH-005, BR-SEC-006 |
+
+### 2.2 Tokens and sessions
+
+| Token | Format | Lifetime | Storage (browser) |
+|---|---|---|---|
+| Access token | JWT, ES256, `kid` header; claims `sub`, `sid`, `ctx {type, org, emp, branches}`, `amr`, `auth_time`, `exp`, `iat`, `jti` | 5 min | Memory only |
+| Refresh token | 256-bit random, stored as SHA-256 hash, rotated on every use, family-based reuse detection | Staff: 30 min idle / 12 h absolute; Owner: 30 days idle / 90 days absolute (PROPOSED) | Cookie `__Secure-phsms_rt`; `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` |
+
+- **Revocation within 60 s (NFR-SEC-12, BR-SEC-006):** every request checks the session (`sid`) and the user's `authz_epoch` through a Caffeine cache with 30 s TTL. Revocation (logout, offboarding, role change, password reset) marks the session and bumps the epoch; the event E-12 also evicts the local cache immediately.
+- **Permissions are not in the token.** They are resolved per request from the active context's role assignments (cached with the same 30 s TTL), so role changes take effect without re-login.
+- **Signing keys:** ES256 key pair from the secret store; JWKS endpoint `/.well-known/jwks.json` for future consumers; rotation with overlapping `kid`s.
+
+### 2.3 Sign-in sequence with 2FA
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant FE as Frontend
+  participant API as identity
+  participant DB as PostgreSQL
+  FE->>API: POST /auth/login {identifier, password}
+  API->>DB: load user + credential, check lockout
+  API->>API: Argon2id verify (constant-time path for unknown users)
+  alt 2FA required
+    API->>DB: create LOGIN_2FA challenge
+    API-->>FE: 202 {challengeId, methods}
+    FE->>API: POST /auth/login/2fa {challengeId, method, code}
+    API->>DB: verify, consume challenge
+  end
+  API->>DB: create auth_session + refresh_token (family)
+  API->>DB: audit LOGIN_SUCCESS
+  API-->>FE: 200 {accessToken, context} + Set-Cookie refresh
+  Note over FE,API: later
+  FE->>API: POST /auth/refresh (cookie, X-PHSMS-CSRF)
+  API->>DB: token used? → revoke family (theft) : mark used, issue new
+  API-->>FE: 200 {accessToken} + rotated cookie
+```
+
+### 2.4 Context switching (FR-AUTH-012, BR-SEC-003)
+
+- A session has one active context: `OWNER`, `STAFF(org, employee, branch scope)` or `PLATFORM`.
+- `POST /auth/context` validates membership and active role assignments, updates the session, and returns a new access token. Permissions from different organizations, or from owner and staff contexts, are never combined.
+- `/me/**` has two kinds of endpoints. **Account endpoints** (`/me/sessions`, `/me/2fa/**`, `/me/contexts`, `/me/notifications`, `/me/notification-preferences`, `/me/consents`, `/me/invitations/**`, `/me/data-subject-requests`) accept any context, because they act on the user, not on tenant data. **Owner endpoints** (pets, appointments, payments, quotations, approvals, timeline) require `OWNER` context. Staff endpoints reject `OWNER` tokens. The staff day schedule is `/staff-schedule` (STAFF context), not under `/me`.
+
+## 3. Browser integration: CORS, cookies, CSRF
+
+| Topic | Design |
+|---|---|
+| CORS | Exact origin allow-list per environment ([04 §8](04-api-design.md#8-cors)). Credentials allowed. |
+| Site topology (OD-03) | **Preferred:** frontend and API on subdomains of one registrable domain → refresh cookie is first-party (`SameSite=Strict`). **Fallback A:** frontend host proxies `/api/*` to the backend (same origin; works on Vercel/Netlify/Cloudflare Pages rewrites). **Fallback B (not recommended):** cross-site cookie `SameSite=None; Partitioned` — breaks in browsers that block third-party cookies. |
+| CSRF | Bearer-token endpoints are not CSRF-exposed (no ambient credentials). The two cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-PHSMS-CSRF: 1` (forces a CORS preflight) **and** an `Origin` in the allow-list. |
+| XSS impact limits | Access token in memory only; refresh token unreadable by JS; short token lifetime. CSP is the frontend's responsibility. |
+| API response headers | `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (NFR-SEC-04) |
+| Return URLs | Payment `returnUrl` and OAuth `redirectUri` must match the origin allow-list (open-redirect protection). |
+
+## 4. Tenant isolation
+
+Defence in depth for BR-SEC-001 / THR-03 / RSK-04:
+
+| Layer | Control |
+|---|---|
+| 1 Token | Organization comes from the session's active context, never from URL or body |
+| 2 Service | `AuthorizationService.require(permission, target)` checks `target.orgId == ctx.orgId` and branch scope (BR-SEC-002) |
+| 3 Repository | Base repository adds `org_id = :ctxOrg` to every tenant query; Hibernate `@TenantId`-style discriminator on tenant entities |
+| 4 Database | RLS policies on tenant tables using `SET LOCAL app.org_id`, fail-closed when unset; bypass only by connection role (`phsms_jobs`, `phsms_xread`), never by a session variable; composite tenant FKs prevent cross-tenant links ([03 §1](03-data-model.md#1-physical-conventions)) |
+| 5 Caches, jobs, exports | Tenant ID in every cache key; jobs iterate tenants explicitly and set `app.org_id` per tenant; exports scoped to the active org |
+| 6 Tests | Multi-tenant fixture: every endpoint is called with another tenant's IDs and must return 404 (NFR-SEC-03) |
+
+Cross-tenant reads exist only for: owner-visible projections (`/me/**`), consented sharing (R2, BR-PET-005), break-glass (BR-SEC-005). Each is a dedicated read-only repository on the `phsms_xread` pool ([03 §2](03-data-model.md#2-database-roles)) with a mandatory predicate (current ownership or delegation scope; active sharing consent and category; active grant) and its own audit action. Webhook tenant resolution (`merchant_account.webhook_key`) uses the same pool, then switches to `app.org_id` of the resolved tenant for processing.
+
+## 5. Authorization model
+
+### 5.1 Permission evaluation
+
+```
+allowed = context.type matches endpoint audience
+      AND permission ∈ union(roles of active context)          -- BR-SEC-003
+      AND target.orgId == context.orgId                          -- BR-SEC-001
+      AND (role scope = ORG OR target.branchId ∈ scope.branches) -- BR-SEC-002
+      AND qualification valid, if the permission requires one    -- BR-MED-001, DEC-18
+      AND object rule holds (e.g. attending vet for draft edit, not own invoice for discount)
+fields  = filter by field class (ADMIN_SUMMARY / CLINICAL / ALERTS)  -- BR-SEC-004
+```
+
+- Permission codes are `resource.action` (e.g. `encounter.finalize`, `refund.approve`, `report.export`), seeded from the SRS role matrix as **role templates** (FR-AUTH-008). Custom roles (R4) can only select from the catalogue and cannot exceed BR-SEC-004 limits.
+- Clinical read scope across branches is an organization setting (`CLINICAL_ACCESS` policy), default **organization-wide read for veterinarians** as proposed in SRS 17 §4; OQ-03 may change the default (OD-04).
+- Manager full clinical read is off by default and audited when on (BR-SEC-004 b).
+- Caregivers: owner-context checks include delegation scopes and expiry (BR-SEC-008).
+- Privilege escalation guards: a Branch Manager cannot grant ORG_OWNER or roles outside their branches; grants need step-up (THR-05, FR-AUTH-009).
+
+### 5.2 Owner-visible data (BR-SEC-007)
+
+Owner endpoints read through dedicated projections that include only: finalized encounter versions' owner summaries, vaccination records, issued prescriptions, released lab results (if the org enables it), surgery owner summaries, grooming and boarding records, invoices and receipts. Drafts and staff-only notes are never selected.
+
+### 5.3 Break-glass (BR-SEC-005, FR-ADM-004)
+
+Request with ticket and justification → approval by the Organization Owner (or two platform approvers in an emergency, with immediate tenant notification) → time-boxed (≤ 4 h, DB check), read-only grant. While active, the agent's PLATFORM context gets a read-only tenant scope; every read is audited with the grant ID and is visible to the tenant.
+
+## 6. Data protection
+
+| Topic | Design | Requirement |
+|---|---|---|
+| In transit | TLS 1.2+ at the proxy; HSTS; provider calls over HTTPS only | NFR-SEC-04 |
+| At rest | Encrypted block volume (VM provider default), encrypted object storage, encrypted backups (WAL-G libsodium) | NFR-SEC-05 |
+| Field-level | AES-256-GCM envelope encryption for C1 secrets (`merchant_account.credentials_enc`, `totp_secret`) and identity numbers; KEK from secret store, `key_id` column for rotation | NFR-SEC-05, NFR-SEC-10 |
+| Secrets | Environment variables injected from the host secret store / GitHub Environments; never in Git, logs or API responses; masked in UI (`****1234`) | NFR-SEC-10 |
+| Logs | JSON logs with IDs only; a Logback masking converter removes phone, email and token patterns; request/response bodies are not logged | NFR-OBS-01 |
+| Notifications | Templates contain no clinical placeholders; CI lint rejects them | NFR-PRV-06 |
+| Privacy | Consent records versioned ([03 §5.1](03-data-model.md#51-iam)); DSR workflow with deadline tracking (J17); anonymisation map ([03 §7](03-data-model.md#7-personal-data-inventory-anonymisation-targets-br-dat-009)) | NFR-PRV-01..06 |
+
+## 7. Files (NFR-SEC-07, THR-07)
+
+1. Upload through the API (`multipart/form-data`), max 20 MB enforced at proxy and app.
+2. Detect type from content (Apache Tika) against an allow-list per purpose (JPEG, PNG, WebP, HEIC, PDF). SVG and HTML are rejected.
+3. Strip image metadata (EXIF/GPS) for owner-shared photos.
+4. Store under a random object key in a **private** bucket; status `PENDING` until the ClamAV scan returns `CLEAN` (infected → delete object, `INFECTED`, security event).
+5. Downloads: authorize, then return a signed GET URL (≤ 10 min) on the storage domain with `Content-Disposition: attachment` for non-images. Files are never served from the API origin.
+
+## 8. Audit trail
+
+| Item | Design | Requirement |
+|---|---|---|
+| What | Security events, all writes to C2/C4 data, reads of clinical data outside the owner's normal path (cross-branch, sharing, break-glass, manager full read), exports, role changes, policy changes, audit queries | BR-DAT-002, SRS 17 §6 |
+| When | Written by `AuditWriter` in the same transaction as the change; reads use a separate short transaction | BR-DAT-002 |
+| Content | Actor, context, action, target, pet, outcome, reason, request ID; change summary lists field names (values only for non-clinical fields) | NFR-OBS-01 |
+| Tamper evidence | Insert-only grants + trigger; job J10 runs each minute and seals the unsealed rows whose `xact_id` is below `pg_snapshot_xmin(pg_current_snapshot())` (i.e. their transactions can no longer be in flight) as one batch: `batch_hash = SHA-256(canonical rows in seq order)`, `chain_hash = SHA-256(prev_chain_hash ‖ batch_hash)`, stored in `audit_seal` with the sealed `seqs`. Sealing by batch avoids gaps when transactions commit out of `seq` order; daily chain head exported to object storage under a separate account | NFR-AUD-01 |
+| Query | `GET /audit-events` (scoped), owner access trail; audit queries are audited | NFR-AUD-03, FR-ADM-003 |
+
+## 9. Rate limiting and abuse (NFR-SEC-06)
+
+| Endpoint group | Key | Limit (PROPOSED) |
+|---|---|---|
+| `/auth/login`, `/auth/login/2fa`, `/auth/step-up` | IP and identifier | 10 / min / IP; 5 / 15 min / identifier |
+| OTP send | Destination and IP | 1 / 60 s, 5 / h per destination; 20 / h per IP; SMS daily budget per org with alert (SMS pumping) |
+| `/public/**` | IP | 60 / min |
+| Search (`/customers?q=`) | User | 30 / min |
+| Exports | User | 5 / h; step-up |
+| Webhooks | Provider + IP allow-list where published | 300 / min |
+
+## 10. Threat → control mapping
+
+| Threat | Controls in this design |
+|---|---|
+| THR-01 Broken access control | §5 evaluation, deny-by-default, role × endpoint negative test matrix in CI |
+| THR-02 IDOR | UUIDv7 IDs + object checks; 404 for foreign objects; ID-swap tests |
+| THR-03 Cross-tenant leakage | §4 six layers; tenant-keyed caches; tenant-scoped search indexes |
+| THR-04 Medical record misuse | Field classes, immutable versions, read audit |
+| THR-05 Privilege escalation | Grant constraints, step-up, DTO allow-lists |
+| THR-06 Payment manipulation | Server-side amounts, callback verification order, unique txn ID, invoice lock ([07](07-transactions-concurrency.md)) |
+| THR-07 File uploads | §7 |
+| THR-08 QR exposure | Opaque 128-bit tokens, revocable, minimal landing data (R4) |
+| THR-09 Races / double booking | Resource locks ([07 §3](07-transactions-concurrency.md#3-concurrency-control)) |
+| THR-10 Lost updates | `If-Match` versions |
+| THR-11 Double payment / deduction | Idempotency keys + unique source keys |
+| THR-12 Account takeover, SMS pumping | Argon2id, 2FA, lockout, OTP limits, SMS budget |
+| THR-13 Insider misuse | Break-glass only, audited, tenant-visible |
+| THR-14 Notification leakage | Template lint, no clinical placeholders |
+| THR-15 Export exposure | Step-up, rate limit, audit, async files with short expiry |
+
+Verification: OWASP ASVS L2 checklist and dependency scanning in CI (NFR-SEC-11); penetration test before go-live (NFR-SEC-03).

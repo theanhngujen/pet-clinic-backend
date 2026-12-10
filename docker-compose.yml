@@ -1,0 +1,42 @@
+# Local and VM stack (SDS 09 §3). Copy .env.example to .env and set the secrets.
+# caddy (TLS, OD-03), clamav (files slice), minio and mailpit are added by the slices that need them.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: phsms
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PHSMS_DB_SUPERUSER_PASSWORD:?}
+      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?}
+      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?}
+      PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?}
+      PHSMS_DB_XREAD_PASSWORD: ${PHSMS_DB_XREAD_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d phsms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: phsms-api:local
+    environment:
+      PHSMS_DB_URL: jdbc:postgresql://postgres:5432/phsms
+      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?}
+      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    ports:
+      - "8080:8080"
+      # Management port is not public; exposed on loopback only for local checks.
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

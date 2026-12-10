@@ -1,0 +1,28 @@
+# PHS-11 Availability, hold, book
+
+Status: needs-info
+Delivery: open
+Priority: P1
+Blocked by: 09, 10
+Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+
+## Scope
+
+`/public/branches`, `/availability-queries`, `/appointments`; ShedLock and hold expiry (J01).
+
+## Requirements
+
+FR-APT-001 (S), FR-APT-002..004. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
+
+## Tests
+
+TC-BR-001..013, TC-BR-021..024, TC-BR-040, TC-BR-123, TC-CON-001, TC-CON-003..006, TC-DB-004, TC-DB-025, TC-API-054, TC-API-055, TC-API-057, TC-NJ-011..013, TC-ST-070, E2E-SC-21
+
+## Acceptance criteria
+
+- Multi-service slot search
+- Concurrent booking → 1 success, the rest 409
+- Holds expire via J01
+- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+
+## Comments
