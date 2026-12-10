@@ -84,7 +84,6 @@ These must be closed before the affected work starts. The full list is in [11 §
 |---|---|---|
 | OD-01 | Hosting location under the PDP law (OQ-14) | Production go-live |
 | OD-02 | Payment provider(s) (OQ-15) | FR-PAY-006, FR-PAY-007 provider adapter |
-| OD-03 | Frontend/API domain topology (same-site or not) | Refresh-cookie design, CORS config |
 | OD-05 | Retention periods (OQ-10) | Purge and anonymisation jobs |
 | OD-12 | Free tier vs NFR-AVL-01 / NFR-BKP-01 / NFR-DR-01 | Production SLA |
 | OD-16 | SM-01/SM-19 vs BR-FIN-008 late-payment gap in the SRS | R1 build commitment |

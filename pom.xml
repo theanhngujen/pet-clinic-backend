@@ -58,6 +58,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
+        <!-- ADR-005: Spring Security resource server, ES256 access tokens through Nimbus JOSE (SDS 01 §6) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- Argon2id password hashing (SDS 06 §2.1) -->
         <dependency>
             <groupId>org.springframework.security</groupId>

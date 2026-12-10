@@ -97,6 +97,8 @@ paths:
       description: |
         Returns 200 with tokens, or 202 with a second-factor challenge when 2FA applies (FR-AUTH-006).
         On 200 the refresh token is set as an HttpOnly cookie (see `refreshCookie`).
+        Every response carries `RateLimit-*` headers (10 attempts per minute per client address, SDS 06 §9).
+        Five consecutive failures lock the account with back-off: 401 `ACCOUNT_LOCKED` with `Retry-After`.
       security: []
       requestBody:
         required: true
@@ -165,6 +167,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /auth/logout:
     post:
@@ -943,6 +946,15 @@ components:
     RetryAfter:
       description: Seconds to wait.
       schema: { type: integer }
+    RateLimitLimit:
+      description: Requests allowed in the current window (SDS 06 §9).
+      schema: { type: integer }
+    RateLimitRemaining:
+      description: Requests left in the current window.
+      schema: { type: integer }
+    RateLimitReset:
+      description: Seconds until the window resets.
+      schema: { type: integer }
 
   parameters:
     AcceptLanguage:
@@ -1072,6 +1084,9 @@ components:
       description: Rate limit exceeded.
       headers:
         Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

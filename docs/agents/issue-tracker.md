@@ -13,7 +13,7 @@ The repo has no remote, so issues live as markdown files in `.scratch/`.
 
 ## Current state
 
-PHS-01..PHS-33 are published here. PHS-01 and PHS-02 are `done`. Don't recreate or renumber tickets.
+PHS-01..PHS-33 are published here. PHS-01, PHS-02 and PHS-03 are `done`. Don't recreate or renumber tickets.
 
 ## When a skill says "publish to the issue tracker"
 

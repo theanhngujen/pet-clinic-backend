@@ -10,7 +10,7 @@
 
 ## 1. Verdict
 
-**R1 foundation work can start** (sprint 0: project skeleton, identity/tenancy, organization, booking core, CI, deployment) once OD-03 is closed (OD-15 resolved 2026-12-10). **A full R1 build commitment is not yet possible:** the SRS is not baselined (0 CONFIRMED items) and legal answers are open. R2/R3 are designed only at table and endpoint level.
+**R1 foundation work can start** (sprint 0: project skeleton, identity/tenancy, organization, booking core, CI, deployment) (OD-03 and OD-15 resolved 2026-12-10). **A full R1 build commitment is not yet possible:** the SRS is not baselined (0 CONFIRMED items) and legal answers are open. R2/R3 are designed only at table and endpoint level.
 
 | Area | Status | Basis |
 |---|---|---|
@@ -54,7 +54,7 @@
 
 | When | Blocker | Ref |
 |---|---|---|
-| Before sprint 0 | Frontend/API domain topology (cookie strategy, CORS origins) | OD-03 |
+| ~~Before sprint 0~~ | ~~Frontend/API domain topology (cookie strategy, CORS origins)~~ (resolved 2026-12-10: same-site subdomains) | OD-03 |
 | ~~Before sprint 0~~ | ~~Real Maven `groupId`/root package~~ (resolved 2026-12-10: `vn.phsms`) | OD-15 |
 | Before R1 build commitment | Stakeholder baseline of R1 FRs and DECs; RRI-20 scenarios | SRS-G3, SRS-G4 |
 | Before R1 build commitment | SRS answer on SRS-G1/G2 (or acceptance of the workaround) | SRS-G1, SRS-G2 |

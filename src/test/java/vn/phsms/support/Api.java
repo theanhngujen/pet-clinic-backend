@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,11 +16,20 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public final class Api {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final AtomicInteger CLIENTS = new AtomicInteger();
     private final HttpClient http = HttpClient.newHttpClient();
     private final String base;
+    private final String clientIp;
 
+    /**
+     * Each instance is one client address, sent as {@code X-Forwarded-For} the way the reverse proxy does, so
+     * per-IP rate limits (SDS 06 §9) apply per test and not to the whole suite.
+     */
     public Api(int port) {
         this.base = "http://localhost:" + port + "/api/v1";
+        int n = CLIENTS.incrementAndGet();
+        // 198.18.0.0/15 is reserved for testing and is not a trusted-proxy range.
+        this.clientIp = "198." + (18 + (n >> 16 & 1)) + "." + (n >> 8 & 0xFF) + "." + (n & 0xFF);
     }
 
     public Response post(String path, String jsonBody) {
@@ -30,6 +40,7 @@ public final class Api {
         Map<String, String> all = new LinkedHashMap<>();
         all.put("Content-Type", "application/json");
         all.put("Accept", "application/json, application/problem+json");
+        all.put("X-Forwarded-For", clientIp);
         all.putAll(headers);
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + path))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
@@ -63,6 +74,18 @@ public final class Api {
 
         public String contentType() {
             return header("Content-Type");
+        }
+
+        /** The whole {@code Set-Cookie} header for cookie {@code name}, or null. */
+        public String setCookie(String name) {
+            return raw.headers().allValues("Set-Cookie").stream()
+                    .filter(c -> c.startsWith(name + "=")).findFirst().orElse(null);
+        }
+
+        /** The value the response sets for cookie {@code name}, or null. */
+        public String cookieValue(String name) {
+            String header = setCookie(name);
+            return header == null ? null : header.substring(name.length() + 1).split(";", 2)[0];
         }
 
         public JsonNode json() {

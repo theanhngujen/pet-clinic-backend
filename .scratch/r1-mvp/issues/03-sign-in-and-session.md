@@ -1,10 +1,10 @@
 # PHS-03 Sign-in, refresh, logout
 
-Status: needs-info
-Delivery: open
+Status: ready-for-agent
+Delivery: done
 Priority: P1
 Blocked by: 02
-Open decisions: OD-03 (frontend/API domains, cookie and CORS)
+Decisions: OD-03 resolved 2026-12-10 (same-site subdomains; refresh cookie `SameSite=Strict`)
 
 ## Scope
 
@@ -28,3 +28,8 @@ TC-API-030..033, TC-API-040, TC-API-042..044, TC-API-048, TC-API-049, TC-SEC-050
 ## Comments
 
 - 2026-12-10: Received TC-SEC-074 from PHS-02. PHS-02 has no long-lived secret tokens; the first are refresh tokens.
+- 2026-12-11: Done. `./mvnw verify` green (68 tests: 3 unit, 65 integration). Delivered: `POST /auth/login`, `/auth/refresh` and `/auth/logout` on the generated contract interfaces. ES256 access tokens (5 min; `kid` from `PHSMS_JWT_SIGNING_JWK`), checked on the injected clock with zero skew and against the session on every request. Refresh tokens are 32 random bytes stored as SHA-256 and rotate on use; reusing a used token revokes the session. The `__Secure-phsms_rt` cookie is `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. Refresh and logout require `X-PHSMS-CSRF: 1` and an allowed `Origin`. CORS uses an exact-origin allow-list (`PHSMS_CORS_ORIGINS`), and browser calls to webhooks are refused. Lockout starts after 5 failures, with a 1→60 min back-off and one SMS notice per lock streak. Unknown identifiers lock the same way (in memory) and cost the same Argon2id run, so neither the message nor the lock reveals whether an account exists. Sign-in is limited to 10 per minute per IP, with `RateLimit-*` headers. 403 and 429 answers from the security filters are logged at WARN. Added the `iam.auth_session` and `iam.refresh_token` migrations.
+- 2026-12-11: Spec changes: the contract adds `403` to `/auth/refresh` and the `RateLimit-*` header components on `429`. Responses omit null fields (`non_null`, SDS 04 §3). J13 also purges refresh tokens more than 1 day past expiry (SDS 08, TC-NJ-022). In STD TC-SEC-059, an expired genuine token is now `TOKEN_EXPIRED`, matching TC-API-042 and FI-03. SDS 06 §2.2 notes that R1 checks the session without a cache.
+- 2026-12-11: Re-homed tests: TC-SEC-057 staff lifetimes → PHS-05 (the first staff context); TC-API-049 → PHS-21 (needs `/me/notifications`, `/me/pets`, `/staff-schedule`); TC-SEC-050 staff password lengths → PHS-07; TC-SEC-061 org SMS budget → PHS-13; TC-SEC-060 `/public/branches` part → PHS-11; TC-SEC-060 webhook part and the TC-API-032 webhook rejection beyond preflight → PHS-23. Owner session list and revoke (`/me/sessions`) → PHS-04.
+- 2026-12-11: Tests that passed on their first run (they confirm behaviour, they were not red first): TC-SEC-074, TC-SEC-050, TC-NJ-022 refresh-token purge, and the FR-AUTH-003 AC3 same-message check.
+- 2026-12-11: Left open: two tabs refreshing at the same moment present the same token, so the second counts as reuse and ends the session (needs a decision: a short grace window, or the frontend serialising refresh). There is no JWKS endpoint yet (one key, verified in process). `authz_epoch` and the session cache wait for role changes (PHS-07). Lock notices have no SMS budget beyond one per streak (PHS-13). The unknown-identifier lock is in memory and resets on restart (single instance, SDS 11 DA-03). The login limiter sits before authorization rather than where the SDS 06 §1 diagram shows it, so that 429 answers keep their CORS headers.

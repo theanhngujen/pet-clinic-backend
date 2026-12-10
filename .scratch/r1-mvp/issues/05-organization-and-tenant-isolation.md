@@ -16,7 +16,7 @@ FR-ORG-001, FR-ORG-002, FR-AUTH-008, FR-AUTH-010, FR-AUTH-012. Every `AT-<FR>.AC
 
 ## Tests
 
-TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31
+TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31, TC-SEC-057 (staff part)
 
 ## Acceptance criteria
 
@@ -26,3 +26,5 @@ TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-0
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-11: From PHS-03: TC-SEC-057 staff part (staff idle 30 min, absolute 12 h). The `phsms.security.session.staff-*` defaults already exist in `SessionLifetimes`; the first staff context is issued here.

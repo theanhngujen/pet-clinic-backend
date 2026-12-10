@@ -9,12 +9,8 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import vn.phsms.messaging.MessageChannelPort;
 import vn.phsms.messaging.OutboundMessage;
@@ -36,9 +32,7 @@ class OtpChallenges {
 
     private static final String OTP_PURPOSE = "otp";
     private static final String DESTINATION_PURPOSE = "destination";
-    private static final String IP_PURPOSE = "ip";
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final Logger log = LoggerFactory.getLogger(OtpChallenges.class);
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -67,7 +61,7 @@ class OtpChallenges {
     }
 
     Destination destination(String phone, String ip) {
-        return new Destination(phone, hasher.hash(DESTINATION_PURPOSE, phone), ip == null ? null : hasher.hash(IP_PURPOSE, ip));
+        return new Destination(phone, hasher.hash(DESTINATION_PURPOSE, phone), hasher.ipHash(ip));
     }
 
     /**
@@ -122,14 +116,8 @@ class OtpChallenges {
                 """).params(id, userId, contactId, d.hash(), hasher.hash(OTP_PURPOSE, id + ":" + code), ts(expiresAt),
                         d.ipHash(), ts(now)).update();
         var message = new OutboundMessage(OutboundMessage.Channel.SMS, d.phone(), "VERIFY_CONTACT", Map.of("code", code));
-        afterCommit(() -> {
-            try {
-                messages.send(message);
-            } catch (RuntimeException e) {
-                // The account exists; the user can ask for a new code after the cooldown.
-                log.error("Verification code could not be sent for challenge {}", id, e);
-            }
-        });
+        // If sending fails the account still exists; the user can ask for a new code after the cooldown.
+        AfterCommit.run("send verification code for challenge " + id, () -> messages.send(message));
         return new Issued(id, expiresAt, now.plus(RESEND_COOLDOWN));
     }
 
@@ -172,20 +160,11 @@ class OtpChallenges {
     }
 
     String ipHash(String ip) {
-        return ip == null ? null : hasher.hash(IP_PURPOSE, ip);
+        return hasher.ipHash(ip);
     }
 
     private void lockDestination(String destinationHash) {
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended(?, 0))").param(destinationHash).query().singleRow();
-    }
-
-    private static void afterCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                action.run();
-            }
-        });
     }
 
     private static OffsetDateTime ts(Instant instant) {

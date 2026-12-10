@@ -38,6 +38,18 @@ public abstract class ApiIT extends PostgresIT {
         return messages.lastSentTo(destination).orElseThrow().params().get("code");
     }
 
+    /** Registers and verifies a new account; returns its phone, which signs in with {@link Fixtures#PASSWORD}. */
+    protected String activeAccount() {
+        String phone = Fixtures.freshPhone();
+        String challenge = api.post("/auth/register", Fixtures.registration(phone)).json().get("challengeId").asText();
+        int status = api.post("/auth/verifications/" + challenge + "/confirm",
+                "{\"code\":\"" + sentCode(phone) + "\"}").status();
+        if (status != 204) {
+            throw new IllegalStateException("verification failed: " + status);
+        }
+        return phone;
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class TestClockConfig {
         @Bean

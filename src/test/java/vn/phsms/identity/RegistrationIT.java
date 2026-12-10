@@ -1,6 +1,7 @@
 package vn.phsms.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.support.Fixtures.PASSWORD;
 import static vn.phsms.support.Fixtures.freshPhone;
 import static vn.phsms.support.Fixtures.registration;
 
@@ -80,6 +81,28 @@ class RegistrationIT extends ApiIT {
         assertThat(stale.json().get("code").asText()).isEqualTo("OTP_INVALID");
         assertThat(api.post("/auth/verifications/" + second + "/confirm", "{\"code\":\"" + secondCode + "\"}").status())
                 .isEqualTo(204);
+    }
+
+    @Test
+    @Tag("NFR-SEC-01")
+    void tc_sec_050_ownerPasswordLengthAndArgon2idStorage() throws Exception {
+        for (var length : new int[][] {{7, 400}, {8, 201}, {128, 201}, {129, 400}}) {
+            String phone = freshPhone();
+            String body = registration(phone).replace(PASSWORD, "p".repeat(length[0]));
+            assertThat(api.post("/auth/register", body).conformsTo("register").status())
+                    .as("%s characters", length[0]).isEqualTo(length[1]);
+        }
+
+        String phone = activeAccount();
+        try (var c = connectAsOwner(); var st = c.prepareStatement("""
+                select cr.password_hash from iam.credential cr join iam.user_contact uc on uc.user_id = cr.user_id
+                where uc.value = ?
+                """)) {
+            st.setString(1, phone);
+            var rs = st.executeQuery();
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getString(1)).startsWith("$argon2id$v=19$m=19456,t=2,p=1$").doesNotContain(PASSWORD);
+        }
     }
 
     @Test

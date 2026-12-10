@@ -72,7 +72,7 @@ Format: context → decision → consequences. All are PROPOSED until architectu
 |---|---|---|---|---|---|---|
 | OD-01 | Hosting location and cross-border transfer | VN provider; Singapore with PDP transfer dossier | Decide with legal; design is region-agnostic | Legal + Architect | Production go-live | OQ-14, NFR-PRV-05 |
 | OD-02 | Payment provider(s) and refund API support | Providers operating in VN | Pick one with per-merchant credentials and refund API | Product Owner | FR-PAY-006 build | OQ-15, EXT-01 |
-| OD-03 | Domain topology for frontend and API | Same-site subdomains; reverse proxy; cross-site | Same-site subdomains of one domain | Both repo owners | First integrated staging | – |
+| OD-03 | Domain topology for frontend and API | Same-site subdomains; reverse proxy; cross-site | **Resolved 2026-12-10:** same-site subdomains of one registrable domain (`app.<domain>`, `api.<domain>`); refresh cookie `SameSite=Strict`, exact-origin CORS allow-list | Both repo owners | First integrated staging | – |
 | OD-04 | Default vet clinical read scope across branches | Branch only; organization-wide | Organization-wide default (SRS 17 §4), configurable | Pilot clinics | R1 build of MED-012 | OQ-03 |
 | OD-05 | Retention periods and purge rules | – | Keep everything until decided (DA-08) | Legal | Before purge jobs | OQ-10, BR-DAT-009 |
 | OD-06 | SMS provider and brand-name registration | – | Choose before R1 pilot if SMS OTP is required | Product Owner | R1 pilot | EXT-03 |

@@ -39,6 +39,11 @@ class SecretHasher {
         }
     }
 
+    /** Keyed hash of a client address for limits and audit; the address itself is never stored. */
+    String ipHash(String ip) {
+        return ip == null ? null : hash("ip", ip);
+    }
+
     boolean matches(String purpose, String value, String expectedHash) {
         return MessageDigest.isEqual(hash(purpose, value).getBytes(StandardCharsets.US_ASCII),
                 expectedHash.getBytes(StandardCharsets.US_ASCII));

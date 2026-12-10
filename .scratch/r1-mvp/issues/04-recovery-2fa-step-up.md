@@ -28,3 +28,4 @@ TC-API-041, TC-API-046, TC-API-047, TC-SEC-053..055, TC-SEC-058, TC-SEC-072
 ## Comments
 
 - 2026-12-10: From PHS-02: the breached-password check (SDS 06 §2.1, NFR-SEC-01) waits for OD-08 and applies to registration, reset and change; add it here once the list source is decided.
+- 2026-12-11: From PHS-03: owner session list and revoke (`/me/sessions`). `iam.auth_session` already records user agent, IP hash and revocation reason.
