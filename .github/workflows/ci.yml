@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  OPENAPI: docs/design/api/openapi.yaml
+  OPENAPI: src/main/resources/openapi/openapi.yaml
 
 jobs:
   build:

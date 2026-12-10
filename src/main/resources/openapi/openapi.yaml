@@ -13,6 +13,7 @@ info:
     - Tenant context comes from the access token, never from the URL or body (BR-SEC-001).
   license:
     name: Proprietary
+    identifier: LicenseRef-Proprietary
 servers:
   - url: http://localhost:8080/api/v1
     description: Local
@@ -84,6 +85,7 @@ paths:
       responses:
         '204': { description: Verified. }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 

@@ -22,6 +22,6 @@ TC-BR-014..016, TC-BR-025, TC-BR-026, TC-BR-044, TC-CON-016, TC-CON-024, TC-ST-0
 
 - Reschedule is atomic
 - 412/428 on stale or missing `If-Match`
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

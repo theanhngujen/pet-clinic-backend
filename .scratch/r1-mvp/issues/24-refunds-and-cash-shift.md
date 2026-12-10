@@ -22,6 +22,6 @@ TC-BR-105..107, TC-BR-113, TC-BR-114, TC-BR-117, TC-BR-118, TC-CON-014, TC-NJ-01
 
 - Refund routing: branch threshold → Branch Manager → Org Owner
 - Gateway refunds wait for PHS-23
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

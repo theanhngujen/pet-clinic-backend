@@ -21,6 +21,6 @@ TC-BR-069, TC-BR-083..087, TC-CON-011, TC-ST-060..063, E2E-SC-27
 ## Acceptance criteria
 
 - Partial dispense → `PARTIALLY_DISPENSED`
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

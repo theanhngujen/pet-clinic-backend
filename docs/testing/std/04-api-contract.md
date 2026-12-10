@@ -1,6 +1,6 @@
 # STD 04 – API Contract and Integration Tests
 
-Basis: [SDS 04](../../design/04-api-design.md) and [openapi.yaml](../../design/api/openapi.yaml), the shared contract with the frontend repository. Level L4 unless stated.
+Basis: [SDS 04](../../design/04-api-design.md) and [openapi.yaml](../../../src/main/resources/openapi/openapi.yaml), the shared contract with the frontend repository. Level L4 unless stated.
 
 ## 1. Contract governance
 

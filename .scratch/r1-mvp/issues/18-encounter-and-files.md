@@ -23,6 +23,6 @@ TC-BR-060..068, TC-BR-071, TC-BR-120, TC-CON-015, TC-DB-028, TC-SEC-022..024, TC
 - Finalized record locks; changes only by addendum
 - Procedures create charge lines atomically
 - Files scanned before use
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

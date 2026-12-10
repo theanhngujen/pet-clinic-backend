@@ -22,6 +22,6 @@ TC-BR-109, TC-CON-030..034, TC-CON-050..052, TC-DB-023, TC-NJ-034, TC-SEC-076, T
 
 - Duplicate callbacks processed once
 - Late-payment workaround (OD-16)
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

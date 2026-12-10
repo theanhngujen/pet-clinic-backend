@@ -13,7 +13,7 @@
 
 This SDS describes how the PHSMS backend realises the SRS. It covers the server, database, integrations and operations. It does not cover UI design or frontend code.
 
-- **Integration contract:** [api/openapi.yaml](api/openapi.yaml) (OpenAPI 3.1). Owned by this repository and consumed by the frontend repository.
+- **Integration contract:** [openapi.yaml](../../src/main/resources/openapi/openapi.yaml) (OpenAPI 3.1). Owned by this repository and consumed by the frontend repository.
 - **Requirement IDs** (FR, BR, NFR, SM, DEC, OQ, RSK, ASM, EXT, UC) are the SRS IDs, unchanged. The SDS adds its own IDs only for design items (ADR, DA, OD, TR, J, E).
 - **Not restated:** business meaning, workflows and state machines stay in the SRS. This SDS links to them and adds only technical detail.
 
@@ -25,7 +25,7 @@ This SDS describes how the PHSMS backend realises the SRS. It covers the server,
 | 02 | [Domain and modules](02-domain-modules.md) | Module catalogue, dependency rules, domain events, class diagrams |
 | 03 | [Data model](03-data-model.md) | Conventions, ERDs, schema, constraints, indexes, data dictionary |
 | 04 | [API design](04-api-design.md) | REST conventions, CORS, auth integration, errors, endpoint catalogue |
-| – | [api/openapi.yaml](api/openapi.yaml) | OpenAPI 3.1 contract (R1 core; extended per module) |
+| – | [openapi.yaml](../../src/main/resources/openapi/openapi.yaml) | OpenAPI 3.1 contract (R1 core; extended per module) |
 | 05 | [Business logic](05-business-logic.md) | Command pipeline, validation, state machines, algorithms, sequence diagrams, error catalogue |
 | 06 | [Security](06-security.md) | Authentication, authorization, tenant isolation, CORS/CSRF, files, secrets, audit, threats |
 | 07 | [Transactions and concurrency](07-transactions-concurrency.md) | Transaction boundaries, locking, idempotency, outbox |

@@ -16,12 +16,14 @@ FR-APT-008..013, FR-APT-016, FR-APT-018. Every `AT-<FR>.ACn` of these FRs applie
 
 ## Tests
 
-TC-BR-027, TC-BR-028, TC-BR-043, TC-BR-112, TC-BR-121, TC-CON-023, TC-ST-009, TC-ST-013, TC-ST-020..023, TC-ST-030, TC-ST-031, TC-ST-033, E2E-SC-33
+TC-BR-027, TC-BR-028, TC-BR-043, TC-BR-112, TC-BR-121, TC-CON-023, TC-ST-009, TC-ST-013, TC-ST-020..023, TC-ST-030, TC-ST-031, TC-ST-033, E2E-SC-33, TC-API-020
 
 ## Acceptance criteria
 
 - Check-in moves reservations to the service order
 - Price snapshot at service time (BR-FIN-012)
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-10: Received TC-API-020 from PHS-02. Needs the queue resource with ETag.

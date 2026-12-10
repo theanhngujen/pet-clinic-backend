@@ -22,6 +22,6 @@ TC-BR-090..093, TC-BR-095, TC-BR-099, TC-CON-010, TC-DB-021, TC-DB-022, E2E-SC-0
 
 - Issue inside the caller transaction
 - `STOCK_INSUFFICIENT` when stock runs out; never negative under concurrency
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

@@ -21,6 +21,6 @@ TC-NJ-006, TC-NJ-023, TC-NJ-032
 ## Acceptance criteria
 
 - All jobs idempotent and single-run via ShedLock
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

@@ -46,12 +46,14 @@ Provider adapters live in the module that owns the use: payment and e-invoice in
 
 ## 2. Module dependencies
 
-Arrows mean "may call the published API of". The graph is acyclic and checked in CI.
+Arrows mean "may call the published API of". The graph is acyclic and checked in CI. Every module may also use `api` (types generated from the contract) and `infra` (jobs pool, scheduler lock); both are technical and depend only on `shared`.
 
 ```mermaid
 flowchart BT
   shared
+  infra --> shared
   audit --> shared
+  audit --> infra
   messaging --> shared
   identity --> audit
   identity --> messaging

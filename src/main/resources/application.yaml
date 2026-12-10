@@ -5,6 +5,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  messages:
+    basename: i18n/problems
+    fallback-to-system-locale: false
+  jackson:
+    deserialization:
+      # Unknown fields are a contract violation (TC-API-010).
+      fail-on-unknown-properties: true
   datasource:
     # Runtime connections use the RLS-enforced application role (SDS 03 §2).
     url: ${PHSMS_DB_URL}
@@ -20,6 +27,22 @@ spring:
 
 server:
   port: 8080
+  # Client IP from X-Forwarded-For set by the reverse proxy; Tomcat trusts only internal proxy addresses.
+  forward-headers-strategy: native
+
+phsms:
+  jobs:
+    # Scheduler pool uses the RLS-bypassing jobs role (SDS 03 §2); same database URL.
+    datasource:
+      username: ${PHSMS_DB_JOBS_USER:phsms_jobs}
+      password: ${PHSMS_DB_JOBS_PASSWORD}
+  security:
+    # HMAC key for OTP, destination and IP hashes (SDS 03 §5.1); at least 32 characters.
+    hash-pepper: ${PHSMS_HASH_PEPPER}
+  messaging:
+    # Required, no default: a deployment must choose its channel explicitly. No SMS/email provider
+    # is chosen yet (OD-07, SDS 11 DA-05), so `in-memory` (codes never leave the process) is the only one.
+    channel: ${PHSMS_MESSAGING_CHANNEL}
 
 # Actuator only on the management port; the public port has no actuator endpoints (TC-API-005).
 management:

@@ -30,7 +30,12 @@ class DatabaseBaselineIT extends PostgresIT {
      * Tables that are deliberately not tenant-scoped. Every entry needs a reason; TC-DB-003 fails
      * for any other table without the tenant key, its uq_&lt;t&gt;_org_id key and forced RLS.
      */
-    private static final List<String> GLOBAL_TABLES = List.of();
+    private static final List<String> GLOBAL_TABLES = List.of(
+            // One platform identity per person across organizations (DEC-01, SDS 03 §5.1).
+            "iam.user_account", "iam.user_contact", "iam.credential", "iam.otp_challenge", "iam.consent_record",
+            // Platform and tenant events in one insert-only chain; org_id is nullable for platform events.
+            // Tenant-scoped reads go through the audit query API (NFR-AUD-03, PHS-29).
+            "audit.audit_event", "audit.audit_seal");
 
     /** Catalog query of TC-DB-003: tenant tables that break the SDS 03 §1 conventions. */
     private static final String NON_CONFORMING_TENANT_TABLES = """

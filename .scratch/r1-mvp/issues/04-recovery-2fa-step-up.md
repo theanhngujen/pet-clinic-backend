@@ -4,7 +4,7 @@ Status: ready-for-agent
 Delivery: open
 Priority: P1 (OAuth P3)
 Blocked by: 03
-Open decisions: –
+Open decisions: OD-08
 
 ## Scope
 
@@ -23,6 +23,8 @@ TC-API-041, TC-API-046, TC-API-047, TC-SEC-053..055, TC-SEC-058, TC-SEC-072
 - Step-up required for sensitive actions
 - Recovery does not reveal whether an account exists
 - TOTP secrets encrypted at rest
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-10: From PHS-02: the breached-password check (SDS 06 §2.1, NFR-SEC-01) waits for OD-08 and applies to registration, reset and change; add it here once the list source is decided.

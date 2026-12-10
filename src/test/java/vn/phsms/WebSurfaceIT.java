@@ -30,7 +30,7 @@ import vn.phsms.support.PostgresIT;
         properties = "management.server.port=0")
 class WebSurfaceIT extends PostgresIT {
 
-    private static final Path CONTRACT = Path.of("docs/design/api/openapi.yaml");
+    private static final Path CONTRACT = Path.of("src/main/resources/openapi/openapi.yaml");
     private static final String API_PREFIX = "/api/v1";
     private static final Set<String> HTTP_METHODS = Set.of("get", "put", "post", "patch", "delete");
 
