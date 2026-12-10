@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.MDC;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.LocaleResolver;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,14 +33,19 @@ public class Problems {
 
     private final MessageSource messages;
     private final JsonMapper json;
+    private final LocaleResolver locales;
 
-    Problems(MessageSource messages, JsonMapper json) {
+    Problems(MessageSource messages, JsonMapper json, LocaleResolver locales) {
         this.messages = messages;
         this.json = json;
+        this.locales = locales;
     }
 
     public ProblemDetail build(int status, String code, String ruleId, List<Map<String, String>> errors) {
-        Locale locale = LocaleContextHolder.getLocale();
+        return build(LocaleContextHolder.getLocale(), status, code, ruleId, errors);
+    }
+
+    private ProblemDetail build(Locale locale, int status, String code, String ruleId, List<Map<String, String>> errors) {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatusCode.valueOf(status));
         problem.setType(URI.create(TYPE_PREFIX + code.toLowerCase(Locale.ROOT).replace('_', '-')));
         problem.setTitle(messages.getMessage("problem." + code + ".title", null, code, locale));
@@ -60,6 +67,15 @@ public class Problems {
             problem.setProperty("errors", errors);
         }
         return problem;
+    }
+
+    /**
+     * Writes a problem from a filter that runs before Spring MVC; the language comes from the same
+     * resolver MVC uses, so filters answer in vi-VN by default too.
+     */
+    public void write(HttpServletRequest request, HttpServletResponse response, int status, String code)
+            throws IOException {
+        write(response, build(locales.resolveLocale(request), status, code, null, null));
     }
 
     /** Writes a problem directly, for filters that run before Spring MVC. */

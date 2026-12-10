@@ -124,7 +124,7 @@ Full design: [06 §2](06-security.md#2-authentication). What the frontend must d
 | Preflight cache | `Access-Control-Max-Age: 600` |
 | Webhooks | No CORS (server-to-server); browser origins are rejected on `/webhooks/**`. |
 
-Cookie and site topology is **OD-03**: the design assumes the frontend and API share a registrable domain (`app.<domain>`, `api.<domain>`), so the refresh cookie can be `SameSite=Strict`. If the frontend is hosted on a different site (for example `*.vercel.app` vs `*.onrender.com`), browsers that block third-party cookies break refresh; the fallback is a same-origin reverse-proxy rewrite (`/api` on the frontend host) — see [06 §3](06-security.md#3-browser-integration-cors-cookies-csrf).
+Cookie and site topology is **OD-03** (resolved 2026-12-10: same-site subdomains): the frontend and API share a registrable domain (`app.<domain>`, `api.<domain>`), so the refresh cookie can be `SameSite=Strict`. If the frontend is hosted on a different site (for example `*.vercel.app` vs `*.onrender.com`), browsers that block third-party cookies break refresh; the fallback is a same-origin reverse-proxy rewrite (`/api` on the frontend host) — see [06 §3](06-security.md#3-browser-integration-cors-cookies-csrf).
 
 ## 9. Webhooks
 

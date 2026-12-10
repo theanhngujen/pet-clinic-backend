@@ -9,6 +9,8 @@ spring:
     basename: i18n/problems
     fallback-to-system-locale: false
   jackson:
+    # SDS 04 §3: null is omitted.
+    default-property-inclusion: non_null
     deserialization:
       # Unknown fields are a contract violation (TC-API-010).
       fail-on-unknown-properties: true
@@ -39,6 +41,13 @@ phsms:
   security:
     # HMAC key for OTP, destination and IP hashes (SDS 03 §5.1); at least 32 characters.
     hash-pepper: ${PHSMS_HASH_PEPPER}
+    jwt:
+      # ES256 access-token signing key: a private P-256 JWK with a kid (SDS 06 §2.2).
+      signing-jwk: ${PHSMS_JWT_SIGNING_JWK}
+  cors:
+    # Exact frontend origins, comma-separated, no wildcards (SDS 04 §8; OD-03: https://app.<domain>).
+    # Also the Origin allow-list for the refresh-cookie endpoints (SDS 06 §3).
+    allowed-origins: ${PHSMS_CORS_ORIGINS}
   messaging:
     # Required, no default: a deployment must choose its channel explicitly. No SMS/email provider
     # is chosen yet (OD-07, SDS 11 DA-05), so `in-memory` (codes never leave the process) is the only one.

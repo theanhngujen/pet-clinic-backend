@@ -30,7 +30,7 @@ Basis: [SDS 08](../../design/08-notifications-jobs.md), [SDS 07 §5](../../desig
 | TC-NJ-018 | J15, BR-SEC-005 | P1 | L2 | Grant expired | Run | Run | Grant ended; tenant notified |
 | TC-NJ-019 | J16, BR-PET-003 | P2 | L2 | Expired delegation and invitation | Run | Run | `EXPIRED`; access gone |
 | TC-NJ-020 | J22, BR-ORG-002 | P1 | L2 | Qualification expires today | Run | Run | Expiry alert; gated acts by that vet → `QUALIFICATION_REQUIRED` |
-| TC-NJ-022 | J13 | P3 | L2 | Old idempotency, OTP, delivery attempts | Run | Run | Purged per retention; recent rows kept |
+| TC-NJ-022 | J13 | P3 | L2 | Old idempotency, OTP, refresh tokens, delivery attempts | Run | Run | Purged per retention; recent rows kept |
 | TC-NJ-023 | NFR-OBS-02 | P2 | L2 | Job lag > threshold | Stall J11 | Metric | `job_lag_seconds` exceeds threshold; alert rule fires |
 
 ## 3. Outbox and failure recovery

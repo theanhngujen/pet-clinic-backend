@@ -16,7 +16,7 @@ FR-APT-014, FR-APT-015 (S), FR-STF-007. Every `AT-<FR>.ACn` of these FRs applies
 
 ## Tests
 
-TC-BR-019, TC-BR-020, TC-BR-029, TC-BR-030, E2E-SC-22, E2E-SC-34
+TC-BR-019, TC-BR-020, TC-BR-029, TC-BR-030, E2E-SC-22, E2E-SC-34, TC-API-049
 
 ## Acceptance criteria
 
@@ -24,3 +24,5 @@ TC-BR-019, TC-BR-020, TC-BR-029, TC-BR-030, E2E-SC-22, E2E-SC-34
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-11: From PHS-03: TC-API-049. It needs `/me/notifications` (PHS-13), `/me/pets` (PHS-10) and `/staff-schedule` (PHS-14), which all exist by this ticket.

@@ -53,7 +53,7 @@ Sharing between organizations (BR-PET-005, FR-PET-011) is R2 and is tested by it
 | TC-SEC-056 | NFR-SEC-12 | P1 | L4 | Refresh token R1 rotated to R2 | Reuse R1 | POST /auth/refresh | `401`; whole token family revoked (R2 also rejected) |
 | TC-SEC-057 | NFR-SEC-12 | P2 | L4 | Staff idle 30 min (V) | Refresh at V−1 min, V+1 min | Calls | OK; `401 SESSION_REVOKED` |
 | TC-SEC-058 | FR-AUTH-005 | P1 | L4 | – | Reset for unknown and known email | POST reset | Same response and timing class; token single-use, expiring; all sessions revoked after reset |
-| TC-SEC-059 | JWT validation | P1 | L4 | – | Token with `alg=none`, HS256 with public key, wrong `iss/aud`, expired, tampered payload | Calls | All `401 TOKEN_INVALID` |
+| TC-SEC-059 | JWT validation | P1 | L4 | – | Token with `alg=none`, HS256 with public key, wrong `iss/aud`, missing `exp`, tampered payload; a forged token that is also expired | Calls | All `401 TOKEN_INVALID`. A genuine token whose only defect is expiry is `401 TOKEN_EXPIRED` (TC-API-042, SDS 04 FI-03) |
 | TC-SEC-061 | NFR-SEC-06, THR-12 | P1 | L4 | OTP limits per SDS 06 §9 | 6 OTP sends to one phone within 1 h (60 s apart); 21 sends from one IP to different phones | POST OTP send | 6th per destination and 21st per IP → `429 RATE_LIMITED`; org SMS daily budget alert raised at threshold |
 | TC-SEC-060 | NFR-SEC-06 | P2 | L4 | – | Exceed limits on /auth/login, /public/branches, webhooks | Burst | `429` + `RateLimit-*` headers; limits per SDS 06 rate table |
 

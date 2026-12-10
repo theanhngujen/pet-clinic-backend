@@ -15,9 +15,18 @@ public final class Fixtures {
         return "+8490" + SEQ.incrementAndGet() + "11";
     }
 
+    /** Password of every account {@link #registration} creates. */
+    public static final String PASSWORD = "correct horse battery";
+
     public static String registration(String phone) {
         return """
-                {"displayName":"Nguyễn Thị Hồng","phone":"%s","password":"correct horse battery","privacyNoticeVersion":"2026-11"}
-                """.formatted(phone).strip();
+                {"displayName":"Nguyễn Thị Hồng","phone":"%s","password":"%s","privacyNoticeVersion":"2026-11"}
+                """.formatted(phone, PASSWORD).strip();
+    }
+
+    public static String login(String identifier, String password) {
+        return """
+                {"identifier":"%s","password":"%s"}
+                """.formatted(identifier, password).strip();
     }
 }

@@ -82,4 +82,51 @@ class IdentityDatabaseIT extends PostgresIT {
             assertThat(rs.next()).isFalse();
         }
     }
+
+    @Test
+    @Tag("J13")
+    void tc_nj_022_purgeRemovesRefreshTokensOneDayAfterExpiryAndKeepsTheSession() throws Exception {
+        UUID session = UUID.randomUUID();
+        UUID old = UUID.randomUUID();
+        UUID recent = UUID.randomUUID();
+        try (var app = connectAsApp()) {
+            UUID user = insertUser(app);
+            try (var st = app.prepareStatement("""
+                    insert into iam.auth_session (id, user_id, context_type, amr, idle_expires_at, absolute_expires_at,
+                                                  created_at)
+                    values (?, ?, 'OWNER', '{pwd}', now(), now(), now() - interval '3 days')
+                    """)) {
+                st.setObject(1, session);
+                st.setObject(2, user);
+                st.executeUpdate();
+            }
+            try (var st = app.prepareStatement("""
+                    insert into iam.refresh_token (id, session_id, family_id, token_hash, issued_at, expires_at)
+                    values (?, ?, ?, ?, now() - interval '3 days', now() - ?::interval)
+                    """)) {
+                for (var row : new Object[][] {{old, "25 hours"}, {recent, "23 hours"}}) {
+                    st.setObject(1, row[0]);
+                    st.setObject(2, session);
+                    st.setObject(3, session);
+                    st.setString(4, row[0].toString());
+                    st.setString(5, (String) row[1]);
+                    st.executeUpdate();
+                }
+            }
+        }
+        try (var jobs = connectAs("phsms_jobs", JOBS_PASSWORD)) {
+            jobs.createStatement().execute("select infra.run_technical_purge(now())");
+        }
+        try (var owner = connectAsOwner(); var st = owner.prepareStatement("""
+                select (select array_agg(id) from iam.refresh_token where session_id = ?)::text,
+                       exists (select 1 from iam.auth_session where id = ?)
+                """)) {
+            st.setObject(1, session);
+            st.setObject(2, session);
+            var rs = st.executeQuery();
+            rs.next();
+            assertThat(rs.getString(1)).isEqualTo("{" + recent + "}");
+            assertThat(rs.getBoolean(2)).isTrue();
+        }
+    }
 }

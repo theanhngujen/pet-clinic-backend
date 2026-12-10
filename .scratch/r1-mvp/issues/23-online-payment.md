@@ -16,7 +16,7 @@ FR-PAY-007, FR-PAY-006 (S). Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 
 ## Tests
 
-TC-BR-109, TC-CON-030..034, TC-CON-050..052, TC-DB-023, TC-NJ-034, TC-SEC-076, TC-SEC-088, TC-ST-100, TC-ST-101, E2E-SC-24, E2E-SC-25
+TC-BR-109, TC-CON-030..034, TC-CON-050..052, TC-DB-023, TC-NJ-034, TC-SEC-076, TC-SEC-088, TC-ST-100, TC-ST-101, E2E-SC-24, E2E-SC-25, TC-SEC-060 (webhook part), TC-API-032 (webhook part)
 
 ## Acceptance criteria
 
@@ -25,3 +25,5 @@ TC-BR-109, TC-CON-030..034, TC-CON-050..052, TC-DB-023, TC-NJ-034, TC-SEC-076, T
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-11: From PHS-03: TC-SEC-060 webhook rate-limit part, and the TC-API-032 webhook rejection beyond preflight. CORS already refuses every browser origin on `/api/v1/webhooks/**`.

@@ -16,7 +16,7 @@ FR-NOT-001, FR-NOT-003..006. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 
 ## Tests
 
-TC-BR-126, TC-CON-021, TC-NJ-001..005, TC-NJ-008, TC-NJ-030, TC-NJ-031, TC-SEC-075
+TC-BR-126, TC-CON-021, TC-NJ-001..005, TC-NJ-008, TC-NJ-030, TC-NJ-031, TC-SEC-075, TC-SEC-061 (org SMS budget)
 
 ## Acceptance criteria
 
@@ -26,3 +26,5 @@ TC-BR-126, TC-CON-021, TC-NJ-001..005, TC-NJ-008, TC-NJ-030, TC-NJ-031, TC-SEC-0
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-11: From PHS-03: TC-SEC-061, the per-organization SMS budget. Lock notices (`ACCOUNT_LOCKED`) are currently capped only at one per lock streak.

@@ -40,7 +40,7 @@ flowchart LR
 | Access token | JWT, ES256, `kid` header; claims `sub`, `sid`, `ctx {type, org, emp, branches}`, `amr`, `auth_time`, `exp`, `iat`, `jti` | 5 min | Memory only |
 | Refresh token | 256-bit random, stored as SHA-256 hash, rotated on every use, family-based reuse detection | Staff: 30 min idle / 12 h absolute; Owner: 30 days idle / 90 days absolute (PROPOSED) | Cookie `__Secure-phsms_rt`; `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` |
 
-- **Revocation within 60 s (NFR-SEC-12, BR-SEC-006):** every request checks the session (`sid`) and the user's `authz_epoch` through a Caffeine cache with 30 s TTL. Revocation (logout, offboarding, role change, password reset) marks the session and bumps the epoch; the event E-12 also evicts the local cache immediately.
+- **Revocation within 60 s (NFR-SEC-12, BR-SEC-006):** every request checks the session (`sid`) and the user's `authz_epoch` through a Caffeine cache with 30 s TTL. Revocation (logout, offboarding, role change, password reset) marks the session and bumps the epoch; the event E-12 also evicts the local cache immediately. *R1 (PHS-03): the session is read from the database on every request, with no cache, so revocation is immediate; `authz_epoch` and the cache arrive with role changes (PHS-07).*
 - **Permissions are not in the token.** They are resolved per request from the active context's role assignments (cached with the same 30 s TTL), so role changes take effect without re-login.
 - **Signing keys:** ES256 key pair from the secret store; JWKS endpoint `/.well-known/jwks.json` for future consumers; rotation with overlapping `kid`s.
 
@@ -81,7 +81,7 @@ sequenceDiagram
 | Topic | Design |
 |---|---|
 | CORS | Exact origin allow-list per environment ([04 §8](04-api-design.md#8-cors)). Credentials allowed. |
-| Site topology (OD-03) | **Preferred:** frontend and API on subdomains of one registrable domain → refresh cookie is first-party (`SameSite=Strict`). **Fallback A:** frontend host proxies `/api/*` to the backend (same origin; works on Vercel/Netlify/Cloudflare Pages rewrites). **Fallback B (not recommended):** cross-site cookie `SameSite=None; Partitioned` — breaks in browsers that block third-party cookies. |
+| Site topology (OD-03, resolved 2026-12-10: same-site subdomains) | **Chosen:** frontend and API on subdomains of one registrable domain → refresh cookie is first-party (`SameSite=Strict`). **Fallback A:** frontend host proxies `/api/*` to the backend (same origin; works on Vercel/Netlify/Cloudflare Pages rewrites). **Fallback B (not recommended):** cross-site cookie `SameSite=None; Partitioned` — breaks in browsers that block third-party cookies. |
 | CSRF | Bearer-token endpoints are not CSRF-exposed (no ambient credentials). The two cookie endpoints (`/auth/refresh`, `/auth/logout`) require `X-PHSMS-CSRF: 1` (forces a CORS preflight) **and** an `Origin` in the allow-list. |
 | XSS impact limits | Access token in memory only; refresh token unreadable by JS; short token lifetime. CSP is the frontend's responsibility. |
 | API response headers | `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` (NFR-SEC-04) |
