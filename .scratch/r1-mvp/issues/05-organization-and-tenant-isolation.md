@@ -1,0 +1,28 @@
+# PHS-05 Organization onboarding and tenant isolation
+
+Status: ready-for-agent
+Delivery: open
+Priority: P1
+Blocked by: 03
+Open decisions: –
+
+## Scope
+
+Organization registration and verification, role templates, `/auth/context`, `/me/contexts`; RLS with `SET LOCAL` on three connection pools (sprint-0 spike 2).
+
+## Requirements
+
+FR-ORG-001, FR-ORG-002, FR-AUTH-008, FR-AUTH-010, FR-AUTH-012. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
+
+## Tests
+
+TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31
+
+## Acceptance criteria
+
+- Owner Employee and ORG_OWNER grant created in one transaction
+- Cross-tenant access returns 404 or 0 rows
+- Context switch reissues the token
+- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+
+## Comments

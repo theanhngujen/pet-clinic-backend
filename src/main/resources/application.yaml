@@ -1,0 +1,36 @@
+# Configuration by environment variables only (SDS 09 §3.2). Secrets never live in this file.
+spring:
+  application:
+    name: phsms-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # Runtime connections use the RLS-enforced application role (SDS 03 §2).
+    url: ${PHSMS_DB_URL}
+    username: ${PHSMS_DB_APP_USER:phsms_app}
+    password: ${PHSMS_DB_APP_PASSWORD}
+  flyway:
+    # Migrations run as the DDL owner role only; history lives in the technical schema.
+    user: ${PHSMS_DB_OWNER_USER:phsms_owner}
+    password: ${PHSMS_DB_OWNER_PASSWORD}
+    schemas: infra
+    default-schema: infra
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+# Actuator only on the management port; the public port has no actuator endpoints (TC-API-005).
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
