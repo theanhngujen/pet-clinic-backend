@@ -305,7 +305,7 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 
 | Table | Columns | Constraints and indexes |
 |---|---|---|
-| user_account | id!, status! (`ACTIVE`,`LOCKED`,`CLOSED`), display_name!, locale! default `vi-VN`, privacy_notice_version, failed_login_count!, locked_until, closed_at, anonymised_at | PK only (platform-level, no `org_id`, no RLS) |
+| user_account | id!, status! (`PENDING_VERIFICATION`,`ACTIVE`,`LOCKED`,`CLOSED`; pending until the primary phone is verified, FR-AUTH-001), display_name!, locale! default `vi-VN`, privacy_notice_version, failed_login_count!, locked_until, closed_at, anonymised_at | PK only (platform-level, no `org_id`, no RLS) |
 | user_contact | id!, user_id→!, type! (`PHONE`,`EMAIL`), value! (`citext`, E.164 for phone), verified_at, primary! | `uq_user_contact_verified (type, value) WHERE verified_at IS NOT NULL AND active` (BR-DAT-012); `ix (user_id)` |
 | credential | user_id→! PK, password_hash! (Argon2id PHC string), changed_at!, must_change! | – |
 | otp_challenge | id!, purpose! (`VERIFY_CONTACT`,`LOGIN_2FA`,`PASSWORD_RESET`,`STEP_UP`), channel!, destination_hash!, code_hash!, expires_at!, attempts!, consumed_at, ip_hash | `ix (destination_hash, created_at)` for resend cooldown (NFR-SEC-06) |

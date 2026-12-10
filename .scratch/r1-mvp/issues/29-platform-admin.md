@@ -16,11 +16,15 @@ FR-ADM-001..004, FR-ADM-008, FR-ADM-005 (S). Every `AT-<FR>.ACn` of these FRs ap
 
 ## Tests
 
-TC-BR-045, TC-BR-046, TC-BR-125, TC-DB-031, TC-DB-061, TC-NFR-007, TC-NJ-018, TC-SEC-030, TC-SEC-031, TC-SEC-091, TC-SEC-093, E2E-SC-35
+TC-BR-045, TC-BR-046, TC-BR-125, TC-DB-031, TC-DB-061, TC-NFR-007, TC-NJ-018, TC-SEC-030, TC-SEC-031, TC-SEC-091, TC-SEC-093, E2E-SC-35, TC-DB-042
 
 ## Acceptance criteria
 
 - Break-glass access time-boxed and audited
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+
+- 2026-12-10: Received TC-DB-042 from PHS-02. Needs the audit query API.
+
+- 2026-12-10: From PHS-02: `phsms_app` can only insert into `audit.audit_event`; the scoped read path is this ticket's. `audit.seal_pending()` finds unsealed rows with an anti-join over all rows; add a bounded scan (e.g. a sealed watermark) before audit volume grows (TR-10).

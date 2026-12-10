@@ -10,7 +10,7 @@ Single-context repository: one backend, one domain. The domain docs already exis
 | ADRs and open decisions | `docs/design/11-risks-decisions.md` (§2 ADR-001.., §4 OD-xx) | Architecture decisions to respect |
 | SRS | `docs/requirements/SRS.md` and its chapters | Requirements (source of truth); FR/BR/NFR/SM IDs |
 | SDS | `docs/design/SDS.md` and its chapters | Design: modules, data model, API, security, jobs |
-| API contract | `docs/design/api/openapi.yaml` | Contract-first API (ADR-004) |
+| API contract | `src/main/resources/openapi/openapi.yaml` | Contract-first API (ADR-004) |
 | STP / STD | `docs/testing/STP.md`, `docs/testing/STD.md`, `docs/testing/std/` | Test IDs, priorities, expected results |
 | Traceability | `docs/requirements/16-traceability-matrix.md`, `docs/design/10-traceability.md`, `docs/testing/std/10-traceability.md` | FR ↔ BR ↔ design ↔ test links |
 

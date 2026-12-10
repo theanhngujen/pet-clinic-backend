@@ -287,6 +287,7 @@ A global `@RestControllerAdvice` renders problem details; `title`/`detail` come 
 | Code | HTTP | Rule / requirement |
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | Contract |
+| `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | 405, 406, 413, 415 | SDS 04 conventions (framework-level; added PHS-02) |
 | `TOKEN_EXPIRED`, `TOKEN_INVALID`, `SESSION_REVOKED` | 401 | NFR-SEC-12, BR-SEC-006 |
 | `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` | 401 | FR-AUTH-003 |
 | `OTP_INVALID`, `OTP_EXPIRED`, `OTP_ATTEMPTS_EXCEEDED` | 422 | NFR-SEC-06 |

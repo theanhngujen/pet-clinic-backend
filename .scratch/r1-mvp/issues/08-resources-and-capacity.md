@@ -21,6 +21,6 @@ TC-BR-031, TC-CON-002, TC-ST-071
 ## Acceptance criteria
 
 - 50 parallel reservations of one slot → exactly 1 success
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

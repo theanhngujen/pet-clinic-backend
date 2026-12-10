@@ -22,6 +22,6 @@ TC-API-056, TC-BR-077..082, TC-BR-122, TC-BR-124, TC-CON-017, TC-CON-025, TC-NJ-
 
 - Due dates by branch time zone
 - Recall notifies affected owners
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

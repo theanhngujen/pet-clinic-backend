@@ -21,6 +21,6 @@ TC-BR-019, TC-BR-020, TC-BR-029, TC-BR-030, E2E-SC-22, E2E-SC-34
 ## Acceptance criteria
 
 - Affected items flagged; schedules never moved automatically
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

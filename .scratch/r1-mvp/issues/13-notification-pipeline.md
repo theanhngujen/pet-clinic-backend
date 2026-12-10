@@ -23,6 +23,6 @@ TC-BR-126, TC-CON-021, TC-NJ-001..005, TC-NJ-008, TC-NJ-030, TC-NJ-031, TC-SEC-0
 - Consent respected
 - Retries end in a final failure state
 - No clinical detail in messages
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

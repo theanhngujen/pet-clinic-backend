@@ -25,7 +25,7 @@ TC-API-001, TC-API-004, TC-API-005, TC-DB-001, TC-DB-003, TC-DB-051, TC-NFR-023
 - Health `UP` on the management port, 404 on the public port
 - arm64 image builds and starts; Trivy finds no fixable critical/high CVE
 - Moved: TC-API-002/TC-NFR-044 CI run and VM deployment → PHS-33; TC-API-003, TC-NFR-024 → PHS-02; TC-DB-004 → PHS-11; TC-DB-002 → PHS-32
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
 

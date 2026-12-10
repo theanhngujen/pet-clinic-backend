@@ -1,0 +1,49 @@
+package vn.phsms.support;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+
+import vn.phsms.messaging.InMemoryMessageChannel;
+
+/** Running application over HTTP with a controllable clock and the in-memory message channel. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "management.server.port=0")
+@Import(ApiIT.TestClockConfig.class)
+public abstract class ApiIT extends PostgresIT {
+
+    @Value("${local.server.port}")
+    protected int port;
+
+    @Autowired
+    protected MutableClock clock;
+
+    @Autowired
+    protected InMemoryMessageChannel messages;
+
+    protected Api api;
+
+    @BeforeEach
+    void setUpApi() {
+        api = new Api(port);
+    }
+
+    /** The one-time code most recently sent to {@code destination} through the message channel. */
+    protected String sentCode(String destination) {
+        return messages.lastSentTo(destination).orElseThrow().params().get("code");
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class TestClockConfig {
+        @Bean
+        @Primary
+        MutableClock testClock() {
+            return new MutableClock();
+        }
+    }
+}

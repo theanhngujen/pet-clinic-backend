@@ -22,6 +22,6 @@ TC-API-002, TC-NFR-044, TC-NFR-045
 
 - Every CI gate runs and fails on a seeded violation
 - CI-built arm64 image serves health on the VM
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

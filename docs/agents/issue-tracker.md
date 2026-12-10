@@ -5,7 +5,7 @@ The repo has no remote, so issues live as markdown files in `.scratch/`.
 ## Conventions
 
 - One effort per directory: `.scratch/<effort-slug>/`. The R1 backlog uses `.scratch/r1-mvp/`.
-- Specs are **not** written here. The spec set already lives in `docs/`: SRS `docs/requirements/`, SDS `docs/design/` (contract `docs/design/api/openapi.yaml`), STP/STD `docs/testing/`, RTM `docs/requirements/16-traceability-matrix.md`. Tickets link to those sections instead of copying them.
+- Specs are **not** written here. The spec set already lives in `docs/`: SRS `docs/requirements/`, SDS `docs/design/` (contract `src/main/resources/openapi/openapi.yaml`), STP/STD `docs/testing/`, RTM `docs/requirements/16-traceability-matrix.md`. Tickets link to those sections instead of copying them.
 - One file per ticket: `.scratch/<effort-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a combined tickets file. For R1, `NN` equals the PHS number (`PHS-07` → `07-…`).
 - Each ticket lists scope, requirement IDs, test IDs, dependencies (`Blocked by: NN, NN`) and acceptance criteria.
 - Triage state is a `Status:` line near the top (see `triage-labels.md`). Delivery state, when it matters, goes on a `Delivery:` line (`open`, `in-review`, `done`).
@@ -13,7 +13,7 @@ The repo has no remote, so issues live as markdown files in `.scratch/`.
 
 ## Current state
 
-The PHS-01..PHS-32 breakdown was agreed in conversation and is not yet published as files. When publishing, keep the agreed IDs, dependencies and statuses. PHS-01 is `in-review`: its local checks pass, but the CI run and VM deployment are still open. Don't recreate or renumber tickets.
+PHS-01..PHS-33 are published here. PHS-01 and PHS-02 are `done`. Don't recreate or renumber tickets.
 
 ## When a skill says "publish to the issue tracker"
 

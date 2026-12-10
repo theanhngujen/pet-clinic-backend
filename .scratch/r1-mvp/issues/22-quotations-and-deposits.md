@@ -21,6 +21,6 @@ TC-BR-017, TC-BR-018, TC-BR-108, TC-BR-110, TC-BR-111, TC-BR-119, TC-CON-022, TC
 ## Acceptance criteria
 
 - Deposit outcome applied synchronously in the cancel or no-show transaction
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

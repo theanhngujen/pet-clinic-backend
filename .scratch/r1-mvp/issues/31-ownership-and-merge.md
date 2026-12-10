@@ -21,6 +21,6 @@ TC-BR-051..055, TC-BR-129, TC-DB-026, TC-NJ-019, TC-SEC-040, TC-SEC-041, E2E-SC-
 ## Acceptance criteria
 
 - Caregiver access ends on ownership transfer
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

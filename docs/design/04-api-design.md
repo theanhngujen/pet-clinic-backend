@@ -5,13 +5,13 @@
 | Document ID | PHSMS-SDS-04 |
 | Version | 0.1.0 |
 | Status | Draft |
-| Related | [api/openapi.yaml](api/openapi.yaml), [06 Security](06-security.md), [05 Error catalogue](05-business-logic.md#7-error-handling), [SRS 08](../requirements/08-external-interface-requirements.md) |
+| Related | [openapi.yaml](../../src/main/resources/openapi/openapi.yaml), [06 Security](06-security.md), [05 Error catalogue](05-business-logic.md#7-error-handling), [SRS 08](../requirements/08-external-interface-requirements.md) |
 
 ## 1. Contract governance (ADR-004)
 
 | Item | Rule |
 |---|---|
-| Source of truth | `docs/design/api/openapi.yaml` (OpenAPI 3.1). It moves to `src/main/resources/openapi/openapi.yaml` when code starts; the SDS link is updated then. |
+| Source of truth | `src/main/resources/openapi/openapi.yaml` (OpenAPI 3.1), moved from `docs/design/api/` when code started (PHS-02). |
 | Direction | Contract-first. Server interfaces and DTOs are generated (`openapi-generator`, `interfaceOnly=true`). Controllers implement them. |
 | Frontend use | The frontend repository pins a released contract version (`api-vX.Y.Z` Git tag + CI artifact) and generates its typed client from it. It never reads unreleased `main`. |
 | Change process | A contract PR is reviewed by both repositories' owners. CI runs Spectral lint and `oasdiff breaking` against the last tag; a breaking change fails unless the major version changes (NFR-MNT-04). |

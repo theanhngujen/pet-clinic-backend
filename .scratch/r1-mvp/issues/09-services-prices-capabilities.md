@@ -22,6 +22,6 @@ TC-BR-041, TC-BR-042, TC-BR-057, TC-NJ-020, E2E-R1-03
 
 - Effective-dated price versions; the estimate becomes the snapshot
 - Expired qualification blocks clinical services
-- Shared definition of done: slice paths added to `docs/design/api/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
+- Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

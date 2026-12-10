@@ -18,11 +18,12 @@ public abstract class PostgresIT {
 
     protected static final String OWNER_PASSWORD = "owner-test-pw";
     protected static final String APP_PASSWORD = "app-test-pw";
+    protected static final String JOBS_PASSWORD = "jobs-test-pw";
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17")
             .withEnv("PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD)
             .withEnv("PHSMS_DB_APP_PASSWORD", APP_PASSWORD)
-            .withEnv("PHSMS_DB_JOBS_PASSWORD", "jobs-test-pw")
+            .withEnv("PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD)
             .withEnv("PHSMS_DB_XREAD_PASSWORD", "xread-test-pw")
             .withCopyFileToContainer(
                     MountableFile.forHostPath("deploy/postgres/initdb/01-roles.sh", 0755),
@@ -39,6 +40,13 @@ public abstract class PostgresIT {
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
         registry.add("spring.flyway.user", () -> "phsms_owner");
         registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
+        registry.add("phsms.jobs.datasource.password", () -> JOBS_PASSWORD);
+        registry.add("phsms.messaging.channel", () -> "in-memory");
+        // Tests run the job SQL themselves; a scheduler sealing mid-test would race the assertions.
+        registry.add("phsms.jobs.enabled", () -> "false");
+        registry.add("phsms.security.hash-pepper", () -> "test-pepper-0123456789abcdef0123456789");
+        // Every test registers from 127.0.0.1; the per-IP limit is not under test here.
+        registry.add("phsms.security.otp.per-ip-per-hour", () -> "100000");
     }
 
     protected static Connection connectAs(String role, String password) throws SQLException {
