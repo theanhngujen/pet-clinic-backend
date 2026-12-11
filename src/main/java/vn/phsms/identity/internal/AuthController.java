@@ -9,7 +9,6 @@ import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -76,14 +75,7 @@ class AuthController implements AuthApi {
         if (challengeId.version() != 7) {
             throw new ValidationException();
         }
-        RegistrationService.Outcome outcome;
-        try {
-            outcome = registration.confirm(challengeId, body.getCode(), clientIp());
-        } catch (DuplicateKeyException e) {
-            // Safety net for BR-DAT-012 if a write path ever bypasses the destination lock.
-            throw new ConflictException("DUPLICATE");
-        }
-        return switch (outcome) {
+        return switch (registration.confirm(challengeId, body.getCode(), clientIp())) {
             case VERIFIED -> ResponseEntity.noContent().build();
             case INVALID -> throw new RuleViolationException("OTP_INVALID", null);
             case EXPIRED -> throw new RuleViolationException("OTP_EXPIRED", null);

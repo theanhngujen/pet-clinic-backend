@@ -55,5 +55,6 @@ Terms are listed alphabetically. The Vietnamese term is a suggested UI label and
 | SOAP | – | Subjective, Objective, Assessment, Plan: the structure of an encounter note. |
 | Surgery case | Ca phẫu thuật | The full lifecycle of one surgical treatment, from request to discharge or transfer. |
 | Tenant | Khách thuê nền tảng | The data isolation boundary. In PHSMS, tenant = Organization (DEC-01). |
+| User | Người dùng (tài khoản) | One person's platform account: how they prove who they are (password, verified phone or email) and whether they may sign in (pending verification, active, temporarily locked, closed). One person has exactly one User, whatever roles they hold. Avoid: account (as a separate term). |
 | Unverified record | Hồ sơ chưa xác minh | An owner-entered or external record not yet confirmed by a clinic (DEC-15). |
 | Walk-in | Khách vãng lai | A visit without a prior appointment. |
