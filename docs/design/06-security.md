@@ -33,6 +33,8 @@ flowchart LR
 | Social sign-in | Google OIDC authorization code + PKCE, code exchanged by the backend; `id_token` verified (iss, aud, nonce); sign-in only for an already linked identity or new registration; never auto-link by email | FR-AUTH-004, EXT-05 |
 | Account recovery | OTP to a verified channel; revokes all sessions on success | FR-AUTH-005, BR-SEC-006 |
 
+- **Code shape (User module, `identity.internal.user`):** `Users` owns `user_account`, `credential` and `user_contact`: account status, password hashing and rehash, lockout (including the in-memory counters for unknown identifiers) and the contact rules (a phone verified by an open user, takeover of a pending phone, BR-DAT-012). Three operations, each inside the caller's transaction: `register` (registered, or phone taken), `verifyContact` (verified, or held elsewhere; a concurrent verification of the same contact ends in `DUPLICATE` through the unique index) and `authenticate` (authenticated, or refused as invalid credentials or locked, with the lock this attempt started and, on the first lock of a streak, the phone to notify). The use cases keep OTP, consent, audit, sessions and outbound messages. Password reset and change (PHS-04) are added to the same module.
+
 ### 2.2 Tokens and sessions
 
 | Token | Format | Lifetime | Storage (browser) |

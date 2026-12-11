@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.user;
 
 import java.time.Duration;
 

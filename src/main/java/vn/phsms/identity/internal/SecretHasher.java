@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * The pepper comes from the environment (NFR-SEC-10).
  */
 @Component
-class SecretHasher {
+public class SecretHasher {
 
     private final SecretKeySpec key;
 
@@ -27,7 +27,7 @@ class SecretHasher {
         this.key = new SecretKeySpec(pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
-    String hash(String purpose, String value) {
+    public String hash(String purpose, String value) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(key);
