@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import vn.phsms.audit.AuditWriter;
 import vn.phsms.audit.AuditWriter.AuditEntry;
+import vn.phsms.identity.internal.session.ClientDetails;
+import vn.phsms.identity.internal.session.SessionGrant;
+import vn.phsms.identity.internal.session.Sessions;
 import vn.phsms.messaging.MessageChannelPort;
 import vn.phsms.messaging.OutboundMessage;
 
@@ -46,7 +49,7 @@ class SignInService {
         this.unknownLockouts = unknownLockouts;
         this.audit = audit;
         this.messages = messages;
-        this.dummyHash = passwords.encode(RefreshTokens.newToken());
+        this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
     /** One sign-in attempt (SDS 05 §2 command object). */
@@ -54,7 +57,7 @@ class SignInService {
     }
 
     sealed interface Result {
-        record SignedIn(Sessions.Issued issued) implements Result {
+        record SignedIn(SessionGrant grant) implements Result {
         }
 
         record InvalidCredentials() implements Result {
@@ -104,9 +107,9 @@ class SignInService {
             jdbc.sql("update iam.credential set password_hash = ? where user_id = ?")
                     .params(passwords.encode(attempt.password()), account.id()).update();
         }
-        Sessions.Issued issued = sessions.start(account.id(), ipHash, attempt.userAgent(), now);
+        SessionGrant grant = sessions.start(account.id(), new ClientDetails(ipHash, attempt.userAgent()));
         audit.record(AuditEntry.success(account.id(), "LOGIN_SUCCESS", USER_ACCOUNT, account.id(), ipHash));
-        return new Result.SignedIn(issued);
+        return new Result.SignedIn(grant);
     }
 
     private Optional<Account> findActive(String identifier) {

@@ -7,7 +7,7 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({OtpLimits.class, SessionLifetimes.class})
+@EnableConfigurationProperties(OtpLimits.class)
 class IdentityConfiguration {
 
     /** Argon2id, m = 19 MiB, t = 2, p = 1 (SDS 06 §2.1, NFR-SEC-01). */

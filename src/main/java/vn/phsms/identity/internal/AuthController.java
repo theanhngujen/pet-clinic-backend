@@ -1,6 +1,8 @@
 package vn.phsms.identity.internal;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
@@ -23,6 +25,8 @@ import vn.phsms.api.model.OtpConfirmRequest;
 import vn.phsms.api.model.RegisterRequest;
 import vn.phsms.api.model.TokenResponse;
 import vn.phsms.api.model.VerificationChallenge;
+import vn.phsms.identity.internal.session.SessionGrant;
+import vn.phsms.identity.internal.session.Sessions;
 import vn.phsms.shared.ConflictException;
 import vn.phsms.shared.RuleViolationException;
 import vn.phsms.shared.UnauthenticatedException;
@@ -35,15 +39,12 @@ class AuthController implements AuthApi {
     private final RegistrationService registration;
     private final SignInService signIn;
     private final Sessions sessions;
-    private final AccessTokens accessTokens;
     private final Clock clock;
 
-    AuthController(RegistrationService registration, SignInService signIn, Sessions sessions, AccessTokens accessTokens,
-                   Clock clock) {
-        this.sessions = sessions;
+    AuthController(RegistrationService registration, SignInService signIn, Sessions sessions, Clock clock) {
         this.registration = registration;
         this.signIn = signIn;
-        this.accessTokens = accessTokens;
+        this.sessions = sessions;
         this.clock = clock;
     }
 
@@ -96,7 +97,7 @@ class AuthController implements AuthApi {
         var result = signIn.login(new SignInService.LoginAttempt(body.getIdentifier(), body.getPassword(), clientIp(),
                 request().getHeader(HttpHeaders.USER_AGENT)));
         return switch (result) {
-            case SignInService.Result.SignedIn s -> tokens(s.issued());
+            case SignInService.Result.SignedIn s -> tokens(s.grant());
             case SignInService.Result.InvalidCredentials i -> throw new UnauthenticatedException("INVALID_CREDENTIALS");
             case SignInService.Result.Locked l -> throw new UnauthenticatedException("ACCOUNT_LOCKED", l.retryAfter());
         };
@@ -104,22 +105,17 @@ class AuthController implements AuthApi {
 
     @Override
     public ResponseEntity<TokenResponse> refreshToken(String csrf) {
-        String token = RefreshCookie.read(request());
-        Sessions.Rotation rotation = token == null ? new Sessions.Rotation.Invalid() : sessions.rotate(token);
-        return switch (rotation) {
-            case Sessions.Rotation.Rotated r -> tokens(r.issued());
-            case Sessions.Rotation.Invalid i -> throw clearingCookie(new UnauthenticatedException("TOKEN_INVALID"));
-            case Sessions.Rotation.Ended e -> throw clearingCookie(new UnauthenticatedException("SESSION_REVOKED"));
+        return switch (sessions.refresh(RefreshCookie.read(request()))) {
+            case Sessions.Result.Accepted<SessionGrant> a -> tokens(a.value());
+            case Sessions.Result.Rejected<SessionGrant> r ->
+                    throw clearingCookie(new UnauthenticatedException(SessionProblemCodes.of(r.reason())));
         };
     }
 
     /** Idempotent: without a cookie, or for an ended session, the answer is the same 204 (SDS 04 FI-08). */
     @Override
     public ResponseEntity<Void> logout(String csrf) {
-        String token = RefreshCookie.read(request());
-        if (token != null) {
-            sessions.end(token);
-        }
+        sessions.end(RefreshCookie.read(request()));
         return ResponseEntity.noContent()
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, RefreshCookie.clear())
@@ -133,13 +129,19 @@ class AuthController implements AuthApi {
     }
 
     /** 200 with the access token in the body and the refresh token only in the cookie (SDS 04 FI-01). */
-    private ResponseEntity<TokenResponse> tokens(Sessions.Issued issued) {
-        var context = new ActiveContext(ActiveContext.TypeEnum.fromValue(issued.session().contextType().name()));
-        var body = new TokenResponse(accessTokens.issue(issued.session()), TokenResponse.TokenTypeEnum.BEARER,
-                (int) AccessTokens.TTL.toSeconds(), context);
+    private ResponseEntity<TokenResponse> tokens(SessionGrant grant) {
+        var context = new ActiveContext(ActiveContext.TypeEnum.fromValue(grant.contextType().name()));
+        var body = new TokenResponse(grant.accessToken(), TokenResponse.TokenTypeEnum.BEARER,
+                secondsUntil(grant.accessExpiresAt()), context);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.SET_COOKIE, RefreshCookie.set(issued.refreshToken(), issued.refreshExpiresAt(), clock))
+                .header(HttpHeaders.SET_COOKIE, RefreshCookie.set(grant.refreshToken(), grant.refreshExpiresAt(), clock))
                 .body(body);
+    }
+
+    /** {@code expires_in}, rounded up so a token minted a moment ago still reports its full lifetime. */
+    private int secondsUntil(Instant expiresAt) {
+        long millis = Duration.between(clock.instant(), expiresAt).toMillis();
+        return (int) Math.max(0, (millis + 999) / 1000);
     }
 }

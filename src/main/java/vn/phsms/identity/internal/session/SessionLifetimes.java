@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.session;
 
 import java.time.Duration;
 
@@ -13,11 +13,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 record SessionLifetimes(@DefaultValue("30d") Duration ownerIdle, @DefaultValue("90d") Duration ownerAbsolute,
                         @DefaultValue("30m") Duration staffIdle, @DefaultValue("12h") Duration staffAbsolute) {
 
-    Duration idle(Sessions.ContextType context) {
-        return context == Sessions.ContextType.OWNER ? ownerIdle : staffIdle;
+    Duration idle(ContextType context) {
+        return context == ContextType.OWNER ? ownerIdle : staffIdle;
     }
 
-    Duration absolute(Sessions.ContextType context) {
-        return context == Sessions.ContextType.OWNER ? ownerAbsolute : staffAbsolute;
+    Duration absolute(ContextType context) {
+        return context == ContextType.OWNER ? ownerAbsolute : staffAbsolute;
     }
 }
