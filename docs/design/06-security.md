@@ -43,6 +43,7 @@ flowchart LR
 - **Revocation within 60 s (NFR-SEC-12, BR-SEC-006):** every request checks the session (`sid`) and the user's `authz_epoch` through a Caffeine cache with 30 s TTL. Revocation (logout, offboarding, role change, password reset) marks the session and bumps the epoch; the event E-12 also evicts the local cache immediately. *R1 (PHS-03): the session is read from the database on every request, with no cache, so revocation is immediate; `authz_epoch` and the cache arrive with role changes (PHS-07).*
 - **Permissions are not in the token.** They are resolved per request from the active context's role assignments (cached with the same 30 s TTL), so role changes take effect without re-login.
 - **Signing keys:** ES256 key pair from the secret store; JWKS endpoint `/.well-known/jwks.json` for future consumers; rotation with overlapping `kid`s.
+- **Code shape (session module, `identity.internal.session`):** `Sessions` starts (inside the caller's transaction), refreshes, ends and verifies sessions. Success returns a *session grant* (access token and refresh token, each with its expiry, and the active context); a refused refresh or access token returns a *session rejection* reason: `INVALID` (unknown or forged), `EXPIRED` (genuine access token past `exp`), `ENDED` (revoked, timed out or reuse detected). The web layer maps them to `TOKEN_INVALID`, `TOKEN_EXPIRED` and `SESSION_REVOKED`. Authenticated requests carry the verified session as their principal; nothing outside the module reads token claims.
 
 ### 2.3 Sign-in sequence with 2FA
 

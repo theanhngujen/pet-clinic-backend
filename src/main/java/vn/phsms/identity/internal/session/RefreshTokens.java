@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.session;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

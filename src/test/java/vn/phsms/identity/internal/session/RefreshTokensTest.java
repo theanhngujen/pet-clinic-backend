@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

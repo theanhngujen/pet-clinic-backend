@@ -5,7 +5,7 @@
 | Document ID | PHSMS-21 |
 | Version | 0.1.0 |
 | Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Last Updated | 2026-12-11 |
 | Related Documents | [03 Stakeholders & Actors](03-stakeholders-and-actors.md), [12 Domain Model](12-conceptual-domain-model.md), [13 Data Dictionary](13-data-dictionary.md) |
 
 Terms are listed alphabetically. The Vietnamese term is a suggested UI label and NEED VALIDATION with pilot clinics.
@@ -51,6 +51,7 @@ Terms are listed alphabetically. The Vietnamese term is a suggested UI label and
 | Service group | Nhóm dịch vụ | One of the six offerings: Vaccination, Medical Exam, Spa/Grooming, Pet Hotel/Boarding, Laboratory, Advanced Surgery. |
 | ServiceOrder | Phiếu dịch vụ | The container for one visit: the services actually performed for one pet, linked to billing. |
 | ServiceOrderItem | Dịch vụ thực hiện | One service performed or planned within a ServiceOrder, with its outcome and charge basis. |
+| Session | Phiên đăng nhập | One signed-in device or browser of a user. It acts in one context at a time (as a pet owner, or as an employee of one organization, FR-AUTH-012). It ends on logout, after a period of inactivity, at its maximum age, or when the system detects that its sign-in was copied to another device. |
 | SOAP | – | Subjective, Objective, Assessment, Plan: the structure of an encounter note. |
 | Surgery case | Ca phẫu thuật | The full lifecycle of one surgical treatment, from request to discharge or transfer. |
 | Tenant | Khách thuê nền tảng | The data isolation boundary. In PHSMS, tenant = Organization (DEC-01). |
