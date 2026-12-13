@@ -11,7 +11,7 @@
 
 | Check | Result |
 |---|---|
-| FRs in the SRS | 222 (R1 149, R2 49, R3 18, R4 6) |
+| FRs in the SRS | 222 (R1 149, R2 50, R3 18, R4 5) |
 | FRs mapped to a design module and an API entry | 222 |
 | FRs without a design mapping | none |
 | Unknown FR IDs referenced by the SDS | none |
@@ -34,7 +34,7 @@ Regenerate with `node tools/gen-design-trace.js` after any change to the SRS FR 
 | FR-AUTH-010 | Enforce tenant-, branch- and object-level authorization | MUST | R1 | `identity` | (all endpoints) |
 | FR-AUTH-011 | Revoke access immediately | MUST | R1 | `identity` | POST /employees/{id}/revoke-access |
 | FR-AUTH-012 | Switch active organization/branch context | MUST | R1 | `identity` | GET, POST /me/contexts · /auth/context |
-| FR-AUTH-013 | Custom organization roles | COULD | R4 | `identity` | GET, POST, PATCH /roles · /roles/{id} |
+| FR-AUTH-013 | Custom organization roles | COULD | R2 | `identity` | GET, POST, PATCH /roles · /roles/{id} |
 | FR-ORG-001 | Register organization | MUST | R1 | `organization` | POST /organizations |
 | FR-ORG-002 | Verify organization | MUST | R1 | `organization` | POST /organization/verification-requests · /platform/organizations/{id}/verify · /platform/organizations/{id}/reject |
 | FR-ORG-003 | Manage branches | MUST | R1 | `organization` | GET, POST, PATCH /branches · /branches/{id} |

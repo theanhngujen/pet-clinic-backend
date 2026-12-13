@@ -47,18 +47,18 @@ This needs three connection pools (`app`, `jobs`, `xread`); report queries run o
 
 | Schema | Tables (R1 unless marked) |
 |---|---|
-| `iam` | user_account, user_contact, credential, otp_challenge, totp_secret, oauth_identity, auth_session, refresh_token, permission, role_template, role_template_permission, role_assignment, consent_record, break_glass_grant |
+| `iam` | user_account, user_contact, credential, otp_challenge, totp_secret, oauth_identity, auth_session, refresh_token, permission, role_template, role_template_permission, role_assignment, role_assignment_branch, consent_record, break_glass_grant |
 | `org` | organization, organization_verification, branch, opening_hours, branch_closure, branch_policy_version, branch_public_profile, merchant_account, org_setting |
-| `staff` | employee, employee_branch, qualification, capability, shift, unavailability, invitation |
+| `staff` | employee, employment_period, employee_branch, qualification, capability, shift, unavailability, invitation |
 | `res` | resource, resource_status_period, resource_requirement, resource_reservation |
 | `catalog` | service, branch_service_offering, service_prerequisite, price_list, price_version, price_rule, surcharge_rule; R2: service_package, package_entitlement; R4: promotion, voucher |
 | `pet` | customer, customer_contact, pet, customer_pet, pet_ownership, caregiver_delegation, pet_identifier, pet_alert, pet_measurement, owner_health_entry, ownership_transfer, merge_log; R2: sharing_consent; R4: passport_token |
-| `booking` | appointment, appointment_item, appointment_history, service_order, service_order_item, staff_assignment |
-| `medical` | triage, encounter, encounter_version, diagnosis, treatment_episode, procedure, follow_up, referral, encounter_document, consent_record |
+| `booking` | appointment, appointment_item, appointment_history, service_order, service_order_item, staff_assignment, schedule_block |
+| `medical` | triage, encounter, encounter_version, diagnosis, treatment_episode, encounter_episode, procedure, follow_up, referral, encounter_document, consent_record |
 | `vaccination` | vaccine_product, vaccination_protocol, protocol_step, vaccination_plan, planned_dose, screening_decision, vaccination_record, adverse_reaction, parasite_prevention |
-| `rx` | prescription, prescription_item, medication_dispense, medication_administration, allergy_acknowledgement |
-| `inventory` | inventory_item, unit_conversion, supplier, warehouse, inventory_batch, stock_balance, stock_transaction, stock_reservation, stock_transfer, stock_count, stock_count_line, open_vial |
-| `billing` | charge_line, quotation, quotation_version, quotation_line, deposit_requirement, invoice, invoice_line, invoice_adjustment, payment, payment_allocation, refund, gateway_event, cash_shift, customer_credit_entry, discount_approval; R2: settlement_line, e_invoice |
+| `rx` | prescription, prescription_item, medication_dispense, medication_dispense_line, medication_administration, allergy_acknowledgement |
+| `inventory` | inventory_item, medicine_product, unit_conversion, supplier, warehouse, inventory_batch, stock_balance, stock_transaction, stock_reservation, stock_transfer, transfer_variance, stock_count, stock_count_line, open_vial |
+| `billing` | charge_line, quotation, quotation_version, quotation_line, deposit_requirement, invoice, invoice_line, invoice_adjustment, payment, payment_allocation, refund, gateway_event, cash_shift, customer_credit_entry, receivable_entry, customer_balance, discount_approval; R2: settlement_line, e_invoice |
 | `notify` | notification_template, template_version, notification_preference, notification, delivery_attempt, reminder_schedule, staff_alert |
 | `files` | stored_file |
 | `audit` | audit_event, audit_seal |
@@ -82,6 +82,9 @@ erDiagram
   USER_ACCOUNT ||--o{ EMPLOYEE : "works as"
   ORGANIZATION ||--|{ BRANCH : operates
   ORGANIZATION ||--o{ EMPLOYEE : employs
+  EMPLOYEE ||--|{ EMPLOYMENT_PERIOD : history
+  ROLE_ASSIGNMENT ||--o{ ROLE_ASSIGNMENT_BRANCH : scope
+  BRANCH ||--o{ ROLE_ASSIGNMENT_BRANCH : includes
   EMPLOYEE ||--o{ ROLE_ASSIGNMENT : granted
   ROLE_TEMPLATE ||--o{ ROLE_ASSIGNMENT : of
   EMPLOYEE ||--o{ EMPLOYEE_BRANCH : "assigned to"
@@ -110,7 +113,6 @@ erDiagram
     uuid employee_id FK
     text role_code
     text scope
-    uuid_arr branch_ids
     date valid_from
     date valid_to
   }
@@ -128,8 +130,8 @@ erDiagram
 ```mermaid
 erDiagram
   PET ||--|{ PET_OWNERSHIP : "owned via"
-  USER_ACCOUNT ||--o{ PET_OWNERSHIP : owner
-  CUSTOMER ||--o{ PET_OWNERSHIP : "owner (unclaimed)"
+  USER_ACCOUNT |o--o{ PET_OWNERSHIP : owner
+  CUSTOMER |o--o{ PET_OWNERSHIP : "owner (unclaimed)"
   PET ||--o{ CAREGIVER_DELEGATION : delegates
   PET ||--o{ PET_IDENTIFIER : identified
   PET ||--o{ PET_ALERT : alerts
@@ -211,14 +213,17 @@ erDiagram
 
 ```mermaid
 erDiagram
-  SERVICE_ORDER_ITEM |o--o| ENCOUNTER : "documented by"
+  SERVICE_ORDER_ITEM ||--o| ENCOUNTER : "documented by"
   ENCOUNTER ||--|{ ENCOUNTER_VERSION : versions
   ENCOUNTER ||--o{ DIAGNOSIS : records
-  TREATMENT_EPISODE |o--o{ ENCOUNTER : groups
+  TREATMENT_EPISODE ||--o{ ENCOUNTER_EPISODE : groups
+  ENCOUNTER ||--o{ ENCOUNTER_EPISODE : addresses
   ENCOUNTER ||--o{ PROCEDURE : performs
   ENCOUNTER ||--o{ PRESCRIPTION : orders
   PRESCRIPTION ||--|{ PRESCRIPTION_ITEM : lines
-  PRESCRIPTION_ITEM ||--o{ MEDICATION_DISPENSE : dispensed
+  MEDICATION_DISPENSE ||--|{ MEDICATION_DISPENSE_LINE : contains
+  PRESCRIPTION_ITEM ||--o{ MEDICATION_DISPENSE_LINE : filled
+  INVENTORY_BATCH ||--o{ MEDICATION_DISPENSE_LINE : supplies
   PRESCRIPTION_ITEM ||--o{ MEDICATION_ADMINISTRATION : administered
   VACCINATION_PROTOCOL ||--|{ PROTOCOL_STEP : steps
   VACCINATION_PLAN ||--|{ PLANNED_DOSE : doses
@@ -251,6 +256,11 @@ erDiagram
 
 ```mermaid
 erDiagram
+  INVENTORY_ITEM ||--o| MEDICINE_PRODUCT : specializes
+  INVENTORY_ITEM ||--o| VACCINE_PRODUCT : specializes
+  CUSTOMER ||--o{ RECEIVABLE_ENTRY : charged
+  CUSTOMER ||--o| CUSTOMER_BALANCE : summarizes
+  SERVICE_ORDER |o--o{ INVOICE : billed
   INVENTORY_ITEM ||--|{ UNIT_CONVERSION : converts
   INVENTORY_ITEM ||--o{ INVENTORY_BATCH : batches
   WAREHOUSE ||--o{ STOCK_BALANCE : stocks
@@ -258,7 +268,7 @@ erDiagram
   INVENTORY_BATCH ||--o{ STOCK_TRANSACTION : ledger
   WAREHOUSE ||--o{ STOCK_TRANSACTION : ""
   SERVICE_ORDER ||--o{ CHARGE_LINE : accrues
-  CHARGE_LINE |o--o| INVOICE_LINE : "billed as"
+  CHARGE_LINE ||--o{ INVOICE_LINE : "billing history"
   INVOICE ||--|{ INVOICE_LINE : lines
   INVOICE ||--o{ INVOICE_ADJUSTMENT : adjusted
   PAYMENT ||--o{ PAYMENT_ALLOCATION : allocates
@@ -314,9 +324,10 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | auth_session | id!, user_id→!, context_type! (`OWNER`,`STAFF`,`PLATFORM`), org_id, employee_id, branch_scope (uuid[]), amr! (text[]), step_up_at, idle_expires_at!, absolute_expires_at!, revoked_at, revoke_reason, user_agent, ip_hash | `ix (user_id) WHERE revoked_at IS NULL` |
 | refresh_token | id!, session_id→!, family_id!, token_hash! (sha-256), issued_at!, used_at, expires_at! | `uq (token_hash)`; reuse of a used token revokes the family |
 | permission | code! PK (e.g. `encounter.finalize`), group!, field_class (`ADMIN_SUMMARY`,`CLINICAL`,`ALERTS`), privileged! | Seeded by migration (FR-AUTH-008) |
-| role_template | code! PK, scope_kind! (`ORG`,`BRANCH`,`PLATFORM`), privileged!, org_id (null = platform template; set for R4 custom roles) | – |
+| role_template | code! PK, scope_kind! (`ORG`,`BRANCH`,`PLATFORM`), privileged!, org_id (null = platform template; set for R2 custom roles) | – |
 | role_template_permission | role_code→!, permission_code→! | PK (role_code, permission_code) |
-| role_assignment | id!, org_id!, employee_id→!, role_code→!, scope! (`ORG`,`BRANCHES`), branch_ids (uuid[]), valid_from!, valid_to, granted_by!, revoked_at | `ck` scope/branch_ids consistency; `ix (org_id, employee_id) WHERE revoked_at IS NULL`; RLS |
+| role_assignment | id!, org_id!, employee_id→!, role_code→!, scope! (`ORG`,`BRANCHES`), valid_from!, valid_to, granted_by!, revoked_at | Branch links required for BRANCHES and absent for ORG; `ix (org_id, employee_id) WHERE revoked_at IS NULL`; RLS |
+| role_assignment_branch | org_id!, role_assignment_id→!, branch_id→! | PK (org_id, role_assignment_id, branch_id), composite tenant FKs to assignment and branch |
 | consent_record | id!, user_id→!, type! (`PRIVACY_NOTICE`,`MARKETING`,`PHOTO`), org_id (marketing per org), channel, document_version!, granted_at!, withdrawn_at, evidence (jsonb) | Insert-only; withdrawal = update of `withdrawn_at` only (trigger) (NFR-PRV-02) |
 
 ### 5.2 `org` and `staff`
@@ -330,7 +341,8 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | branch_closure | id!, branch_id→!, period! (tstzrange), reason | `ex` no overlap per branch (`btree_gist`) |
 | branch_policy_version | id!, branch_id→ (null = org default), policy_type! (`BOOKING`,`CANCELLATION`,`DEPOSIT`,`BOARDING`,`REFUND`,`DISCOUNT`,`CLINICAL_ACCESS`), version_no!, params! (jsonb, JSON-Schema validated per type), effective_from!, created_by! | `uq (org_id, branch_id, policy_type, version_no)`; insert-only (BR-ORG-003) |
 | merchant_account | id!, org_id→!, provider!, merchant_ref!, credentials_enc! (bytea), key_id!, status!, webhook_key! (opaque, used in callback URL) | `uq (webhook_key)`; secrets never returned by API (NFR-SEC-10) |
-| employee | id!, org_id!, user_id→!, job_title, status! (`INVITED`,`ACTIVE`,`ENDED`), start_date, end_date | `uq (org_id, user_id)` |
+| employee | id!, org_id!, user_id→!, status! (`INVITED`,`ACTIVE`,`ENDED`) | `uq (org_id, user_id)` |
+| employment_period | id!, org_id!, employee_id→!, job_title, start_date!, end_date | Non-overlapping periods per employee, at most one open period. Grants are newly issued on rehire. |
 | employee_branch | employee_id→!, branch_id→!, from_date!, to_date | PK (employee_id, branch_id, from_date) |
 | qualification | id!, employee_id→!, type! (e.g. `VET_LICENCE`,`SURGERY`), number, issuer, valid_from!, valid_to, evidence_file_id, verified_by, verified_at | `ix (employee_id, type, valid_to)` |
 | capability | employee_id→!, service_id→! | PK (employee_id, service_id) (FR-STF-006) |
@@ -358,7 +370,7 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 
 | Table | Columns | Constraints and indexes |
 |---|---|---|
-| pet | id!, name!, species_code!, breed_code, sex!, neutered, birth_date, birth_date_estimated!, markings, photo_file_id, status! (`ACTIVE`,`DECEASED`,`TRANSFERRED`), deceased_at, created_by_org_id | Platform-level (no `org_id`); access through ownership/customer link (DEC-02) |
+| pet | id!, name!, species_code!, breed_code, sex!, neutered, birth_date, birth_date_estimated!, markings, photo_file_id, status! (`ACTIVE`,`DECEASED`), deceased_at, created_by_org_id | Platform-level (no `org_id`); access through ownership/customer link (DEC-02) |
 | pet_ownership | id!, pet_id→!, owner_user_id→, owner_customer_id→ (unclaimed), from_at!, to_at, method! (`CREATED`,`CLAIMED`,`TRANSFERRED`) | `ck` exactly one owner column; `uq_pet_current_owner (pet_id) WHERE to_at IS NULL` (BR-PET-001) |
 | ownership_transfer | id!, pet_id→!, from_user_id!, to_contact_hash!, token_hash!, status!, expires_at! | BR-PET-002 |
 | caregiver_delegation | id!, pet_id→!, caregiver_user_id→!, scopes! (text[]: `BOOK`,`PICK_UP`,`VIEW_RECORDS`,`APPROVE_ADDON`,`SIGN_CONSENT`), expires_at, status! | `uq (pet_id, caregiver_user_id) WHERE status='ACTIVE'` (BR-PET-003) |
@@ -377,9 +389,10 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 |---|---|---|
 | appointment | id!, branch_id!, pet_id!, customer_id→!, booked_by_user_id, channel! (`ONLINE`,`DESK`,`PHONE`), status! (SM-01), planned_start!, planned_end!, hold_until, policy_snapshot! (jsonb: policy version IDs + params), estimate_vnd, deposit_requirement_id, reschedule_count!, rebooked_from_id→ (BR-FIN-008), cancel_initiator, cancel_reason, version! | `ix (org_id, branch_id, planned_start)`; `ix (pet_id, planned_start) WHERE status IN ('PENDING_PAYMENT','REQUESTED','CONFIRMED')` (BR-SCH-009); `ix (status, hold_until) WHERE status='PENDING_PAYMENT'` |
 | appointment_item | id!, appointment_id→!, offering_id→!, offering_version!, planned_period!, preferred_employee_id, status! (SM-02) | – |
+| schedule_block | subject_kind!, subject_id!, period!, source_ref!, status!, hold_until | Purpose-limited cross-tenant conflict index for global Pet or veterinarian User. Serialize per subject. Tenant callers receive only availability. |
 | appointment_history | id!, appointment_id→!, event!, from_status, to_status, data (jsonb), actor_id, at! | Insert-only |
 | service_order | id!, branch_id!, pet_id!, customer_id!, appointment_id→ (unique), origin! (`APPOINTMENT`,`WALK_IN`), urgency!, queue_priority!, arrived_at!, status! (SM-03), completed_at, version! | `uq (appointment_id)`; `ix (org_id, branch_id, status, arrived_at)` (queue, FR-APT-010) |
-| service_order_item | id!, service_order_id→!, appointment_item_id→ (unique), offering_id→!, domain_type!, source! (`PLANNED`,`UNPLANNED`), approval_ref, status! (SM-04), actual_start, actual_end, outcome, abort_reason, version! | `ix (service_order_id)`; `ix (org_id, branch_id, status)` |
+| service_order_item | id!, service_order_id→!, appointment_item_id→ (unique), offering_id→!, domain_type!, source! (`PLANNED`,`UNPLANNED`), approval_ref, completion_percentage, approved_charge_vnd, status! (SM-04), actual_start, actual_end, outcome, abort_reason, version! | `ix (service_order_id)`; `ix (org_id, branch_id, status)` |
 | staff_assignment | id!, item_id→!, employee_id→!, role! (`PERFORMER`,`ASSISTANT`,`SURGEON`,`ANAESTHESIA`,`CIRCULATING`), period!, needs_reassignment! | `ix gist (employee_id, period)`; overlap check under lock (BR-SCH-002) |
 
 ### 5.6 `medical`, `vaccination`, `rx`
@@ -387,10 +400,11 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | Table | Columns | Constraints and indexes |
 |---|---|---|
 | triage | id!, service_order_id→!, urgency!, vitals (jsonb), complaint, recorded_by!, at! | FR-MED-001 |
-| encounter | id!, branch_id!, pet_id!, service_order_item_id→ (unique), attending_vet_id!, episode_id→, status! (SM-06), current_version!, draft (jsonb SOAP + vitals, editable while DRAFT), owner_summary_draft, version! | `ix (org_id, pet_id, created_at desc)` (history, FR-MED-012) |
+| encounter | id!, branch_id!, pet_id!, service_order_item_id→! (unique), attending_vet_id!, status! (SM-06), current_version!, draft (jsonb SOAP + vitals, editable while DRAFT), owner_summary_draft, version! | `ix (org_id, pet_id, created_at desc)` (history, FR-MED-012) |
 | encounter_version | id!, encounter_id→!, version_no!, subjective, objective, assessment, plan, vitals (jsonb), owner_summary, signed_by!, signed_at!, amend_reason | `uq (encounter_id, version_no)`; immutable trigger (BR-DAT-001, DEC-10) |
 | diagnosis | id!, encounter_id→!, term!, code, code_system (OD-09), status! (`PROVISIONAL`,`CONFIRMED`,`RULED_OUT`), primary!, onset_on, episode_id | BR-MED-004; immutable once the encounter is finalized — a later status change is a new row in the later encounter, shown on the episode |
 | treatment_episode | id!, pet_id!, title!, status! (`ACTIVE`,`RESOLVED`,`CHRONIC`) | – |
+| encounter_episode | org_id!, pet_id!, encounter_id→!, episode_id→! | PK (encounter_id, episode_id), composite references match tenant and pet on both parents |
 | procedure | id!, encounter_id→!, type!, performer_id!, performed_at!, notes | Consumables are `inventory.stock_transaction` + `billing.charge_line` rows with `source_type='PROCEDURE'` |
 | follow_up | id!, encounter_id→!, due_on!, reason!, appointment_id | FR-MED-007 |
 | referral | id!, encounter_id→!, destination!, reason!, urgency!, letter_file_id, status! | FR-MED-008 |
@@ -398,14 +412,15 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | consent_record (tenant) | id!, pet_id!, type! (`SURGICAL`,`EMERGENCY_CARE`,`EUTHANASIA`), subject_type!, subject_id!, signer_user_id, signer_name!, method!, witness_id, template_version!, bound_versions (jsonb), status! (SM-21 / `VALID`,`WITHDRAWN`), signed_at!, evidence_file_id | Insert-only except status transitions (ADR-016) |
 | vaccine_product | id!, item_id→ (inventory)!, diseases! (text[]), presentation!, doses_per_vial, open_vial_window_h, active! | FR-VAC-001 |
 | vaccination_protocol / protocol_step | id!, species!, version_no!, status! (`DRAFT`,`APPROVED`,`RETIRED`), approved_by / step: disease!, sequence!, min_age_days, interval_days, booster_interval_days, reminder_offset_days!, grace_days! (BR-VAC-007 inputs; copied to `planned_dose`) | `uq (org_id, name, version_no)` (BR-VAC-003) |
-| vaccination_plan | id!, pet_id!, protocol_version_id→!, status! (SM-05) | `uq (pet_id) WHERE status='ACTIVE'` per org |
+| vaccination_plan | id!, pet_id!, protocol_version_id→!, status! (SM-05) | `uq (org_id, pet_id) WHERE status='ACTIVE'` |
 | planned_dose | id!, plan_id→!, disease!, dose_no!, due_on!, reminder_offset_days!, grace_days!, status! (`UPCOMING`,`DUE`,`OVERDUE`,`SATISFIED`,`SKIPPED`), satisfied_by_record_id | `ix (org_id, status, due_on)` (J05) |
 | screening_decision | id!, item_id→!, decision! (`ELIGIBLE`,`POSTPONE`,`DECLINE_BY_OWNER`,`NOT_INDICATED`; FR-VAC-004), reason, vet_id!, at! | Immutable (BR-VAC-002) |
 | vaccination_record | id!, pet_id!, org_id (null for owner-entered), item_id→, product_id, batch_id→, dose_no, site, route, administered_at!, administered_by, facility_name, source!, verification_status!, verified_by | `ix (batch_id)` (recall trace FR-VAC-009); `ck (source='CLINICIAN' → batch_id NOT NULL)` (BR-VAC-001, BR-VAC-008) |
 | adverse_reaction | id!, record_id→!, onset_at!, severity!, description!, actions | FR-VAC-008 |
 | prescription | id!, encounter_id→!, pet_id!, prescriber_id!, status! (SM-07), issued_at, valid_until, replaces_id→, version! | – |
 | prescription_item | id!, prescription_id→!, item_id→, drug_name!, strength, dose!, route!, frequency!, duration!, quantity_base!, instructions | Immutable after issue (BR-RX-001) |
-| medication_dispense | id!, prescription_item_id→!, quantity_base!, batch_id!, dispensed_by!, at! | `ck` cumulative ≤ prescribed enforced under item lock (BR-RX-002) |
+| medication_dispense | id!, org_id!, branch_id!, prescription_id→!, dispensed_by!, at! | Header for one pickup. Repeated pickups retain the original prescription. |
+| medication_dispense_line | id!, org_id!, dispense_id→!, prescription_item_id→!, batch_id→!, warehouse_id→!, quantity_base! | Positive quantity, cumulative quantity checked under prescription-item lock across all lots and pickups. Source line uniquely identifies each stock issue. |
 | medication_administration | id!, prescription_item_id→, item_id, quantity_base!, batch_id, given_by!, at!, outcome | FR-RX-005 |
 
 ### 5.7 `inventory`
@@ -413,6 +428,7 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | Table | Columns | Constraints and indexes |
 |---|---|---|
 | inventory_item | id!, sku!, name!, category!, base_unit!, allow_fraction!, rx_only!, controlled!, batch_tracked!, reorder_level_base, active! | `uq (org_id, sku)` |
+| medicine_product | item_id→! PK, org_id!, strength, form | Extension of InventoryItem for drug-specific data |
 | unit_conversion | id!, item_id→!, unit!, factor_to_base!, version_no!, effective_from! | `ck (factor_to_base > 0)` (BR-INV-006) |
 | warehouse | id!, branch_id!, name!, active! | – |
 | supplier | id!, name!, tax_code, contact (jsonb), active! | – |
@@ -420,7 +436,8 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | stock_balance | warehouse_id→!, batch_id→!, on_hand_base!, reserved_base!, version! | PK (warehouse_id, batch_id); `ck_on_hand_non_negative (on_hand_base >= 0)` (BR-INV-001) |
 | stock_transaction | id!, branch_id!, warehouse_id!, batch_id!, item_id!, movement_type! (`RECEIPT`,`ISSUE`,`RETURN`,`TRANSFER_OUT`,`TRANSFER_IN`,`ADJUSTMENT`,`WRITE_OFF`,`REVERSAL`), qty_base! (signed), unit_cost_vnd, source_type!, source_id!, source_line_id!, reason, override_reason, performed_by!, at! | `uq_stock_source (org_id, source_type, source_id, source_line_id, movement_type)` (BR-INV-002, NFR-REL-01); immutable trigger (BR-INV-010); `ix (batch_id, at)` (trace FR-INV-013) |
 | stock_reservation | id!, item_id!, warehouse_id, quantity_base!, required_by!, source_type!, source_id!, status! (`ACTIVE`,`RELEASED`,`CONSUMED`) | FR-INV-006 |
-| stock_transfer | id!, from_warehouse_id!, to_warehouse_id!, status! (`IN_TRANSIT`,`RECEIVED`,`CANCELLED`), lines (child table) | BR-INV-009 |
+| stock_transfer | id!, from_warehouse_id!, to_warehouse_id!, status! (`DRAFT`,`APPROVED`,`IN_TRANSIT`,`RECEIVED`,`PARTIALLY_RECEIVED`,`UNDER_INVESTIGATION`,`RESOLVED`,`COMPLETED`,`CANCELLED`), lines (child table) | BR-INV-009 |
+| transfer_variance | id!, transfer_line_id→!, sent_base!, received_base!, resolution, resolved_by, approval_ref | Link subsequent receipts, returns or authorized loss movements to the variance |
 | stock_count / stock_count_line | id!, warehouse_id!, status! (`OPEN`,`SUBMITTED`,`APPROVED`), counted_by!, approved_by / line: batch_id!, expected_base!, counted_base! | `ck (approved_by <> counted_by)` (BR-INV-008, BR-SEC-011) |
 | open_vial | id!, batch_id!, warehouse_id!, opened_at!, doses_drawn!, closes_at!, status! | FR-VAC-012, BR-VAC-005 |
 
@@ -434,12 +451,14 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | invoice | id!, branch_id!, customer_id!, service_order_id, number (on issue), status! (SM-18), subtotal_vnd!, discount_vnd!, tax_vnd!, total_vnd!, adjusted_total_vnd!, allocated_vnd!, issued_at, issued_by, version! | `uq (org_id, number)`; `ck (allocated_vnd <= adjusted_total_vnd)` (BR-FIN-004) |
 | invoice_line | id!, invoice_id→!, charge_line_id→ (indexed, **not** unique: after a void the charge returns to `OPEN` and is billed again on a new invoice; `charge_line.invoice_line_id` points to the current line), snapshot (jsonb: price version, basis, tax), quantity!, unit_price_vnd!, discount_vnd!, amount_vnd! | Immutable after issue (BR-FIN-002) |
 | invoice_adjustment | id!, invoice_id→!, type! (`CREDIT`,`DEBIT`), amount_vnd!, lines (jsonb), reason!, approved_by | Insert-only (BR-DAT-011) |
-| payment | id!, branch_id!, customer_id!, purpose! (`DEPOSIT`,`SETTLEMENT`), method! (`CASH`,`BANK_TRANSFER`,`CARD_TERMINAL`,`ONLINE`), status! (SM-19), amount_vnd!, refunded_vnd!, gateway_provider, gateway_txn_id, intent_ref (opaque), intent_expires_at, cash_shift_id→, reference, received_by | `uq_gateway_txn (gateway_provider, gateway_txn_id) WHERE gateway_txn_id IS NOT NULL` (BR-FIN-003); `uq (intent_ref)`; `ck (refunded_vnd <= amount_vnd)` (BR-FIN-005) |
+| payment | id!, branch_id!, customer_id!, payer_user_id (if identified), payer_reference (offline evidence), purpose! (`DEPOSIT`,`SETTLEMENT`), method! (`CASH`,`BANK_TRANSFER`,`CARD_TERMINAL`,`ONLINE`), status! (SM-19), amount_vnd!, refunded_vnd!, gateway_provider, gateway_txn_id, intent_ref (opaque), intent_expires_at, cash_shift_id→, reference, received_by | `uq_gateway_txn (gateway_provider, gateway_txn_id) WHERE gateway_txn_id IS NOT NULL` (BR-FIN-003); `uq (intent_ref)`; `ck (refunded_vnd <= amount_vnd)` (BR-FIN-005) |
 | payment_allocation | id!, payment_id→!, target_type! (`INVOICE`,`DEPOSIT_REQUIREMENT`,`CUSTOMER_CREDIT`), target_id!, amount_vnd! (signed; reversal = negative entry) | Insert-only |
 | refund | id!, payment_id→!, amount_vnd!, reason!, status! (SM-20), requested_by!, approved_by, provider_refund_id, idempotency_key! | `ck (approved_by IS NULL OR approved_by <> requested_by)` (BR-SEC-011) |
 | gateway_event | id!, provider!, merchant_account_id, received_at!, signature_valid!, payload_redacted! (jsonb), processed_at, outcome | Audit of every callback ([SRS 08 §4](../requirements/08-external-interface-requirements.md#4-integration-principles)) |
 | cash_shift | id!, branch_id!, cashier_id!, opened_at!, closed_at, expected_vnd, declared_vnd, discrepancy_vnd, status! (`OPEN`,`CLOSED`) | `uq (branch_id, cashier_id) WHERE status='OPEN'`; immutable after close (BR-FIN-014) |
 | customer_credit_entry | id!, customer_id!, amount_vnd! (signed), source_type!, source_id! | Balance = sum (FR-PAY-016) |
+| receivable_entry | id!, org_id!, customer_id→!, invoice_id→!, amount_vnd! (signed), source_type!, source_id!, due_on, approval_ref | Append-only, unique source contribution. A write-off records its approver. |
+| customer_balance | org_id!, customer_id→!, outstanding_vnd!, credit_vnd! | PK (org_id, customer_id). Rebuild from receivable and credit entries. |
 | discount_approval | id!, charge_line_id / invoice_id, amount_vnd, percent, requested_by!, approved_by | BR-FIN-016, BR-SEC-009 |
 
 ### 5.9 `notify`, `files`, `audit`, `platform`, `infra`
@@ -459,7 +478,7 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | iam.break_glass_grant (owned by `identity`); platform.break_glass_request holds the ticket workflow | id!, agent_user_id!, org_id!, ticket_ref!, justification!, scope (jsonb), approvers (uuid[]), starts_at!, expires_at!, revoked_at | `ck (expires_at <= starts_at + interval '4 hours')` (BR-SEC-005) |
 | data_subject_request | id!, requester_user_id!, type!, scope, deadline_on!, status!, outcome | NFR-PRV-03 |
 | report_export | id!, org_id!, requested_by!, report_code!, params (jsonb), status!, file_id, expires_at | FR-RPT-007 |
-| idempotency_record | id!, scope! (user or provider), key!, request_hash!, status! (`IN_PROGRESS`,`COMPLETED`), response_status, response_body (jsonb), resource_ref, expires_at! | `uq (scope, key)` ([07 §4](07-transactions-concurrency.md#4-idempotency)) |
+| idempotency_record | id!, scope! (caller and active context or gateway merchant), key!, request_hash!, status! (`IN_PROGRESS`,`COMPLETED`), response_status, response_body (jsonb), resource_ref, expires_at! | `uq (scope, key)` ([07 §4](07-transactions-concurrency.md#4-idempotency)) |
 | document_sequence | org_id!, branch_id!, doc_type!, year!, next_value! | PK (org_id, branch_id, doc_type, year); row-locked increment |
 | job_run_marker | job!, partition_key! (e.g. branch), business_date! | PK – once per branch per local day (NFR-REL-03) |
 | event_publication, shedlock | Library tables (Spring Modulith, ShedLock) | – |
@@ -524,3 +543,13 @@ Retention periods are open (OQ-10, OD-05); no automatic purge of clinical or fin
 - Flyway locations `db/migration/<schema>`; version numbers are global and time-based (`V2026_12_10_1200__booking_init.sql`) to avoid conflicts between modules.
 - Expand/contract for every breaking change, so that the previous application version keeps working during a rolling deploy.
 - Seed data by migration: permission catalogue, platform role templates, reference data skeleton. No medical defaults (ASM-11).
+
+## Approved backend decisions
+
+### Q20
+
+**References across schemas.** Use physical FKs for stable identities, including a direct FK to the global Pet and composite (org_id, id) references for tenant-owned parents. Validate polymorphic references through the owner in the transaction. Pet access also requires ownership, delegation or a permitted clinic relationship.
+
+### Q67
+
+**Flyway evolution.** Use globally unique time-based versions in module migration directories. Preserve migrations applied to shared environments. Verify fresh PostgreSQL and upgrade from the previous supported schema. Expand, migrate/backfill, then contract breaking changes. Obtain developer approval for potential data loss. Separate system seeds from test fixtures.

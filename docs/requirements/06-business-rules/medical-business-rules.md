@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-06-MED |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [MED](../05-functional-requirements/medical-examination-treatment.md), [VAC](../05-functional-requirements/vaccination-preventive-care.md), [RX](../05-functional-requirements/prescription-management.md), [LAB](../05-functional-requirements/laboratory-diagnostics.md), [SUR](../05-functional-requirements/advanced-surgery.md) |
 
 > **Clinical validation notice:** every rule of type *Clinical Rule* must be reviewed by practising veterinarians before the SRS is baselined. Where a rule needs medical content (intervals, criteria, ranges), the system provides only the **mechanism**. The content is clinic-defined.
@@ -335,3 +335,9 @@
 - **Validation:** The protocol is attached to the case.
 - **On failure:** Without a protocol, the case cannot start.
 - **Related FR:** FR-SUR-009, FR-SUR-014
+
+## Approved backend decisions
+
+### Q54
+
+**Approval of additional work.** Record the approving owner or authorized caregiver, covered scope, amount, timestamp, method and supporting evidence before added chargeable work. Methods cover digital confirmation, documented verbal agreement, signed document, accepted quotation and documented emergency override. Record the responsible clinician and reason for an override.

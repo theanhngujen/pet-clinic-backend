@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-13 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [12 Domain Model](12-conceptual-domain-model.md), [21 Glossary](21-glossary.md) |
 
 Business-level attributes only. No data types, keys or physical names.
@@ -23,9 +23,10 @@ Business-level attributes only. No data types, keys or physical names.
 | Employee | Membership of a User in an Organization | Job title, branches, start/end dates, status | O | ACTIVE / ENDED | Keep for attribution |
 | RoleAssignment | Role granted in a scope | Role, scope (organization or branches), valid from/to | O | Active / ended | Audit |
 | Qualification | Professional capability | Type, number, issuer, valid from/to, evidence, verified by | O | Valid / expired | – |
+| EmploymentPeriod | One spell of employment | Employee, job title, start and end dates | O | Open / ended | Keep for attribution |
 | Shift / Unavailability | Roster entries and absences | Employee, branch, start, end, type, reason category | B | – | – |
 | Customer | Organization's client file | Display name, phone(s), contact preferences, notes, linked User, no-show count | O | Active / merged | Pseudonymise on request |
-| Pet | Animal identity | Name, species, breed, sex, neuter status, date of birth (estimated flag), markings, photo, status | P | ACTIVE / DECEASED / TRANSFERRED (history) | Clinical retention |
+| Pet | Animal identity | Name, species, breed, sex, neuter status, date of birth (estimated flag), markings, photo, status | P | ACTIVE / DECEASED; transfers are ownership history | Clinical retention |
 | PetOwnership | Ownership period | Pet, owner (User or Customer), from, to, transfer method | P | History | – |
 | CaregiverDelegation | Delegated rights | Pet, caregiver, scopes, expiry, status | P | ACTIVE / REVOKED / EXPIRED | – |
 | PetIdentifier | Microchip and others | Type, value, implant date, organization | P | Active / retired | – |
@@ -93,3 +94,9 @@ Business-level attributes only. No data types, keys or physical names.
 | AuditLog | Audit entry | Actor, context, action, target, time, outcome, reason, change summary | P/O | Append-only | ≥ related records |
 | BreakGlassGrant | Support access grant | Agent, ticket, scope, approver(s), start, expiry | P | ACTIVE / EXPIRED / REVOKED | Audit |
 | DataSubjectRequest | Privacy request | Requester, type, scope, deadline, outcome | P | Open / closed | Legal |
+
+## Approved backend decisions
+
+### Q21
+
+**Record lifecycle.** Close or anonymize accounts subject to retention, close organizations and branches, end employment and cancel appointments. Preserve finalized clinical versions, issued invoice adjustments, append-only stock reversals and audit history. Purge expired OTPs and refresh tokens after their technical retention periods. Legal retention durations remain open.

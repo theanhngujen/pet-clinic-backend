@@ -4,22 +4,18 @@
 |---|---|
 | Document ID | PHSMS-07 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [17 Security & Privacy](17-security-and-privacy.md), [08 External Interfaces](08-external-interface-requirements.md), [19 Assumptions](19-assumptions-and-open-questions.md) |
 
-## 1. Sizing assumptions (ASM-06, NEED VALIDATION)
+## 1. Sizing targets (Q31)
 
-No operational volumes have been provided. The targets below are **PROPOSED starting values** for a first commercial MVP. They must be confirmed with the product owner and pilot clinics before architecture decisions are frozen.
+| Load-test profile | Organizations | Branches | Concurrent users, all roles | Appointments per day |
+|---|---:|---:|---:|---:|
+| Pilot | 20 | 50 | 200 | 1,000 |
+| Commercial MVP | 300 | 600 | 5,000 | 20,000 |
 
-| Parameter | PROPOSED planning value | Basis |
-|---|---|---|
-| Organizations in year 1 | ≤ 300 | Assumption: small clinics are the target ([02 M3](02-business-context-and-research.md#2-market-context)) |
-| Branches | ≤ 600 | ≈ 2 per organization |
-| Concurrent staff users at peak | ≤ 1,500 | ≈ 2.5 per branch |
-| Concurrent owner users at peak | ≤ 3,000 | Reminder bursts |
-| Appointments per day (platform) | ≤ 20,000 | ≈ 30 per branch |
-| Stored documents and images | ≤ 2 TB in year 1 | Grooming and boarding photos dominate |
+Size the staff/owner traffic mix from pilot observations. The earlier 2 TB year-one file estimate remains an assumption.
 
 Each NFR block below gives its category, the requirement, the rationale, the measurement or verification method, the acceptance criteria, the priority and the validation status.
 
@@ -38,7 +34,7 @@ Each NFR block below gives its category, the requirement, the rationale, the mea
 | NFR-SEC-09 | QR codes and verification codes contain only opaque random tokens (≥ 128 bits of entropy). Tokens are revocable and expiring. The landing page shows the minimal data chosen by the owner. | QR data exposure | Review; test | No personal data is decodable from the QR content | SHOULD | PROPOSED |
 | NFR-SEC-10 | Secrets (gateway keys, provider tokens) are stored in a secrets manager or encrypted, never logged, masked in the UI, and rotatable. | Secret leakage | Review; log scan | No secrets in logs or repositories | MUST | PROPOSED |
 | NFR-SEC-11 | Security testing: OWASP ASVS Level 2 is the target baseline (PROPOSED). Dependency vulnerability scanning on every build. | Systematic assurance | ASVS checklist; SCA tool | No known critical vulnerabilities at release | MUST | PROPOSED |
-| NFR-SEC-12 | Session management: idle timeout for staff ≤ 30 min (PROPOSED, configurable); access-token lifetime short enough that revocation is effective within 1 min (or revocation is checked per request); refresh-token rotation. | Revocation effectiveness (BR-SEC-006) | Test | A revoked user is blocked within 60 s | MUST | PROPOSED |
+| NFR-SEC-12 | Five-minute access tokens, strict refresh rotation and per-context timeouts (Q42). Validate session state and current grant version against PostgreSQL on every request. | Revocation effectiveness (BR-SEC-006) | Test | The next request after commit is denied on every instance | MUST | CONFIRMED |
 
 ## 3. Privacy (NFR-PRV)
 
@@ -55,8 +51,8 @@ Each NFR block below gives its category, the requirement, the rationale, the mea
 
 | ID | Requirement | Rationale | Verification | Acceptance criteria | Priority | Status |
 |---|---|---|---|---|---|---|
-| NFR-PERF-01 | Availability search for one branch and up to 3 services returns in ≤ 2 s at p95 under the planning load. | Booking conversion | Load test | p95 ≤ 2 s at the planned peak | MUST | PROPOSED |
-| NFR-PERF-02 | Common staff interactions (open pet, check-in, save draft, record payment) respond in ≤ 1 s at p95 on the server. | Front-desk speed | Load test, APM | p95 ≤ 1 s | MUST | PROPOSED |
+| NFR-PERF-01 | Availability search for one branch and up to 3 services returns in ≤ 2 s at p95 under the planning load. | Booking conversion | Load test | p95 ≤ 2 s at the planned peak | MUST | CONFIRMED |
+| NFR-PERF-02 | Common staff interactions (open pet, check-in, save draft, record payment) respond in ≤ 1 s at pilot p95 and ≤ 500 ms at commercial p95 on the server. | Front-desk speed | Load test, APM | p95 ≤ 1 s pilot or 500 ms commercial | MUST | CONFIRMED |
 | NFR-PERF-03 | Reports over 10,000 rows (PROPOSED) or 1 year run asynchronously with notification on completion. Interactive reports render in ≤ 5 s at p95. | Avoid timeouts | Test | No synchronous report > 30 s | SHOULD | PROPOSED |
 | NFR-PERF-04 | In-app status updates (queue, item progress) appear to other users within 5 s (polling or push). The transport technology is a design choice. | Operational coordination | Test | ≤ 5 s propagation at p95 | SHOULD | PROPOSED |
 | NFR-PERF-05 | Event notifications are dispatched to the provider within 2 min of the triggering event at p95. | Timeliness | Monitoring | p95 ≤ 2 min | SHOULD | PROPOSED |
@@ -73,7 +69,7 @@ Each NFR block below gives its category, the requirement, the rationale, the mea
 
 | ID | Requirement | Rationale | Verification | Acceptance criteria | Priority | Status |
 |---|---|---|---|---|---|---|
-| NFR-AVL-01 | Monthly availability ≥ 99.5% (PROPOSED), excluding announced maintenance. | Clinics depend on the system during opening hours | Uptime monitoring | Monthly report | MUST | NEED VALIDATION |
+| NFR-AVL-01 | Monthly availability ≥ 99% (pilot) or ≥ 99.5% (commercial), excluding announced maintenance. | Clinics depend on the system during opening hours | Uptime monitoring | Monthly report | MUST | CONFIRMED |
 | NFR-AVL-02 | Planned maintenance falls outside 07:00–21:00 local time and is announced ≥ 48 h ahead. | Clinic hours | Process | – | SHOULD | PROPOSED |
 | NFR-AVL-03 | Degraded mode: if the gateway, email or messaging provider is down, core operations continue (booking at the desk, clinical records, offline payment recording), and outbound messages are queued. | Third-party failure | Chaos test | Core flows work with providers disabled | MUST | PROPOSED |
 
@@ -153,9 +149,9 @@ Each NFR block below gives its category, the requirement, the rationale, the mea
 
 | ID | Requirement | Rationale | Verification | Acceptance criteria | Priority | Status |
 |---|---|---|---|---|---|---|
-| NFR-BKP-01 | Automated backups of the database and files with point-in-time recovery. **RPO ≤ 15 min (PROPOSED)**. Backups are encrypted and stored in a separate location or account. | Data loss | Restore test | RPO is met in a test | MUST | NEED VALIDATION |
-| NFR-BKP-02 | A restore test is done at least quarterly (PROPOSED). | Untested backups fail | Test record | A test report exists each quarter | MUST | PROPOSED |
-| NFR-DR-01 | **RTO ≤ 8 h (PROPOSED)** for a full-region outage, with a documented DR runbook. | Continuity | DR drill | The drill meets the RTO | SHOULD | NEED VALIDATION |
+| NFR-BKP-01 | Automated backups of the database and files with point-in-time recovery. **RPO ≤ 15 minutes in pilot and ≤ 5 minutes commercially**. Backups are encrypted and stored in a separate location or account. | Data loss | Restore test | RPO is met in a test | MUST | CONFIRMED |
+| NFR-BKP-02 | A restore test is done quarterly in pilot and monthly commercially. | Untested backups fail | Test record | A test report exists each quarter | MUST | CONFIRMED |
+| NFR-DR-01 | **RTO ≤ 8 hours in pilot and ≤ 2 hours commercially** for a full-region outage, with a documented DR runbook. | Continuity | DR drill | The drill meets the RTO | SHOULD | CONFIRMED |
 | NFR-DR-02 | The ability to restore a single tenant's data to a point in time without affecting other tenants (logical restore) is a SHOULD for R2. | Tenant mistakes | Test | – | SHOULD | PROPOSED |
 
 ## 17. Localization (NFR-LOC)
@@ -166,3 +162,13 @@ Each NFR block below gives its category, the requirement, the rationale, the mea
 | NFR-LOC-02 | Formats: VND without decimals with Vietnamese grouping, dates dd/MM/yyyy, 24-hour clock, Asia/Ho_Chi_Minh by default (BR-DAT-008). | Market | Test | – | MUST | PROPOSED |
 | NFR-LOC-03 | Addresses use the current Vietnamese administrative structure from an updatable reference source (structure changed in 2025; source NEED VALIDATION, OQ-11). | Data quality | Review | Reference data can be updated without a release | MUST | NEED VALIDATION |
 | NFR-LOC-04 | Search and sorting handle Vietnamese diacritics (accent-insensitive search). | Usability | Test | Searching "Nguyen" finds "Nguyễn" | MUST | PROPOSED |
+
+## Approved backend decisions
+
+### Q31
+
+**Sizing targets.** Size the initial pilot for 20 organizations, 50 branches, 200 concurrent users and 1,000 appointments/day. Design and load-test the commercial MVP for 300 organizations, 600 branches, 5,000 concurrent users and 20,000 appointments/day. These are test targets.
+
+### Q40
+
+**Pilot and commercial objectives.** Pilot / commercial targets respectively: monthly availability 99% / 99.5%, ordinary API p95 1 s / 500 ms, availability search p95 2 s at both stages, RPO 15 / 5 minutes, RTO 8 / 2 hours. Use daily backups plus continuous WAL and restore drills quarterly / monthly. Validate on the intended infrastructure before promising an SLA.

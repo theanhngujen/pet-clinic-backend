@@ -1,10 +1,10 @@
 # PHS-11 Availability, hold, book
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P1
 Blocked by: 09, 10
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: â€“
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-APT-001 (S), FR-APT-002..004. Every `AT-<FR>.ACn` of these FRs applies (STD Â
 ## Tests
 
 TC-BR-001..013, TC-BR-021..024, TC-BR-040, TC-BR-123, TC-CON-001, TC-CON-003..006, TC-DB-004, TC-DB-025, TC-API-054, TC-API-055, TC-API-057, TC-NJ-011..013, TC-ST-070, E2E-SC-21, TC-CON-040..046, TC-SEC-060 (`/public/branches` part)
+
+## Approved scope (Q32, Q33, Q34, Q35)
+
+Use narrowly scoped cross-tenant busy intervals, at most three active holds per user and replay-safe booking. Exercise TC-CON-053 for pets. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

@@ -1,10 +1,10 @@
 # PHS-21 No-show, overrun, reassignment
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P1
 Blocked by: 07, 13, 14
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-APT-014, FR-APT-015 (S), FR-STF-007. Every `AT-<FR>.ACn` of these FRs applies
 ## Tests
 
 TC-BR-019, TC-BR-020, TC-BR-029, TC-BR-030, E2E-SC-22, E2E-SC-34, TC-API-049
+
+## Approved scope (Q51, Q52)
+
+Require staff confirmation after the grace period. Evaluate the rolling 90-day organization history and record reasoned exemptions. TC-BR-131. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

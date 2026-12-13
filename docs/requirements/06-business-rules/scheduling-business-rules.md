@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-06-SCH |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [APT FRs](../05-functional-requirements/appointment-service-order.md), [STF/RES FRs](../05-functional-requirements/staff-resource-management.md), [Service Workflow](../09-business-workflows/service-workflow.md) |
 
 ### BR-SCH-001 — Capacity is never exceeded
@@ -19,7 +19,7 @@
 ### BR-SCH-002 — Staff double-assignment
 - **Type:** System Invariant · **Priority:** MUST · **Status:** PROPOSED
 - **Applies to:** StaffAssignments.
-- **Rule:** An employee cannot be assigned overlapping items or rostered on overlapping shifts at different branches. The exception is services flagged `concurrent_allowed` (e.g. boarding care rounds), up to a configured concurrency.
+- **Rule:** An employee cannot be assigned overlapping items or rostered on overlapping shifts at different branches. Confirmed veterinarian shifts also cannot overlap across organizations employing the same User. The exception for simultaneous service assignments is services flagged `concurrent_allowed` (e.g. boarding care rounds), up to a configured concurrency.
 - **Validation:** Overlap check on assignment.
 - **On failure:** Reject.
 - **Related FR:** FR-STF-004, FR-RES-002, FR-APT-002, FR-APT-011, FR-SUR-007
@@ -41,7 +41,7 @@
 - **Validation:** Capacity checks ignore expired holds.
 - **On failure:** Not applicable.
 - **Related FR:** FR-ORG-005, FR-APT-003, FR-APT-004, FR-RES-003, FR-HTL-003
-- **Config:** `hold_duration` (PROPOSED 15 min for online payment; manual-confirmation deadline PROPOSED 4 business hours).
+- **Config:** `hold_duration` (15 min online, four business hours manual; see Q34).
 
 ### BR-SCH-005 — Confirmation mode
 - **Type:** Configurable Business Policy · **Priority:** MUST · **Status:** PROPOSED
@@ -56,12 +56,12 @@
 - **Applies to:** Cancellation of appointments and reservations.
 - **Rule:**
   - Owner cancellation before `free_cancel_window`: no fee.
-  - Owner cancellation inside the window: fee or deposit forfeiture per policy.
+  - Owner cancellation inside the window: default fee of 50% of the deposit, overridable by the booked policy.
   - **Clinic-initiated cancellation: always without fee and with a full deposit refund**, or carry-over at the owner's choice.
 - **Validation:** Uses the policy snapshot and the initiator.
 - **On failure:** Not applicable.
 - **Related FR:** FR-ORG-006, FR-APT-006, FR-APT-007, FR-STF-007
-- **Config:** `free_cancel_window` (PROPOSED 24 h), fee rule.
+- **Config:** `free_cancel_window` (24 h default), fee rule.
 
 ### BR-SCH-007 — No-show
 - **Type:** Configurable Business Policy · **Priority:** MUST · **Status:** PROPOSED
@@ -70,7 +70,7 @@
 - **Validation:** Time is past start + grace.
 - **On failure:** Not applicable.
 - **Related FR:** FR-ORG-006, FR-APT-009, FR-APT-014, FR-RPT-002
-- **Config:** `no_show_grace` (PROPOSED 15 min).
+- **Config:** `no_show_grace` (15 min default).
 
 ### BR-SCH-008 — Prerequisites and sequencing
 - **Type:** Configurable Business Policy · **Priority:** MUST · **Status:** PROPOSED
@@ -83,7 +83,7 @@
 ### BR-SCH-009 — A pet cannot be in two places
 - **Type:** System Invariant · **Priority:** MUST · **Status:** PROPOSED
 - **Applies to:** Appointments and stays of the same pet.
-- **Rule:** A pet cannot have overlapping confirmed appointments at different branches, nor at the same branch outside one ServiceOrder. Boarding stays allow add-on items at the same branch only.
+- **Rule:** Across the entire platform a pet cannot have overlapping confirmed appointments at different branches, nor at the same branch outside one ServiceOrder. Boarding stays allow add-on items at the same branch only.
 - **Validation:** Overlap check by pet.
 - **On failure:** Reject with the conflict.
 - **Related FR:** FR-APT-002
@@ -95,7 +95,7 @@
 - **Validation:** Counter and policy.
 - **On failure:** Refuse online and direct to staff.
 - **Related FR:** FR-ORG-005, FR-APT-006
-- **Config:** `max_reschedules` (PROPOSED 2).
+- **Config:** `max_reschedules` (2 by default, owner-initiated only).
 
 ### BR-SCH-011 — Walk-ins respect capacity
 - **Type:** System Invariant · **Priority:** MUST · **Status:** PROPOSED
@@ -128,3 +128,17 @@
 - **Validation:** Capacity calculation.
 - **On failure:** Not applicable.
 - **Related FR:** FR-RES-004
+
+## Approved backend decisions
+
+### Q34
+
+**Holds.** Default online deposit holds to 15 minutes and manual confirmation to four business hours, configurable at organization or branch. Availability results are valid for ten minutes and must be rechecked at booking. Enforce a platform limit of three active holds per user. Ignore expired holds immediately and sweep every minute.
+
+### Q51
+
+**Cancellation policy defaults.** At least 24 hours before start, owner cancellation refunds the whole deposit. Inside 24 hours the fee is 50% of the deposit. Allow two free timely owner reschedules. Late changes follow the late-cancellation fee. After a 15-minute grace period, staff-confirmed no-show forfeits the deposit. Clinic cancellation refunds or carries over at the owner's choice. Clinic rescheduling is free and does not use the customer quota. Honor the booked policy snapshot.
+
+### Q52
+
+**Repeated no-shows.** Count confirmed no-shows per Customer and organization over a rolling 90 days. Record the first, warn at two, require a deposit from three and manual confirmation from five. Organization thresholds are configurable. Record the reason for any exemption.

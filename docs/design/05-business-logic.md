@@ -103,7 +103,7 @@ Performance: one SQL round trip per data set (offerings, shifts, assignments, re
 ### 5.3 Pricing and snapshots (FR-SVC-008, BR-FIN-012, BR-DAT-003)
 
 - `PriceEngine.price(offering, pet, at)` selects the branch price list (falling back to the org default), the version effective at `at`, applies the model (fixed, weight tier with the latest valid weight per BR-PET-007, size tier, per night) and surcharges.
-- Estimates store the version IDs used. At check-in the price is recomputed at the service time; if the difference exceeds the policy threshold, the response carries `PRICE_VARIANCE` that must be acknowledged, unless the branch honours the booking estimate.
+- Estimates store the version IDs used. At check-in the price is recomputed at the service time; if the total or any line increases by more than the policy threshold (default 10%), the response carries `PRICE_VARIANCE` that must be acknowledged, unless the branch honours the booking estimate.
 - A charge line copies unit price, basis, version, discount and tax category. Rounding: integer VND, half-up, per line; invoice totals are sums of rounded lines (NFR-DI-02).
 
 ### 5.4 Deposit outcome (BR-FIN-007, BR-SCH-006)
@@ -111,10 +111,10 @@ Performance: one SQL round trip per data set (offerings, shifts, assignments, re
 | Trigger | Initiator | Within free window | Outcome |
 |---|---|---|---|
 | Cancel | Owner | Yes | Refund (auto-approved) |
-| Cancel | Owner | No | Forfeit or fee from deposit, per snapshot |
+| Cancel | Owner | No | Default fee 50% of deposit, per snapshot |
 | Cancel / reject / postpone | Clinic | Any | Full refund or carry-over (owner's choice) |
-| No-show (staff-confirmed) | – | – | Forfeit or fee per snapshot |
-| Completion | – | – | Allocate to the invoice |
+| No-show (staff-confirmed) | – | – | Default 100% forfeiture per snapshot |
+| Completion | – | – | Allocate to the invoice. On partial service, refund or carry the surplus by customer choice (Q29). |
 
 Refunds created by policy are `APPROVED` automatically up to the deposit amount (BR-FIN-006).
 
@@ -122,10 +122,10 @@ Refunds created by policy are `APPROVED` automatically up to the deposit amount 
 
 `StockIssuer.issue(sourceLine, item, qty, unit, batch?)` within the caller's transaction:
 
-1. Convert to base units with the item's current conversion (BR-INV-006); reject fractions if not allowed.
-2. If no batch is given, choose FEFO: the earliest-expiring `AVAILABLE`, unexpired batch with on-hand > 0 in the warehouse; a different batch needs `override_reason` (BR-INV-004, BR-INV-005).
-3. `UPDATE stock_balance SET on_hand_base = on_hand_base - :q WHERE … AND on_hand_base >= :q` — zero rows means insufficient stock → `STOCK_INSUFFICIENT` (BR-INV-001).
-4. Insert the ledger row with the unique source key. A duplicate key means the line was already issued: return the existing transaction (BR-INV-002).
+1. Claim the command idempotency key and lock the source record. If the same request has already succeeded, return its recorded result before selecting lots or changing balances. Reject a reused key with different input.
+2. Convert to base units (BR-INV-006). Allocate available, unexpired stock in FEFO order, splitting the quantity across lots if necessary. Require a reason for a permitted FEFO override (BR-INV-004, BR-INV-005). Each allocation has its own stable source line ID.
+3. Lock affected balances in deterministic warehouse, item and batch order. Recheck eligibility and quantity under lock. If any allocation fails, roll back the entire command (BR-INV-001).
+4. For each batch line, insert the ISSUE with its unique source key and decrement its balance in the same transaction as the source record and associated charge. A duplicate cannot commit a second deduction. Persist the command result with the transaction (BR-INV-002).
 
 ### 5.6 Vaccination due status (BR-VAC-007)
 
@@ -147,7 +147,7 @@ The SRS has two gaps here (readiness issues SRS-G1 and SRS-G2): SM-01 makes `EXP
 | Case | Handling |
 |---|---|
 | Intent past `intent_expires_at` (J03) | Query the gateway first. Paid → apply as a normal capture. Not paid → cancel the intent at the provider where supported, then `PENDING → EXPIRED`. Unknown (provider down) → stay `PENDING`, retry. |
-| Capture while the appointment is already `EXPIRED` | Payment `CAPTURED` normally; the allocation goes to customer credit. `booking` then tries to re-hold the **same slot** as a **new appointment** linked by `rebooked_from_id` (the expired one stays terminal). Free → new appointment `CONFIRMED`, credit allocated to its deposit requirement. Taken → owner is offered alternatives for `late_payment_offer_minutes`; no choice → auto refund (policy-driven, auto-approved). Never over capacity. |
+| Capture while the appointment is already `EXPIRED` | Payment `CAPTURED` normally; the allocation goes to customer credit. `booking` then tries to re-hold the **same slot** as a **new appointment** linked by `rebooked_from_id` (the expired one stays terminal). Free → new appointment `CONFIRMED`, credit allocated to its deposit requirement. Taken → owner is offered alternatives for up to 24 hours (immediate refund on request); no choice → auto refund (policy-driven, auto-approved). Never over capacity. |
 | Success callback for a payment already `EXPIRED` (provider confirmed unpaid, then paid anyway) | Not applied to the expired row. Stored as `gateway_event.outcome = ORPHAN_CAPTURE`, a platform alert and a reconciliation item; staff refund or record it manually. Expected to be very rare because of the query-before-expire rule. |
 
 Column added: `booking.appointment.rebooked_from_id` (nullable, self-reference).
@@ -326,3 +326,9 @@ A global `@RestControllerAdvice` renders problem details; `title`/`detail` come 
 | `PROVIDER_UNAVAILABLE` | 503 | NFR-AVL-03 |
 
 New codes are additive; existing codes never change meaning (contract stability, ADR-018).
+
+## Approved backend decisions
+
+### Q36
+
+**Online payment and late capture.** R1 includes cash, confirmed bank transfer and one online gateway through PaymentGatewayPort. For a verified late capture, recheck the same slot. If free, confirm a new linked appointment. Otherwise offer alternatives for up to 24 hours, refund on request or automatically at expiry. A success reported against an already EXPIRED payment goes to reconciliation and staff alert.

@@ -24,7 +24,7 @@
 | NFR-SEC-09 | Opaque ≥ 128-bit tokens (R4 passport) | 03 §5.10 |
 | NFR-SEC-10 | Secrets from environment/secret store, masked, rotatable `kid`/`key_id` | 06 §6 |
 | NFR-SEC-11 | ASVS L2 checklist; Dependabot + OWASP dependency-check + Trivy in CI | §4 |
-| NFR-SEC-12 | 5-min access token, per-request session check (≤ 60 s), refresh rotation, staff idle 30 min | 06 §2.2 |
+| NFR-SEC-12 | 5-min access token, authoritative per-request session and permission-version check, refresh rotation, staff idle 30 min | 06 §2.2 |
 | NFR-PRV-01 | Personal-data inventory | [03 §7](03-data-model.md#7-personal-data-inventory-anonymisation-targets-br-dat-009) |
 | NFR-PRV-02 | Versioned consent records | 03 §5.1, §5.6 |
 | NFR-PRV-03 | DSR workflow + deadline job J17 (deadline value open) | [08 §3](08-notifications-jobs.md#3-job-catalogue) |
@@ -39,7 +39,7 @@
 | NFR-SCAL-01 | Stateless web tier; `web`/`worker` profiles; DB-backed limits when > 1 instance | 01 §5 |
 | NFR-SCAL-02 | Shared schema with `org_id`; tenant created by API only | 03 §1 |
 | NFR-SCAL-03 | Object storage separate from DB | 01 §1 |
-| NFR-AVL-01 | 99.5 % target; free-tier single VM cannot guarantee it (**OD-12**) | §3 |
+| NFR-AVL-01 | 99% pilot and 99.5% commercial targets; verify each on the target deployment (**OD-12**) | §3 |
 | NFR-AVL-02 | Deploys outside 07:00–21:00 ICT; rolling restart < 30 s; announced maintenance | §4 |
 | NFR-AVL-03 | Providers behind adapters, outbox and retry; offline payment recording always available | 07 §1 |
 | NFR-REL-01 | Idempotency keys + natural unique keys | 07 §4 |
@@ -69,9 +69,9 @@
 | NFR-OBS-01 | JSON logs, request ID, masking | §5 |
 | NFR-OBS-02 | Metrics and alerts | §5 |
 | NFR-OBS-03 | OpenTelemetry spans around provider calls | §5 |
-| NFR-BKP-01 | WAL-G continuous archiving (≤ 60 s segments) + daily base backup to separate storage account; RPO ≤ 15 min | §6 |
-| NFR-BKP-02 | Quarterly restore drill to a scratch VM | §6 |
-| NFR-DR-01 | Runbook: new VM + compose + restore; RTO ≤ 8 h achievable | §6 |
+| NFR-BKP-01 | WAL-G continuous archiving (≤ 60 s segments) + daily base backup to separate storage account; RPO ≤ 15 min pilot / 5 min commercial | §6 |
+| NFR-BKP-02 | Quarterly pilot / monthly commercial restore drill to a scratch VM | §6 |
+| NFR-DR-01 | Runbook: new VM + compose + restore; RTO target ≤ 8 h pilot / 2 h commercial | §6 |
 | NFR-DR-02 (R2) | Single-tenant logical restore: restore PITR copy, export the tenant's rows by `org_id`, import with conflict review | §6 |
 | NFR-LOC-01 | `vi-VN` default, `en-US` bundles | 01 §6 |
 | NFR-LOC-02 | UTC storage, branch zone, ISO formats in API (formatting in FE) | 04 §3 |
@@ -138,7 +138,7 @@ flowchart TB
 flowchart LR
   PR["Pull request"] --> B["mvn -B verify<br/>unit + Testcontainers ITs"]
   B --> Q["Module verify (Modulith/ArchUnit)<br/>BR-tag coverage report"]
-  Q --> C["OpenAPI: Spectral lint<br/>oasdiff breaking vs last tag<br/>contract tests"]
+  Q --> C["OpenAPI: Spectral lint<br/>oasdiff vs last API tag or initial PR base<br/>contract tests"]
   C --> S["Security: dependency-check,<br/>gitleaks, CodeQL (if available)"]
   S --> M["Merge to main"]
   M --> IMG["Build linux/arm64 image (buildx, sha tag)<br/>Trivy scan → GHCR"]
@@ -184,5 +184,11 @@ Logs: JSON to stdout, shipped by the Grafana agent; fields `timestamp, level, re
 | Database | WAL-G continuous WAL archiving (`archive_timeout = 60 s`) + nightly base backup, encrypted (libsodium), to a separate bucket/account; 35-day retention (PROPOSED) | NFR-BKP-01 |
 | Files | Object versioning or daily copy to the backup bucket | NFR-BKP-01 |
 | Restore test | Quarterly: restore to a scratch VM, run integrity job J09, record the result | NFR-BKP-02 |
-| DR runbook | 1) provision VM from script, 2) `docker compose` from Git, 3) WAL-G PITR restore, 4) DNS switch, 5) verify J09 and audit chain. Target RTO ≤ 8 h | NFR-DR-01 |
+| DR runbook | 1) provision VM from script, 2) `docker compose` from Git, 3) WAL-G PITR restore, 4) DNS switch, 5) verify J09 and audit chain. Target RTO ≤ 8 h pilot / 2 h commercial | NFR-DR-01 |
 | Tenant restore (R2) | PITR to a temporary instance → export rows by `org_id` → reviewed import | NFR-DR-02 |
+
+## Approved backend decisions
+
+### Q38
+
+**Caching.** Use Caffeine for catalog and public branch data (5 minutes), reference data (30 minutes) and versioned permissions (at most 30 seconds with invalidation). Recheck revocation in the database on every request. Read transactional availability, stock, payments and editable medical state from PostgreSQL. Evaluate Redis when measurements justify it.

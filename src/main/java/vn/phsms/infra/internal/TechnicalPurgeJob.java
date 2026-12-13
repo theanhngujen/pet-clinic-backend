@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 import vn.phsms.infra.JobsDatabase;
 
-/** J13 technical purge, daily 03:00 Asia/Ho_Chi_Minh (SDS 08 §3). The rules live in {@code infra.run_technical_purge}. */
+/** The infrastructure part of J13, daily 03:00 Asia/Ho_Chi_Minh (SDS 08 §3): audit partitions. Modules purge their own tables. */
 @Component
 class TechnicalPurgeJob {
 

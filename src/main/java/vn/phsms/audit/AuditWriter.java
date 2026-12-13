@@ -4,14 +4,13 @@ import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-import org.slf4j.MDC;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import vn.phsms.shared.Ids;
-import vn.phsms.shared.web.RequestIdFilter;
+import vn.phsms.shared.RequestIds;
 
 /** Appends an audit event in the caller's transaction (SDS 02 published API, BR-DAT-002, SDS 06 §8). */
 @Component
@@ -47,14 +46,13 @@ public class AuditWriter {
     /** Must run inside the transaction of the change it records. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(AuditEntry entry) {
-        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
         jdbc.sql("""
                 insert into audit.audit_event (id, occurred_at, actor_user_id, action, target_type, target_id, outcome,
                                                reason, request_id, ip_hash)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """).params(Ids.newId(clock), clock.instant().atOffset(ZoneOffset.UTC), entry.actorUserId(),
                         entry.action(), entry.targetType(), entry.targetId(), entry.outcome().name(), entry.reason(),
-                        requestId == null ? "system" : requestId, entry.ipHash())
+                        RequestIds.current().orElse("system"), entry.ipHash())
                 .update();
     }
 }

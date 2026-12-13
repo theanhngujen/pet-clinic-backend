@@ -1,10 +1,10 @@
 # PHS-28 Clinical history and timeline
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P1
 Blocked by: 18, 19, 20
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-MED-012, FR-MED-013, FR-MED-006 (S), FR-MED-008 (S), FR-PET-013. Every `AT-<F
 ## Tests
 
 TC-BR-070, TC-SEC-025, TC-ST-044
+
+## Approved scope (Q23, Q24, Q47)
+
+Return the permitted timeline for multiple encounters and episodes. Organization-wide vet read is configurable, manager full read is audited. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

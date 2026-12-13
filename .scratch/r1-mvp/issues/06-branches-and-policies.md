@@ -1,10 +1,10 @@
 # PHS-06 Branches, hours, policies
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 05
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-ORG-003..006, FR-ORG-009, FR-ORG-007 (S), FR-ORG-010 (S). Every `AT-<FR>.ACn`
 ## Tests
 
 ATs only
+
+## Approved scope (Q34, Q51, Q60)
+
+Version branch overrides and organizational defaults. Apply the booked policy snapshot when a cancellation or reschedule is processed. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

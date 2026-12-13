@@ -70,7 +70,13 @@ class IdentityDatabaseIT extends PostgresIT {
             }
         }
         try (var jobs = connectAs("phsms_jobs", JOBS_PASSWORD)) {
+            // Q12: identity cleans its own tables; the infrastructure purge leaves them alone.
             jobs.createStatement().execute("select infra.run_technical_purge(now())");
+            var rs = jobs.createStatement().executeQuery(
+                    "select count(*) from iam.otp_challenge where id in ('" + old + "', '" + recent + "')");
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getInt(1)).isEqualTo(2);
+            jobs.createStatement().execute("select iam.purge_expired(now())");
         }
         try (var owner = connectAsOwner(); var st = owner.prepareStatement(
                 "select id from iam.otp_challenge where id in (?, ?)")) {
@@ -115,7 +121,7 @@ class IdentityDatabaseIT extends PostgresIT {
             }
         }
         try (var jobs = connectAs("phsms_jobs", JOBS_PASSWORD)) {
-            jobs.createStatement().execute("select infra.run_technical_purge(now())");
+            jobs.createStatement().execute("select iam.purge_expired(now())");
         }
         try (var owner = connectAsOwner(); var st = owner.prepareStatement("""
                 select (select array_agg(id) from iam.refresh_token where session_id = ?)::text,

@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-MED |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Medical Rules](../06-business-rules/medical-business-rules.md), [Medical Workflow](../09-business-workflows/medical-workflow.md), [RX](prescription-management.md), [LAB](laboratory-diagnostics.md), [SUR](advanced-surgery.md) |
 
 **Terminology:**
@@ -89,7 +89,7 @@ Lab orders are specified in LAB (FR-LAB-002), surgery requests in SUR (FR-SUR-00
 - **Trigger:** A new problem, or a link to an existing one.
 - **Preconditions:** Encounter exists.
 - **Inputs:** Episode title, status (`ACTIVE`, `RESOLVED`, `CHRONIC`), linked encounters.
-- **Behavior:** The system shall group encounters, diagnoses, lab results and prescriptions for a problem and show progress over time.
+- **Behavior:** The system shall allow an encounter to contribute to several episodes and group encounters, diagnoses, lab results and prescriptions for each problem and show progress over time.
 - **Outputs → Post:** Episode.
 - **Business Rules:** BR-MED-004
 - **Dependencies:** FR-MED-002
@@ -186,3 +186,13 @@ Lab orders are specified in LAB (FR-LAB-002), surgery requests in SUR (FR-SUR-00
 - **Dependencies:** FR-PET-009
 - **AC:**
   - AC1: Given euthanasia without recorded consent evidence, When finalizing, Then the system refuses.
+
+## Approved backend decisions
+
+### Q23
+
+**Multiple clinicians.** For independent general and specialist consultations within one visit, create two ServiceOrderItems and two Encounters with separate attending vets and signatures. Use StaffAssignment for assistants.
+
+### Q24
+
+**Episodes across visits.** Encounters remain independent records. A TreatmentEpisode spans visits and one Encounter may address several episodes. Link them through encounter_episode, restricted to the same organization and pet.

@@ -1,10 +1,10 @@
 # PHS-13 Notification pipeline
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 12
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-NOT-001, FR-NOT-003..006. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 ## Tests
 
 TC-BR-126, TC-CON-021, TC-NJ-001..005, TC-NJ-008, TC-NJ-030, TC-NJ-031, TC-SEC-075, TC-SEC-061 (org SMS budget)
+
+## Approved scope (Q37, Q39)
+
+Persist publication and state atomically. Verify crash recovery, exponential backoff, operator replay after ten failures and seven-day completed-publication retention. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

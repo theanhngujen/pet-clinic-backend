@@ -1,10 +1,12 @@
 # PHSMS Backend – Software Test Description (STD)
 
+The [approved backend decision index](../requirements/backend-decisions.md) links the 70 product owner decisions to their detailed specifications.
+
 | Field | Value |
 |---|---|
 | Document ID | PHSMS-STD |
 | Version | 0.1.0 |
-| Date | 2026-12-10 |
+| Date | 2026-12-11 |
 | Plan | [STP.md](STP.md) |
 | Scope | Backend, R1 (MVP) in detail; R2+ by acceptance criteria only |
 
@@ -17,7 +19,7 @@
 | Columns | **ID · Req** (requirement IDs) **· P** (priority P1–P3, [STP §3.3](STP.md#33-priority)) **· L** (level L1–L6) **· Preconditions · Input · Steps · Expected** |
 | Seed | Fixtures from [STP §3.4](STP.md#34-test-data): Org A (branches A1, A2), Org B, Org C suspended; `owner1`, `rec1` (receptionist), `vet1`, `tech1`, `cash1`, `bm1` (branch manager), `oo1` (org owner), `pa1` (platform admin) |
 | Errors | Expected errors name the RFC 9457 `code` from [SDS 05 §8](../design/05-business-logic.md) and the HTTP status |
-| Config values | Defaults are the PROPOSED BR values (e.g. hold 15 min). Tests read the configured value, so a changed default changes the input, not the test |
+| Config values | Use the approved decision when it fixes a default. Other configurable defaults retain their BR status. Tests read the configured value, so a changed default changes the input, not the test |
 | Boundaries | `V` = configured value. Boundary tests use `V−1`, `V`, `V+1` in the rule's unit; "at `V`" follows the inclusive/exclusive rule stated in the expected result |
 
 ## 2. Document map

@@ -33,5 +33,12 @@ Level L2 against PostgreSQL 17 in Testcontainers, built **only** by the Flyway s
 | TC-DB-050 | NFR-LOC-04 | P1 | L2 | Customer "Nguyễn Thị Hồng" | Search `nguyen thi hong`, `NGUYEN`, `hồng` | Repository search | All match; trigram index used |
 | TC-DB-051 | BR-DAT-008 | P2 | L2 | DB timezone set to UTC; JVM set to Asia/Ho_Chi_Minh | Store and read `timestamptz` | Round-trip | Same instant; business `date` columns unchanged |
 | TC-DB-052 | SDS 03 §1 money/qty | P2 | L2 | – | Insert quantity `0.0005` into `numeric(14,3)` | SQL | Rounded/rejected per service validation (service rejects precision > 3) |
-| TC-DB-060 | BR-DAT-006 | P1 | L2 | Row version 3 | JPA update with version 2 | Save | `OptimisticLockException` → mapped to `412 VERSION_STALE` (TC-API-012) |
+| TC-DB-060 | BR-DAT-006 | P1 | L2 | Row version 3 | JdbcClient update with version predicate 2 | Save | Zero rows updated → mapped to `412 VERSION_STALE` (TC-API-012) |
 | TC-DB-061 | BR-DAT-009 | P3 | L2 | Customer with C3 columns ([SDS 03 §7](../../design/03-data-model.md)) | Run anonymisation | Execute | All inventoried C3 columns replaced; FK integrity preserved |
+
+## Approved backend acceptance cases
+
+| ID | Req | P | L | Preconditions | Input | Steps | Expected |
+|---|---|---|---|---|---|---|---|
+| TC-DB-062 | FR-MED-006, BR-SEC-001 | P1 | L2 | Encounter for Pet A, two episodes for A and another for B | Link encounter to episodes | Save | Accept two distinct same-pet links. Reject cross-pet and cross-tenant links. |
+| TC-DB-063 | FR-AUTH-009, BR-SEC-002 | P1 | L2 | Role assignment and branch belong to different orgs | Insert role_assignment_branch | SQL | Composite FK rejects cross-tenant reference. Same-org branch grant succeeds. |

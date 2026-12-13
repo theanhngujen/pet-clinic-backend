@@ -1,10 +1,10 @@
 # PHS-25 Reminders and staff alerts
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 13
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-NOT-002, FR-NOT-007. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 ## Tests
 
 TC-NJ-006, TC-NJ-023, TC-NJ-032
+
+## Approved scope (Q19, Q39, Q57)
+
+Re-evaluate reminder recipients after ownership transfer and schedule approved credit-term reminders from due dates. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

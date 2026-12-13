@@ -1,5 +1,7 @@
 # Domain Docs
 
+The [approved backend decision index](../requirements/backend-decisions.md) links the 70 product owner decisions to their detailed specifications.
+
 Single-context repository: one backend, one domain. The domain docs already exist at the paths below; use them in place.
 
 ## Before exploring, read these

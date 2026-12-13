@@ -63,24 +63,32 @@ flowchart LR
 
 ## 3. Architectural style
 
+Each feature owns its domain and use cases under the module. The diagram describes responsibilities within a feature, not folders: a feature package such as `booking/internal/appointment` holds its controller-facing use case, aggregate and persistence adapter side by side (Q08). Web adapters sit in a `web` package of the module.
+
 **Modular monolith with ports and adapters per module** (DECIDED: DEC-11; tooling PROPOSED: ADR-001).
 
 ```mermaid
 flowchart TB
   subgraph Module["Each business module (e.g. booking)"]
     WEB["web: controllers implementing generated OpenAPI interfaces, DTO mapping"]
-    APP["application: command/query services, transactions, authorization checks"]
+    APP["use cases: command/query services, transactions, authorization checks"]
     DOM["domain: aggregates, state machines, policies, domain events"]
-    INF["infrastructure: JPA repositories, SQL queries, provider adapters"]
+    PERS["persistence adapters: concrete JdbcClient classes, SQL, row locks"]
+    PORT["ports (interfaces): external providers such as payment, messaging, storage"]
+    PROV["provider adapters: implement the ports"]
     API_["api (published): interfaces + DTOs other modules may call"]
     WEB --> APP --> DOM
-    APP --> INF
-    INF --> DOM
-    API_ --> APP
+    APP --> PERS
+    PERS --> DOM
+    APP --> PORT
+    PROV -.->|implements| PORT
+    APP -.->|implements| API_
   end
   OTHER["Other modules"] -->|"call published api only"| API_
-  OTHER -.->|"listen to domain events"| DOM
+  OTHER -.->|"consume published events"| API_
 ```
+
+Interfaces exist only at real boundaries (Q63): the published module API and external providers. Persistence adapters are concrete classes inside the feature, because PostgreSQL is the only store and the integration tests run against it. A repository interface is added only where a second implementation or independence is actually needed.
 
 Rules:
 
@@ -88,7 +96,7 @@ Rules:
 2. Cross-module calls go through the target module's `api` package or through domain events. Repositories and entities are module-internal.
 3. Synchronous in-transaction calls are allowed only where the SRS requires atomicity across modules (NFR-DI-01: source record + stock issue + charge line). See [07 §2](07-transactions-concurrency.md#2-transaction-boundaries).
 4. Everything else that crosses modules (notifications, reminders, reporting projections) is asynchronous via the outbox.
-5. The module dependency graph is acyclic and verified in CI (Spring Modulith `verify()` + ArchUnit).
+5. The module dependency graph is acyclic and verified in CI (Spring Modulith `verify()`). ArchUnit checks the shape inside modules: HTTP and servlet types only in `web` packages, nothing outside `web` depends on it, and aggregates and value types never touch JDBC (`ArchitectureTest`).
 
 ## 4. Technology stack
 
@@ -98,7 +106,7 @@ Rules:
 | Build | Maven with wrapper | DECIDED (.mvn) | Multi-module Maven is not needed; one artifact with packages per module |
 | Framework | Spring Boot 4.x (latest GA), Spring MVC | PROPOSED ADR-002 | Blocking MVC + virtual threads; WebFlux not needed |
 | Module boundaries | Spring Modulith 2.x | PROPOSED ADR-001 | `ApplicationModules.verify()`, event publication registry, module docs |
-| Persistence | Spring Data JPA (Hibernate 7) for aggregates; `JdbcClient` for reports, locks and bulk jobs | PROPOSED | No second ORM |
+| Persistence | Spring JdbcClient for aggregate writes, queries, locks and jobs | Accepted Q10 | PostgreSQL 17 and Flyway |
 | Database | PostgreSQL 17 with `pg_trgm`, `unaccent`, `btree_gist`, `citext` | PROPOSED ADR-003 | RLS available (SRS 17 §2) |
 | Migrations | Flyway, one folder per module, expand/contract | PROPOSED | Runs at startup in each environment |
 | API contract | OpenAPI 3.1 YAML; `openapi-generator` (spring, interfaces only) | PROPOSED ADR-004 | Controllers implement generated interfaces |
@@ -153,3 +161,17 @@ flowchart LR
 | Configuration | Clinic policies and thresholds are tenant data; platform settings in `platform.setting`; secrets in environment | NFR-MNT-02, NFR-SEC-10 |
 | Audit | Synchronous audit write in the same transaction | BR-DAT-002 |
 | Errors | RFC 9457 problem details with stable codes | [05 §7](05-business-logic.md#7-error-handling) |
+
+## Approved backend decisions
+
+### Q07
+
+**Deployment and architecture.** Deploy one Spring Modulith application. Organize business modules with hexagonal boundaries and one PostgreSQL database. Keep domain state and external adapters inside their owning modules.
+
+### Q08
+
+**Packages by feature.** Give each module a published API and internal feature packages, for example booking/internal/appointment and booking/internal/availability. Keep code for a use case together.
+
+### Q10
+
+**Persistence.** Use Spring JdbcClient for reads and writes, explicit SQL for row locking and Flyway for schema evolution. Keep SQL in the owning module.

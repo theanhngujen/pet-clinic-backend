@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-ADM |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [17 Security & Privacy](../17-security-and-privacy.md), [Global Rules](../06-business-rules/global-business-rules.md), [07 NFR](../07-non-functional-requirements.md) |
 
 **Note:**
@@ -120,3 +120,9 @@
 - **Dependencies:** FR-ADM-003
 - **AC:**
   - AC1: Given an account deletion request from an owner with past invoices, Then the account is closed and personal identifiers are anonymised where allowed, while the invoices remain with a pseudonymised customer reference.
+
+## Approved backend decisions
+
+### Q50
+
+**Temporary support access.** Platform Admin manages platform metadata and tenant status. Support needs a ticket, reason, scoped read-only grant, organization owner approval, per-access audit and a maximum of four hours. Allow early revocation and tenant-visible history. Emergency access requires two platform approvers and immediate notice to the organization owner.

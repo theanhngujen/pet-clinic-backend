@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.web;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -24,8 +24,10 @@ import vn.phsms.api.model.OtpConfirmRequest;
 import vn.phsms.api.model.RegisterRequest;
 import vn.phsms.api.model.TokenResponse;
 import vn.phsms.api.model.VerificationChallenge;
+import vn.phsms.identity.internal.registration.RegistrationService;
 import vn.phsms.identity.internal.session.SessionGrant;
 import vn.phsms.identity.internal.session.Sessions;
+import vn.phsms.identity.internal.signin.SignInService;
 import vn.phsms.shared.ConflictException;
 import vn.phsms.shared.RuleViolationException;
 import vn.phsms.shared.UnauthenticatedException;

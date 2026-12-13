@@ -160,3 +160,18 @@ Security rules are tested in [05-security](05-security.md). Data rules:
 | BR-DAT-006, BR-DAT-007, BR-INV-002, BR-RX-003, BR-FIN-003, BR-FIN-008, NFR-CON-* | TC-CON ([06](06-transactions-concurrency.md)) |
 | BR-FIN-013 (packages), BR-FIN-015 (e-invoice) | R2 / NEED VALIDATION: AT only; e-invoice adapter stub test TC-NJ-033 |
 | BR-LAB, BR-SUR, BR-GRM, BR-HTL | Not designed (STP G-01) |
+
+## Approved backend acceptance cases
+
+| ID | Req | P | L | Preconditions | Input | Steps | Expected |
+|---|---|---|---|---|---|---|---|
+| TC-BR-130 | BR-SCH-006, FR-APT-007 | P1 | L4 | Deposit 200,000 VND, default cancellation policy | Owner cancels at 24 h and at 23 h 59 min on separate bookings | Cancel | Refund 200,000 and 100,000 respectively, using original policy versions |
+| TC-BR-131 | BR-SCH-007, FR-APT-014 | P1 | L4 | One customer with confirmed no-shows in two organizations | Reach 2, 3 and 5 in Org A during 90 days | Book | Warn, require deposit, then require staff confirmation. Org B count is independent. Log any exemption. |
+| TC-BR-132 | BR-FIN-012, FR-SVC-004 | P1 | L4 | One 100,000 VND service and one 300,000 VND service | Change first price to 120,000 | Check in | 5% total increase, 20% line increase: require acknowledgement. Accepted valid quote retains its prices. |
+| TC-BR-133 | BR-FIN-007, FR-PAY-008 | P1 | L4 | 200,000 deposit, 150,000 completed exam, vaccine postponed | Complete and select refund or carry-over | Allocate | 150,000 settles invoice. Exactly 50,000 refunded or carried. Retry preserves totals. |
+| TC-BR-134 | BR-INV-009, FR-INV-007 | P1 | L2 | Ship 100, receive 98 | Resolve missing two by later receipt or authorized loss | Reconcile per lot | Destination initially gains 98. Final destination gains 100 or 98 respectively. Source remains debited 100. |
+| TC-BR-135 | FR-PAY-016, BR-SEC-011 | P1 | L4 | Unpaid invoice and credit terms disabled | Enable approved terms, post payment then authorized write-off | Rebuild balances | Initial terms denied. Later due date and approvals recorded. Rebuilt balance matches ledger with no duplicate entry. |
+| TC-BR-136 | FR-PET-002, BR-DAT-012 | P1 | L4 | Two Customer files share a phone | Verify phone then try to claim | Inspect owner timeline | Only independently confirmed file links. No unrelated pet history is returned. |
+| TC-BR-137 | FR-ORG-009, BR-ORG-004 | P1 | L4 | Closing organization with ongoing visit and unresolved deposit | Attempt closure before and after reconciliation | Read as owner | Reject premature closure. After resolution staff access ends and published records remain owner-visible within retention. |
+| TC-BR-138 | FR-INV-010, BR-INV-005 | P1 | L2 | Same batch held in two warehouses | Cross warning dates, deplete first warehouse, then recall the batch | Issue at both sites | Expiry alerts at 90/60/30/7 days. Depletion local to warehouse. Recall blocks issue in both and traces past use. |
+| TC-BR-139 | FR-STF-001, FR-STF-008 | P1 | L4 | Vet leaves and returns to same organization | Open new employment period and issue new branch grant | Access old and new scopes | Same employee ID and historical signatures. Old grants remain ended. Only fresh scope is authorized. |

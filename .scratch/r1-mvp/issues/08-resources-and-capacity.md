@@ -1,10 +1,10 @@
 # PHS-08 Resources and capacity
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 06
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-RES-001, FR-RES-003, FR-RES-004, FR-RES-005 (S). Every `AT-<FR>.ACn` of these
 ## Tests
 
 TC-BR-031, TC-CON-002, TC-ST-071
+
+## Approved scope (Q32, Q33, Q34)
+
+Recheck capacity under database locks. Expired holds release capacity independently of the expiry sweep. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

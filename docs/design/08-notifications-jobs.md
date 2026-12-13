@@ -97,7 +97,7 @@ stateDiagram-v2
 | J10 | Audit sealing | 1 min | Hash-chain new audit rows; daily head export | NFR-AUD-01 |
 | J11 | Notification dispatcher | 10 s | Send due `QUEUED` notifications | NFR-PERF-05 |
 | J12 | Outbox resubmission | 5 min | Resubmit incomplete event publications older than 2 min | NFR-REL-02 |
-| J13 | Technical purge | Daily 03:00 | Idempotency records > 24 h, OTP challenges > 1 day, refresh tokens > 1 day past expiry (their session row is kept for audit), delivery attempts > 90 days, completed publications > 7 days, expired export files | N5 |
+| J13 | Technical purge | Daily 03:00 | Each owner module purges its own tables (Q12): identity drops OTP challenges > 1 day and refresh tokens > 1 day past expiry (their session row is kept for audit) through `iam.purge_expired`; later slices add idempotency records > 24 h, delivery attempts > 90 days, completed publications > 7 days, expired export files | N5 |
 | J14 | Report export worker | 30 s | Run queued `report_export` jobs; store file; notify | NFR-PERF-03, FR-RPT-007 |
 | J15 | Break-glass expiry | 1 min | End expired grants; notify tenant | BR-SEC-005 |
 | J16 | Delegation and invitation expiry | Hourly | Caregiver delegations, ownership transfers, invitations → `EXPIRED` | BR-PET-003 |
@@ -117,3 +117,9 @@ stateDiagram-v2
 | Malware scan | Event `FileUploaded` → ClamAV scan → status update | NFR-SEC-07 |
 | PDF generation (booklet, receipts, reports) | Synchronous for single documents (< 1 s); async export for bulk | UI-06 |
 | Live status for UIs | Polling with ETag at ≤ 5 s (no WebSocket/SSE in R1) | NFR-PERF-04, ADR-011 |
+
+## Approved backend decisions
+
+### Q39
+
+**Job execution.** Run Spring scheduled jobs with ShedLock in PostgreSQL in the pilot application. Make batches idempotent and drain eligible backlog after restart. Sweep holds each minute, poll gateways and recover outbox work every five minutes, dispatch notifications every ten seconds. Check vaccine due dates, stock expiry, balances and integrity daily. A worker profile can split execution later.

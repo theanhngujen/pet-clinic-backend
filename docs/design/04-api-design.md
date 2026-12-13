@@ -14,7 +14,7 @@
 | Source of truth | `src/main/resources/openapi/openapi.yaml` (OpenAPI 3.1), moved from `docs/design/api/` when code started (PHS-02). |
 | Direction | Contract-first. Server interfaces and DTOs are generated (`openapi-generator`, `interfaceOnly=true`). Controllers implement them. |
 | Frontend use | The frontend repository pins a released contract version (`api-vX.Y.Z` Git tag + CI artifact) and generates its typed client from it. It never reads unreleased `main`. |
-| Change process | A contract PR is reviewed by both repositories' owners. CI runs Spectral lint and `oasdiff breaking` against the last tag; a breaking change fails unless the major version changes (NFR-MNT-04). |
+| Change process | A contract PR is reviewed by both repositories' owners. CI runs Spectral lint and `oasdiff breaking` against the latest api-v* release, or the PR target before the first release; a breaking change fails unless the major version changes (NFR-MNT-04). |
 | Versioning | URL major version `/api/v1`. Additive changes only within v1. Deprecation via `Deprecation` and `Sunset` headers, ≥ 1 release before removal. |
 | Conformance | Integration tests validate every request and response against the contract (swagger-request-validator). |
 
@@ -156,7 +156,7 @@ All paths are relative to `/api/v1`. "Idem" marks commands that require `Idempot
 | – | (all endpoints) | Tenant-, branch-, object-level authorization filter | FR-AUTH-010 |
 | POST | /employees/{id}/revoke-access | Immediate revocation of all access in the org | FR-AUTH-011 |
 | GET, POST | /me/contexts · /auth/context | List contexts; switch active organization/branch | FR-AUTH-012 |
-| GET, POST, PATCH | /roles · /roles/{id} | Custom organization roles (R4) | FR-AUTH-013 |
+| GET, POST, PATCH | /roles · /roles/{id} | Custom organization roles (R2) | FR-AUTH-013 |
 
 ### 10.2 ORG – Organization and branch
 

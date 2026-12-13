@@ -4,13 +4,13 @@
 |---|---|
 | Document ID | PHSMS-SDS-12 |
 | Version | 0.1.0 |
-| Date | 2026-12-10 |
+| Last reviewed | 2026-12-11 |
 | Inputs | [SRS 0.1.0](../requirements/SRS.md), SDS 0.1.0 ([SDS.md](SDS.md)) |
-| Rule | Requirements were not changed. Only design inconsistencies were fixed. |
+| Review scope | Original design review on December 10, reconciled with the approved backend baseline on December 11. |
 
 ## 1. Verdict
 
-**R1 foundation work can start** (sprint 0: project skeleton, identity/tenancy, organization, booking core, CI, deployment) (OD-03 and OD-15 resolved 2026-12-10). **A full R1 build commitment is not yet possible:** the SRS is not baselined (0 CONFIRMED items) and legal answers are open. R2/R3 are designed only at table and endpoint level.
+The product owner approved [Q01–Q70](../requirements/backend-decisions.md) on 2026-12-11. Implement approved slices in dependency order. Diagnosis coding, regulatory rules, hosting, retention and provider selection still have named owners and release gates. The December 10 review below is historical.
 
 | Area | Status | Basis |
 |---|---|---|
@@ -39,13 +39,13 @@
 | F-11 | `unaccent()` is not immutable, so the generated search column would fail | Immutable wrapper function | [03 §1](03-data-model.md#1-physical-conventions) |
 | F-12 | ARM free-tier VM needs arm64 images | buildx arm64 build; verify third-party images | [09](09-nfr-deployment-ops.md) |
 
-## 3. SRS issues (requirements unchanged — need an SRS decision)
+## 3. SRS findings and current disposition
 
-| ID | Issue | Design workaround | Owner |
+| ID | Finding at review | Current disposition | Owner or decision |
 |---|---|---|---|
-| SRS-G1 | SM-01 makes `EXPIRED` terminal, but BR-FIN-008 requires re-holding and confirming after a late payment | Re-hold as a **new** appointment linked by `rebooked_from_id` ([05 §5.9](05-business-logic.md#59-late-payment-and-intent-expiry-br-fin-008-srs-08-5-p4p5)) | BA: confirm or add a transition |
-| SRS-G2 | SM-19 makes payment `EXPIRED` terminal, but P4/P5 allow success after expiry | Query gateway before expiring; residual case = reconciliation item | BA + Product Owner |
-| SRS-G3 | No requirement is CONFIRMED; all 19 DECs PROPOSED; review gate passed only for stakeholder review ([SRS 22](../requirements/22-requirements-review-report.md)) | Build R1 foundation only | Product Owner |
+| SRS-G1 | SM-01 makes `EXPIRED` terminal, but BR-FIN-008 requires re-holding and confirming after a late payment | Re-hold as a **new** appointment linked by `rebooked_from_id` ([05 §5.9](05-business-logic.md#59-late-payment-and-intent-expiry-br-fin-008-srs-08-5-p4p5)) | Resolved under Q36 |
+| SRS-G2 | SM-19 makes payment `EXPIRED` terminal, but P4/P5 allow success after expiry | Query gateway before expiring; residual case = reconciliation item | Resolved under Q36 |
+| SRS-G3 | The December 10 review preceded product owner approval | Q01–Q70 are approved. Validate remaining items at the gates below. | [Decision index](../requirements/backend-decisions.md) |
 | SRS-G4 | No acceptance scenarios for core flows UC-MED-01, UC-RX-01, UC-INV-01 (RRI-20) | FR ACs used as test basis | BA |
 | SRS-G5 | Manufacturer recalls across organizations cannot be coordinated (RRI-12) | Per-organization recall only | Product Owner |
 | SRS-G6 | BR-RX-004, BR-VAC-008 and retention depend on unresearched law (OQ-08..10, RRI-24) | Configurable flags; nothing purged | Legal |
@@ -56,8 +56,8 @@
 |---|---|---|
 | ~~Before sprint 0~~ | ~~Frontend/API domain topology (cookie strategy, CORS origins)~~ (resolved 2026-12-10: same-site subdomains) | OD-03 |
 | ~~Before sprint 0~~ | ~~Real Maven `groupId`/root package~~ (resolved 2026-12-10: `vn.phsms`) | OD-15 |
-| Before R1 build commitment | Stakeholder baseline of R1 FRs and DECs; RRI-20 scenarios | SRS-G3, SRS-G4 |
-| Before R1 build commitment | SRS answer on SRS-G1/G2 (or acceptance of the workaround) | SRS-G1, SRS-G2 |
+| Before remaining affected slices | Validate requirements outside the signed decision scope and review RRI-20 scenarios | SRS-G4 |
+| Resolved 2026-12-11 | Q36 accepted linked rebooking and reconciliation | SRS-G1, SRS-G2 |
 | Before MED/VAC/RX build | Diagnosis coding; rabies reporting; Rx drug rules | OQ-06, OQ-08, OQ-09 |
 | Before PAY online build | Payment provider and refund API | OD-02, OQ-15 |
 | Before pilot go-live | Hosting location / cross-border transfer; retention; legal review; pen test | OD-01, OD-05, RRI-24, NFR-SEC-03 |
@@ -65,12 +65,24 @@
 
 ## 5. Unresolved decisions
 
-All open decisions are in [11 §4](11-risks-decisions.md#4-open-design-decisions): OD-01..OD-15, plus OD-16 (SRS-G1/G2 workaround) and OD-17 (contract-completion order), added by this review.
+The [design decision register](11-risks-decisions.md#4-open-design-decisions) tracks OD-01 through OD-17, including resolved entries. OD-16 was resolved by Q36.
 
 ## 6. Sprint-0 verification spikes
 
 1. Spring Boot 4 + Spring Modulith + ShedLock + openapi-generator on Java 25 (TR-04).
-2. RLS with three Hikari pools and `SET LOCAL` per transaction under Hibernate.
+2. RLS with three Hikari pools and `SET LOCAL` per transaction with JdbcClient.
 3. NFR-CON-01 test (50 parallel bookings → 1 success) on the real schema.
 4. arm64 images (app, PostgreSQL, ClamAV, Caddy, WAL-G) on the target VM; WAL-G restore drill.
 5. Refresh-cookie flow end to end with the frontend on the chosen domains.
+
+## Implementation differences at baseline (2026-12-11)
+
+| Area | Evidence in the checkout | Delivery work |
+|---|---|---|
+| Identity | PHS-01 through PHS-03 delivered. Password login starts an OWNER session. Strict refresh rotation is tested. | PHS-04 adds 2FA and recovery. PHS-05 adds context switching. PHS-07 adds authoritative grant/version checks and employment periods. |
+| Database | Flyway has IAM, audit and infrastructure migrations. Since 2026-12-12 identity purges its own expired rows (`iam.purge_expired`, Q12); `infra.run_technical_purge` keeps only audit partitions. | Introduce approved business tables by slice, each with its own purge where needed. |
+| Messaging | Identity sends certain messages via in-process after-commit callbacks. | Deliver durable publications, retry and recovery under PHS-13. |
+| Domain errors | Since 2026-12-12 the shared `DomainException` types carry a code and rule only; `ProblemAdvice` maps each type to its HTTP status (Q64). ArchitectureTest keeps HTTP and servlet types in `web` packages. | New slices throw the shared domain failures and map nothing in use cases. |
+| Build and release | Maven verify, Modulith, Testcontainers and a CI workflow exist. Coverage goals, pre-tag contract comparison, registry and deployment are incomplete. | PHS-33 owns pipeline changes, PHS-32 collects pilot release evidence. No production SLA is implied by the planning targets. |
+
+Open items include OD-01 hosting, OD-02 gateway/provider support, OD-05 retention, OD-06/07 messaging providers, OD-08 password-list source, OD-09/10/11 jurisdiction- or clinic-specific data, and OD-13 legal review of external sharing. Apply Q47 to OD-04 and Q36 to OD-16. Clinical/legal review remains with its assigned owner.

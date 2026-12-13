@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-STF-RES |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Scheduling Rules](../06-business-rules/scheduling-business-rules.md), [APT FRs](appointment-service-order.md), [03 Actors](../03-stakeholders-and-actors.md) |
 
 **Module purpose:**
@@ -187,3 +187,9 @@
 - **Dependencies:** FR-RES-003
 - **AC:**
   - AC1: Given a held but unconfirmed reservation, Then it is visually distinct from confirmed ones.
+
+## Approved backend decisions
+
+### Q17
+
+**Rehire.** Keep one Employee per organization and User. Record each spell in EmploymentPeriod. End the previous grants and branch assignments on departure. Rehire opens a new period and requires fresh grants while preserving authorship.

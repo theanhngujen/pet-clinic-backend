@@ -1,10 +1,10 @@
 # PHS-07 Staff, rosters, scoped roles, offboarding
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2 (AUTH P1)
 Blocked by: 06
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -18,10 +18,14 @@ FR-STF-001..005, FR-STF-008, FR-AUTH-009, FR-AUTH-011. Every `AT-<FR>.ACn` of th
 
 TC-SEC-021, TC-SEC-029, TC-SEC-081, TC-SEC-050 (staff part)
 
+## Approved scope (Q17, Q33, Q44, Q45, Q49)
+
+Add employment periods and normalized branch grants. Prevent overlapping confirmed veterinarian shifts across employers. Verify TC-BR-139, TC-DB-063, TC-CON-053 and next-request revocation across instances. See the [decision index](../../../docs/requirements/backend-decisions.md).
+
 ## Acceptance criteria
 
 - Branch-scoped grants
-- Revocation ≤ 60 s across instances, immediate on the same instance
+- Revocation takes effect on the next request on every instance
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments

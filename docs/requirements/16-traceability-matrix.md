@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-16 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [04 Business Requirements](04-business-requirements.md), [05 FRs](05-functional-requirements/README.md), [06 BRs](06-business-rules/README.md), [10 Use Cases](10-use-cases/use-case-catalog.md), [14 Scenarios](14-business-scenarios.md), [15 Acceptance Criteria](15-acceptance-criteria.md), [22 Review Report](22-requirements-review-report.md) |
 
 ## 1. How this matrix was produced
@@ -20,6 +20,8 @@
   - **Acceptance Criteria ID:** the AC IDs of the FR (`<FR-ID>.ACn`, see [15](15-acceptance-criteria.md)).
 - The business objective → business requirement link (BO → BREQ) is in [04](04-business-requirements.md).
 - Regenerate the matrix after every change to the FR, UC or scenario files.
+
+The release column was refreshed from all 222 FR definitions for the 2026-12-11 baseline. The two rule links tracked by STP G-07 were refreshed from the same sources.
 
 ## 2. Coverage summary
 
@@ -61,10 +63,10 @@
 | BO-08 | Registered User | AUTH | FR-AUTH-007 | BR-SEC-006 | – | – | FR-AUTH-007.AC1 | SHOULD | R1 |
 | BO-08 | Platform Administrator | AUTH | FR-AUTH-008 | BR-SEC-003, BR-SEC-004 | – | – | FR-AUTH-008.AC1 | MUST | R1 |
 | BO-08 | Organization Owner | AUTH | FR-AUTH-009 | BR-SEC-002, BR-SEC-003, BR-SEC-011 | UC-AUTH-03 | – | FR-AUTH-009.AC1..AC2 | MUST | R1 |
-| BO-08 | All authenticated actors | AUTH | FR-AUTH-010 | BR-SEC-001, BR-SEC-002, BR-SEC-004, BR-SEC-007, BR-SEC-012 | – | SC-31 | FR-AUTH-010.AC1..AC3 | MUST | R1 |
+| BO-08 | All authenticated actors | AUTH | FR-AUTH-010 | BR-SEC-001, BR-SEC-002, BR-SEC-003, BR-SEC-004, BR-SEC-007, BR-SEC-012 | – | SC-31 | FR-AUTH-010.AC1..AC3 | MUST | R1 |
 | BO-08 | Organization Owner / Branch Manager | AUTH | FR-AUTH-011 | BR-SEC-006 | UC-AUTH-03 | – | FR-AUTH-011.AC1..AC2 | MUST | R1 |
 | BO-08 | Staff member with several memberships | AUTH | FR-AUTH-012 | BR-SEC-001, BR-SEC-003 | UC-AUTH-02 | SC-31 | FR-AUTH-012.AC1 | MUST | R1 |
-| BO-08 | Organization Owner | AUTH | FR-AUTH-013 | BR-SEC-004 | – | – | FR-AUTH-013.AC1 | COULD | R4 |
+| BO-08 | Organization Owner | AUTH | FR-AUTH-013 | BR-SEC-004 | – | – | FR-AUTH-013.AC1 | COULD | R2 |
 | BO-08 | Organization Owner | ORG | FR-ORG-001 | BR-ORG-001, BR-ORG-002 | UC-ORG-01 | – | FR-ORG-001.AC1 | MUST | R1 |
 | BO-08 | Platform Administrator | ORG | FR-ORG-002 | BR-ORG-001, BR-ORG-002 | UC-ORG-01 | – | FR-ORG-002.AC1 | MUST | R1 |
 | BO-08 | Organization Owner | ORG | FR-ORG-003 | BR-ORG-003, BR-DAT-008 | UC-ORG-02 | – | FR-ORG-003.AC1 | MUST | R1 |
@@ -86,7 +88,7 @@
 | BO-03 | Veterinarian | PET | FR-PET-009 | BR-MED-007 | – | SC-15 | FR-PET-009.AC1 | MUST | R1 |
 | BO-03 | Pet Owner | PET | FR-PET-010 | BR-DAT-004, BR-VAC-004 | – | – | FR-PET-010.AC1 | SHOULD | R1 |
 | BO-03 | Pet Owner | PET | FR-PET-011 | BR-PET-005, BR-SEC-007, BR-DAT-002 | UC-PET-02 | SC-14, SC-29 | FR-PET-011.AC1..AC2 | SHOULD | R2 |
-| BO-02 | Branch Manager | PET | FR-PET-012 | BR-DAT-002, BR-PET-001 | – | SC-37 | FR-PET-012.AC1 | SHOULD | R1 |
+| BO-02 | Branch Manager | PET | FR-PET-012 | BR-DAT-002, BR-DAT-012, BR-PET-001 | – | SC-37 | FR-PET-012.AC1 | SHOULD | R1 |
 | BO-03 | Pet Owner | PET | FR-PET-013 | BR-SEC-007, BR-DAT-004 | – | – | FR-PET-013.AC1 | MUST | R1 |
 | BO-03 | Pet Owner | PET | FR-PET-014 | BR-SEC-012 | – | – | FR-PET-014.AC1 | COULD | R4 |
 | BO-08 | Organization Owner | STF | FR-STF-001 | BR-SEC-002, BR-DAT-012 | UC-AUTH-03 | – | FR-STF-001.AC1 | MUST | R1 |

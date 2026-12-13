@@ -1,10 +1,10 @@
 # PHS-10 Customers and pets
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 05
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-PET-001..005, FR-PET-009. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 ## Tests
 
 TC-API-012, TC-API-053, TC-API-058, TC-BR-050, TC-BR-056, TC-DB-050, TC-DB-060, TC-SEC-003, TC-SEC-083, TC-SEC-084, TC-API-015, TC-API-016, TC-API-019, TC-SEC-006
+
+## Approved scope (Q14, Q15, Q16, Q18)
+
+Support unclaimed pets and ambiguous phone matches. Keep the liable Customer distinct from any caregiver who books. Verify TC-BR-136. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

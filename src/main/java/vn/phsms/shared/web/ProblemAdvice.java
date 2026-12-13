@@ -16,8 +16,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import vn.phsms.shared.ApiException;
+import vn.phsms.shared.ConflictException;
+import vn.phsms.shared.DomainException;
 import vn.phsms.shared.RateLimitedException;
+import vn.phsms.shared.RuleViolationException;
+import vn.phsms.shared.UnauthenticatedException;
+import vn.phsms.shared.ValidationException;
 
 /** Maps every failure to a problem response with a stable code (SDS 05 §7.1). */
 @RestControllerAdvice
@@ -38,8 +42,8 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
         this.problems = problems;
     }
 
-    @ExceptionHandler(ApiException.class)
-    ResponseEntity<ProblemDetail> handle(ApiException e) {
+    @ExceptionHandler(DomainException.class)
+    ResponseEntity<ProblemDetail> handle(DomainException e) {
         if (e instanceof RateLimitedException) {
             log.warn("Rate limit refused a request: {}", e.code());
         }
@@ -47,7 +51,18 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
         if (e.retryAfter() != null) {
             headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, e.retryAfter().toSeconds())));
         }
-        return response(problems.build(e.status(), e.code(), e.ruleId(), null), headers);
+        return response(problems.build(status(e), e.code(), e.ruleId(), null), headers);
+    }
+
+    /** The HTTP status of each domain failure (Q64). */
+    static int status(DomainException e) {
+        return switch (e) {
+            case ValidationException v -> 400;
+            case UnauthenticatedException u -> 401;
+            case ConflictException c -> 409;
+            case RuleViolationException r -> 422;
+            case RateLimitedException r -> 429;
+        };
     }
 
     @ExceptionHandler(Exception.class)

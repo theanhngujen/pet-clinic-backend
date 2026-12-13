@@ -1,10 +1,10 @@
 # PHS-26 Inventory operations and batch recall
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P1
 Blocked by: 17
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-INV-008, FR-INV-009, FR-INV-011..013, FR-INV-007 (S). Every `AT-<FR>.ACn` of 
 ## Tests
 
 TC-BR-096, TC-BR-097, TC-NJ-016
+
+## Approved scope (Q58, Q59)
+
+Record actual receipts and resolve transfer variances with traceable movements. Exercise expiry alerts and batch-to-pet trace. TC-BR-134, TC-BR-138. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-AUTH |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [03 Actors](../03-stakeholders-and-actors.md), [Global Rules](../06-business-rules/global-business-rules.md), [17 Security](../17-security-and-privacy.md) |
 
 **Module purpose:** identity, sessions and scoped role-based access control (RBAC). The scope is Organization → Branch, and one User can hold several memberships.
@@ -47,7 +47,7 @@
 - **Trigger:** User submits credentials.
 - **Preconditions:** User `ACTIVE`.
 - **Inputs:** Phone/email, password, second factor if enrolled.
-- **Behavior:** The system shall authenticate the user, apply progressive lockout after repeated failures, require the second factor where FR-AUTH-006 applies, and create a session bound to the device.
+- **Behavior:** The system shall authenticate the user, apply progressive lockout after repeated failures, require the second factor for the context specified in FR-AUTH-006, and create a session bound to the device.
 - **Outputs → Post:** Session issued; sign-in audited.
 - **Business Rules:** BR-SEC-010, BR-DAT-002
 - **Dependencies:** FR-AUTH-006
@@ -94,7 +94,7 @@
 - **Business Rules:** BR-SEC-010
 - **Dependencies:** –
 - **AC:**
-  - AC1: Given a user with role `PLATFORM_ADMIN` and no 2FA, When signing in, Then access to privileged functions is blocked until enrolment is complete.
+  - AC1: Given a user with role `PLATFORM_ADMIN` and no 2FA, When signing in, Then personal OWNER functions remain available, and privileged functions stay blocked until enrolment and verification are complete.
 
 ### FR-AUTH-007 — Manage sessions
 - **Priority:** SHOULD · **Release:** R1 · **Status:** PROPOSED · **Objective:** BO-08
@@ -144,7 +144,7 @@
 - **Inputs:** Active context (user, organization, branch), requested resource and action.
 - **Behavior:** The system shall check on the server, for every request, the permission, the tenant ownership of the target object, the branch scope, and object-level rules (own pet, sharing consent, assignment). Access is denied by default.
 - **Outputs → Post:** Allow/deny; denials audited.
-- **Business Rules:** BR-SEC-001, BR-SEC-002, BR-SEC-004, BR-SEC-007, BR-SEC-012
+- **Business Rules:** BR-SEC-001, BR-SEC-002, BR-SEC-003, BR-SEC-004, BR-SEC-007, BR-SEC-012
 - **Dependencies:** FR-AUTH-009, FR-PET-011
 - **AC:**
   - AC1: Given a user of Org A, When requesting a record ID of Org B, Then the response is "not found" and a security event is logged.
@@ -179,7 +179,7 @@
   - AC1: Given a vet in Org A and Org B, When the context is Org A, Then search results never include Org B customers.
 
 ### FR-AUTH-013 — Custom organization roles
-- **Priority:** COULD · **Release:** R4 · **Status:** DEFERRED · **Objective:** BO-08
+- **Priority:** COULD · **Release:** R2 · **Status:** CONFIRMED · **Objective:** BO-08
 - **Actors:** Organization Owner (primary)
 - **Trigger:** Templates do not fit.
 - **Preconditions:** FR-AUTH-008.
@@ -190,3 +190,17 @@
 - **Dependencies:** FR-AUTH-008
 - **AC:**
   - AC1: Given a custom role containing `medical_record:finalize`, When it is assigned to a user without the veterinarian qualification, Then the permission is ineffective and a warning is shown.
+
+## Approved backend decisions
+
+### Q41
+
+**Sign-in methods.** R1 accepts verified phone or email plus password and Google OIDC. Require authentication of an existing account before linking a matching Google email. Passwordless SMS sign-in is R2, passkeys and Apple sign-in are future options, and Facebook has no current priority.
+
+### Q45
+
+**Role catalogue.** R1 uses versioned role templates and multiple grants per employee. R2 adds organization-defined roles composed from platform permissions. Professional qualifications remain mandatory where the action requires them.
+
+### Q46
+
+**Two-factor authentication.** Require 2FA for Platform Admin, Platform Support, Organization Owner and organization-flagged roles. Other owners may opt in. Support TOTP, single-use recovery codes and policy-permitted SMS/email OTP. A user awaiting enrollment may use personal OWNER functions. Gate the privileged context until enrollment and verification.

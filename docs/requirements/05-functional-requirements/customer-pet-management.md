@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-PET |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Pet-care Rules](../06-business-rules/pet-care-business-rules.md), [12 Domain Model](../12-conceptual-domain-model.md) (Pet identity), [17 Security & Privacy](../17-security-and-privacy.md) |
 
 **Module purpose:** a platform-level Pet identity owned by a primary owner (DEC-02). Organization-scoped customer files. Caregivers. Ownership history. Owner-controlled sharing.
@@ -31,7 +31,7 @@
 - **Trigger:** A customer without an account arrives or calls.
 - **Preconditions:** Staff in branch context.
 - **Inputs:** Customer name and phone; pet basic data.
-- **Behavior:** The system shall search existing organization customers by phone first. If none is found, it shall create an organization Customer and an unclaimed Pet. The owner can later claim them by verifying the same phone (FR-AUTH-002), which links the Customer to the User and the Pet to the owner.
+- **Behavior:** The system shall search existing organization customers by phone first. If none is found, it shall create an organization Customer and an unclaimed Pet. The owner can later claim them by verifying the same phone (FR-AUTH-002), which links the Customer to the User after confirmation. Shared, recycled or ambiguous numbers require clinic confirmation or additional evidence.
 - **Outputs → Post:** Customer and Pet created; claim invitation optional.
 - **Business Rules:** BR-PET-006, BR-DAT-012
 - **Dependencies:** FR-PET-003
@@ -111,7 +111,7 @@
 - **Trigger:** Owner initiates a transfer, or clinic-assisted transfer with evidence.
 - **Preconditions:** Pet `ACTIVE`; no open boarding stay or surgery case. Unpaid balances stay with the previous owner's customer record.
 - **Inputs:** New owner phone, effective date, sharing choices for history (all owner-visible history / vaccinations only / none).
-- **Behavior:** The system shall transfer ownership after the new owner accepts, close the previous ownership period, revoke the previous owner's and their caregivers' access, and give the new owner the chosen history visibility. Records held by organizations are not changed.
+- **Behavior:** The system shall transfer ownership after the new owner accepts, close the previous ownership period, revoke the previous owner's and their caregivers' access, and give the new owner the chosen history visibility. Keep the same active Pet and vaccination plan, resolve outstanding deposited bookings first, and re-evaluate recipients. Records held by organizations stay with their authors.
 - **Outputs → Post:** New ownership period; history kept.
 - **Business Rules:** BR-PET-002, BR-PET-003
 - **Dependencies:** FR-PET-007
@@ -167,7 +167,7 @@
 - **Inputs:** Survivor and duplicate.
 - **Behavior:** The system shall re-point all references to the survivor, keep the duplicate as a merged alias for traceability, and record an audit entry. Pets linked to different verified owners cannot be merged.
 - **Outputs → Post:** Single record.
-- **Business Rules:** BR-DAT-002, BR-PET-001
+- **Business Rules:** BR-DAT-002, BR-DAT-012, BR-PET-001
 - **Dependencies:** –
 - **AC:**
   - AC1: Given a merge, Then all appointments, invoices and records of the duplicate appear under the survivor and the action is audited.
@@ -197,3 +197,21 @@
 - **Dependencies:** NFR-SEC-09
 - **AC:**
   - AC1: Given a revoked token, When scanned, Then no pet data is shown.
+
+## Approved backend decisions
+
+### Q15
+
+**Walk-in ownership.** Reception can register a Customer and an unclaimed Pet without a User. Claiming requires a verified contact and confirmation. Close the Customer ownership period and open a User ownership period, preserving both.
+
+### Q16
+
+**Shared or reassigned phone.** Customer contact numbers may repeat. An active verified phone identifies one platform User. If a claim has multiple matches or evidence of number reassignment, require independent evidence or clinic confirmation before linking. Keep one linked Customer per organization and User.
+
+### Q18
+
+**Delegation and liability.** Each pet has one current primary owner and may have multiple caregivers with explicit scopes. Only the owner can transfer ownership, delegate or grant record sharing. Default the liable Customer to the owner's customer file. Record the booking actor and actual payer separately.
+
+### Q19
+
+**Transfer to another owner.** Keep the platform pet ID ACTIVE. Resolve appointments with deposits before transfer. Close the old ownership period, revoke its delegations and sharing consents and apply the selected history visibility. Old debt stays with the original Customer. Preserve the vaccination plan and re-evaluate reminder recipients and access.

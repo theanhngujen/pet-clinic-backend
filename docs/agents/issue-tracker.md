@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-The repo has no remote, so issues live as markdown files in `.scratch/`.
+Issues are tracked as Markdown files in `.scratch/`.
 
 ## Conventions
 
@@ -10,6 +10,8 @@ The repo has no remote, so issues live as markdown files in `.scratch/`.
 - Each ticket lists scope, requirement IDs, test IDs, dependencies (`Blocked by: NN, NN`) and acceptance criteria.
 - Triage state is a `Status:` line near the top (see `triage-labels.md`). Delivery state, when it matters, goes on a `Delivery:` line (`open`, `in-review`, `done`).
 - Comments and history are appended at the bottom under `## Comments`.
+
+Consult the [decision baseline](../requirements/backend-decisions.md) and the ticket’s Approved scope before implementation. Eligibility for agent work and the order in Blocked by are separate. Marking a ticket ready does not complete or waive its dependencies.
 
 ## Current state
 

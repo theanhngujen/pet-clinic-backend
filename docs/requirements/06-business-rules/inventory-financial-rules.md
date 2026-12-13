@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-06-INVFIN |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [INV](../05-functional-requirements/inventory-management.md), [PAY](../05-functional-requirements/billing-payment.md), [Payment & Inventory Workflow](../09-business-workflows/payment-inventory-workflow.md) |
 
 ## Consistency model between Service Order, Inventory, Invoice, Payment, Deposit and Refund
@@ -168,7 +168,7 @@
   - The outcome is driven by the policy snapshot and the initiator.
   - Owner cancellation outside the free window: refund. Inside the window: forfeit, or a fee settled from the deposit.
   - Clinic-initiated cancellation, rejection, or a clinical postponement: full refund or carry-over at the owner's choice.
-  - Completion: the deposit is allocated to the invoice.
+  - Completion: allocate to the invoice. For a partially performed visit apply the deposit to completed services first. The customer chooses refund or carry-over for any surplus (Q29).
 - **Validation:** At the cancellation, completion or postponement event.
 - **On failure:** Not applicable.
 - **Related FR:** FR-ORG-006, FR-ORG-007, FR-APT-003, FR-APT-005, FR-APT-007, FR-APT-014, FR-PAY-008, FR-SUR-006, FR-SUR-013, FR-HTL-003
@@ -176,7 +176,7 @@
 ### BR-FIN-008 — Late payment after hold expiry
 - **Type:** Financial Rule · **Priority:** MUST · **Status:** PROPOSED
 - **Applies to:** Payments captured after the appointment or reservation expired.
-- **Rule:** The system tries to re-hold the same slot. If the slot is available, it confirms. If not, it offers the owner alternative slots for a limited time and refunds automatically if the owner does not choose one. It never confirms over capacity.
+- **Rule:** The system tries to re-hold the same slot. If the slot is available, it confirms a new appointment linked to the expired one. If not, it offers the owner alternative slots for up to 24 hours, refunds immediately upon request and refunds automatically if the owner does not choose one. It never confirms over capacity.
 - **Validation:** At payment capture.
 - **On failure:** Automatic refund.
 - **Related FR:** FR-APT-004, FR-PAY-007
@@ -208,7 +208,7 @@
 ### BR-FIN-012 — Price used at service time
 - **Type:** Configurable Business Policy · **Priority:** MUST · **Status:** NEED VALIDATION
 - **Applies to:** Bookings created before a price change.
-- **Rule:** The default is the price version effective at the time of service. If it differs from the booking estimate by more than the threshold, the owner must acknowledge it at check-in. Option: the branch can choose "honour the booking estimate". Accepted quotations are always honoured until they expire.
+- **Rule:** The default is the price version effective at the time of service. If the total or any service price increases by more than 10% over the booked estimate (default threshold), the owner must acknowledge it at check-in. Option: the branch can choose "honour the booking estimate". Accepted quotations are always honoured until they expire.
 - **Validation:** At check-in and at invoicing.
 - **On failure:** Acknowledgement required.
 - **Related FR:** FR-SVC-004, FR-SVC-008, FR-GRM-002
@@ -251,3 +251,17 @@
 - **Validation:** At application.
 - **On failure:** Approval required or refused.
 - **Related FR:** FR-PAY-004, FR-SVC-007
+
+## Approved backend decisions
+
+### Q29
+
+**Partial visit deposit.** Apply the deposit to completed chargeable work first. For a 200,000 VND deposit and a 150,000 VND exam with vaccination postponed, allocate 150,000 VND and let the customer choose a 50,000 VND refund or carry-over. Record each allocation, reversal and refund.
+
+### Q53
+
+**Price changes.** Default to service-time prices, with organization/branch option to honor the booked estimate. Require customer acknowledgement if the total or any individual service increases by more than 10%. Honor a valid accepted quote. Preserve the booked estimate, price versions and final invoice snapshot.
+
+### Q56
+
+**Approval matrix.** Version organization policies. Cashier discounts up to 10% within amount limit, Branch Manager above 10% through 30%, Organization Owner above 30%. Ordinary refunds up to 1M VND: Cashier, above 1M through 5M: Branch Manager, above 5M: Organization Owner. System approves policy deposit refunds. Manager or higher approves debt and above-limit stock adjustments, Organization Owner approves debt write-off. Separate requester and approver where approval is needed, prohibit self-interested approval, require step-up for sensitive actions, audit and aggregate related transactions to detect splitting.

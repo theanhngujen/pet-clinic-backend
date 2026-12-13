@@ -4,7 +4,7 @@ Status: needs-info
 Delivery: open
 Priority: P1
 Blocked by: 01
-Open decisions: GitHub repository and remote; VM (OD-01 hosting, OD-03 domains)
+Open decisions: GitHub repository and remote; VM (OD-01 hosting, provisioned domains (topology resolved in OD-03))
 
 ## Scope
 
@@ -17,6 +17,10 @@ NFR-MNT-04, NFR-SEC-11. Every `AT-<FR>.ACn` of these FRs applies (STD §3).
 ## Tests
 
 TC-API-002, TC-NFR-044, TC-NFR-045
+
+## Approved scope (Q40, Q66, Q67, Q68)
+
+Add pre-tag contract diff against the PR target, coverage gates for new domain/application logic, migration upgrade checks, staging smoke and manual production approval when infrastructure exists. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

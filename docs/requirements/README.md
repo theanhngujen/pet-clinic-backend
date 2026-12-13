@@ -1,18 +1,20 @@
 # PHSMS Requirements – Index
 
+The [approved backend decision index](backend-decisions.md) links the 70 product owner decisions to their detailed specifications.
+
 | Field | Value |
 |---|---|
 | Document ID | PHSMS-README |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [SRS](SRS.md), [00 Executive Summary](00-executive-summary.md), [CHANGELOG](CHANGELOG.md), [WORK_LOG](WORK_LOG.md) |
 
 This folder holds the requirements for the **Pet Healthcare & Service Management System (PHSMS)**.
 
 - **Start with:** the [Executive Summary](00-executive-summary.md), then the [SRS](SRS.md).
 - **Language:** English. Suggested Vietnamese UI terms are in the [Glossary](21-glossary.md).
-- **Status:** every document is **Draft – Pending Stakeholder Validation**.
+- **Status:** Q01–Q70 are approved by the product owner. Historical review dates and outstanding external validation are recorded in the relevant registers.
 
 ## Documents
 
