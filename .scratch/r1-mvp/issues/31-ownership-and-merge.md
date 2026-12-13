@@ -1,10 +1,10 @@
 # PHS-31 Ownership, caregivers, merge
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P3
 Blocked by: 10
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner); G-07 (RTM links)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-PET-006..008, FR-PET-010, FR-PET-012. Every `AT-<FR>.ACn` of these FRs applie
 ## Tests
 
 TC-BR-051..055, TC-BR-129, TC-DB-026, TC-NJ-019, TC-SEC-040, TC-SEC-041, E2E-SC-28, E2E-SC-37
+
+## Approved scope (Q16, Q18, Q19)
+
+Resolve deposited bookings before transfer. Preserve the active pet, separate owner/caregiver rights and keep former debt with the original Customer. E2E-R1-05. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

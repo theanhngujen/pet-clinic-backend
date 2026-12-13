@@ -1,11 +1,13 @@
 # Software Design Specification (Backend) – PHSMS
 
+The [approved backend decision index](../requirements/backend-decisions.md) links the 70 product owner decisions to their detailed specifications.
+
 | Field | Value |
 |---|---|
 | Document ID | PHSMS-SDS |
 | Version | 0.1.0 |
-| Status | Draft – Pending Architecture Review |
-| Last Updated | 2026-12-10 |
+| Status | Product owner baseline Q01–Q70 approved; outstanding external validation tracked separately |
+| Last Updated | 2026-12-11 |
 | Source of truth | [SRS 0.1.0](../requirements/SRS.md) (requirements win on any conflict) |
 | Scope | Backend repository only. The frontend is a separate repository that integrates through the REST API. |
 

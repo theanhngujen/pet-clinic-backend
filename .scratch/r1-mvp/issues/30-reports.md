@@ -1,10 +1,10 @@
 # PHS-30 Reports and export
 
-Status: needs-info
+Status: ready-for-agent
 Delivery: open
 Priority: P2
 Blocked by: 15, 17, 19, 20, 21, 26
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner)
+Open decisions: –
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-RPT-001, FR-RPT-002, FR-RPT-005, FR-RPT-003 (S), FR-RPT-006..008 (S). Every `
 ## Tests
 
 TC-NFR-003, TC-NFR-025, TC-SEC-085
+
+## Approved scope (Q12, Q38, Q47)
+
+Use published read models for tenant-scoped reports and apply role/clinical visibility to exports. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

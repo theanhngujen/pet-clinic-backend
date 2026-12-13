@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-RX |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Medical Rules](../06-business-rules/medical-business-rules.md), [Inventory & Financial Rules](../06-business-rules/inventory-financial-rules.md), [Medical Workflow](../09-business-workflows/medical-workflow.md) |
 
 **Disclaimer:** PHSMS contains no drug database, dosage calculator or interaction checker. All doses are entered by the prescribing veterinarian (BR-MED-005).
@@ -57,7 +57,7 @@
 - **Trigger:** The owner collects medication.
 - **Preconditions:** Prescription `ISSUED` or `PARTIALLY_DISPENSED`; stock available.
 - **Inputs:** Per line: quantity, batch (FEFO suggested), dispensing unit.
-- **Behavior:** The system shall record a dispense event, convert units to base units, deduct stock exactly once per dispense line, add charge lines to the ServiceOrder, and update the status to `PARTIALLY_DISPENSED` or `DISPENSED`. Lines that are not dispensed can be marked "to be filled externally".
+- **Behavior:** The system shall record a dispense event, convert units to base units, deduct stock exactly once per batch-specific dispense line, add charge lines to the ServiceOrder, and update the status to `PARTIALLY_DISPENSED` or `DISPENSED`. Lines that are not dispensed can be marked "to be filled externally".
 - **Outputs → Post:** Dispense record; stock movement; charges.
 - **Business Rules:** BR-RX-002, BR-RX-003, BR-INV-001, BR-INV-004, BR-INV-006
 - **Dependencies:** FR-INV-005, FR-INV-010
@@ -104,3 +104,9 @@
 - **Dependencies:** FR-INV-015, FR-PAY-011
 - **AC:**
   - AC1: Given a returned quantity greater than dispensed minus already returned, Then the return is refused.
+
+## Approved backend decisions
+
+### Q26
+
+**Multi-batch dispensing.** One dispensing event can draw from multiple batches. Record a MedicationDispenseLine per prescription line and batch, with quantity in base units and a distinct source for each stock issue. Four units from lot A and six from B fulfil ten units once.

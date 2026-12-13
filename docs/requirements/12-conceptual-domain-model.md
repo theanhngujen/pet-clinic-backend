@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-12 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [13 Data Dictionary](13-data-dictionary.md), [11 State Machines](11-state-machines.md), [17 Security & Privacy §2](17-security-and-privacy.md#2-multi-tenancy-model-dec-01) |
 
 This is a **conceptual** model. It has no tables, keys or data types, and no physical ERD (per the brief). Cardinalities are business cardinalities.
@@ -70,12 +70,15 @@ classDiagram
   User "1" -- "0..*" Employee : works as
   Organization "1" -- "1..*" Branch
   Organization "1" -- "0..*" Employee
-  Employee "1" -- "1..*" RoleAssignment
+  Employee "1" -- "1..*" EmploymentPeriod
+  Employee "1" -- "0..*" RoleAssignment
   RoleAssignment "0..*" -- "0..*" Branch : scoped to
   Organization "1" -- "0..*" Customer
   Customer "0..*" -- "0..1" User : linked when verified
+  %% Each ownership period references exactly one of User and Customer.
   Pet "1" -- "1..*" PetOwnership : history
-  PetOwnership "0..*" -- "1" User : owner (or Customer if unclaimed)
+  PetOwnership "0..*" -- "0..1" User : account owner
+  PetOwnership "0..*" -- "0..1" Customer : unclaimed walk-in owner
   Pet "1" -- "0..*" CaregiverDelegation
   CaregiverDelegation "0..*" -- "1" User : caregiver
   Customer "0..*" -- "0..*" Pet : org relationship
@@ -146,11 +149,12 @@ classDiagram
   class DischargeRecord
   Encounter "1" -- "1..*" EncounterVersion
   Encounter "1" -- "0..*" Diagnosis
-  TreatmentEpisode "0..1" -- "0..*" Encounter
+  TreatmentEpisode "0..*" -- "0..*" Encounter
   Encounter "1" -- "0..*" Procedure
   Encounter "1" -- "0..*" Prescription
   Prescription "1" -- "1..*" PrescriptionItem
-  PrescriptionItem "1" -- "0..*" MedicationDispense
+  PrescriptionItem "1" -- "0..*" MedicationDispenseLine
+  MedicationDispense "1" -- "1..*" MedicationDispenseLine
   PrescriptionItem "1" -- "0..*" MedicationAdministration
   Encounter "1" -- "0..*" LabOrder
   LabOrder "1" -- "1..*" LabOrderItem
@@ -249,3 +253,13 @@ classDiagram
 | Stock | Ledger (append-only) | BR-INV-010 |
 | Audit log | Append-only, tamper-evident | NFR-AUD-01 |
 | Retention | Clinical and financial: legal period (OQ-10); audit ≥ related records; notification delivery logs 90 days (PROPOSED); photos per organization policy | BR-DAT-009 |
+
+## Approved backend decisions
+
+### Q03
+
+**Pet identity.** Use one platform Pet identity. Each organization owns the clinical records it authors. Cross-organization record reading follows the sharing policy.
+
+### Q14
+
+**One person, one account.** A User can be an owner, a Customer at several clinics and an Employee of multiple organizations. Staff roles attach to Employee memberships and have an explicit scope.

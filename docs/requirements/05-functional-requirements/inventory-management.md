@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-INV |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Inventory & Financial Rules](../06-business-rules/inventory-financial-rules.md), [Payment & Inventory Workflow](../09-business-workflows/payment-inventory-workflow.md) |
 
 **Model (DEC-08):**
@@ -211,3 +211,17 @@
 - **Dependencies:** FR-INV-005
 - **AC:**
   - AC1: Given a cancelled service, Then no return transaction is created unless staff explicitly perform this function.
+
+## Approved backend decisions
+
+### Q25
+
+**One stock model.** Drugs, vaccines, consumables and retail products share InventoryItem, batches, warehouse balances and movements in base units. Use MedicineProduct and VaccineProduct for type-specific attributes.
+
+### Q58
+
+**Transfer discrepancy.** Debit actual dispatched quantity and credit actual received quantity. For 100 dispatched and 98 received, open a variance for two. Allow supplemental receipt, damage, loss, recount correction or return to source with linked movements and approvals as applicable. Close after all quantities are accounted for.
+
+### Q59
+
+**Batch lifecycle and recall.** Store AVAILABLE, QUARANTINED or RECALLED. Derive expiry from expiry date and depletion from each warehouse balance. Alert at 90, 60, 30 and 7 days (information, warning, high, critical). Block expired issues. Trace recalled usage to movements, pets, branches, staff and follow-up records.

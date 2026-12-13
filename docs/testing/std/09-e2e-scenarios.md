@@ -27,3 +27,10 @@ AC-REL-02 lists the R1 scenarios. Each scenario's steps and acceptance criterion
 | E2E-R1-03 | FR-ORG-001/002, FR-STF-001, FR-SVC-002 | P1 | New organization | register → verify → branch → invite vet → qualification → enable services → publish | Org listed publicly only after verification; clinical services enabled only after qualification (onboarding path for the pilot) |
 
 Scenarios of later releases (SC-05..20, SC-23, SC-29, SC-36) are listed in [10-traceability](10-traceability.md#5-scenarios) and not designed here.
+
+## Approved backend acceptance cases
+
+| ID | Req | P | Preconditions | Flow | Expected |
+|---|---|---|---|---|---|
+| E2E-R1-04 | FR-RX-004, FR-PAY-003, SC-27 | P1 | Closed visit, 12 units already paid | Pick up remaining 18 units at same branch | Create second invoice for 18 under original order. First paid invoice remains immutable. |
+| E2E-R1-05 | FR-PET-008, FR-VAC-007, BR-PET-002 | P1 | Active plan, deposited future booking and authorized caregiver | Resolve deposit, transfer pet, check reminders | Preserve pet identity and plan. End old access and consents. Respect selected visibility and original debtor. |

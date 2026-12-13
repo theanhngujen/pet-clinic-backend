@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.signin;
 
 import java.time.Duration;
 import java.util.Map;
@@ -7,8 +7,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import vn.phsms.audit.AuditWriter;
 import vn.phsms.audit.AuditWriter.AuditEntry;
+import vn.phsms.audit.AuditWriter;
+import vn.phsms.identity.internal.AfterCommit;
+import vn.phsms.identity.internal.SecretHasher;
 import vn.phsms.identity.internal.session.ClientDetails;
 import vn.phsms.identity.internal.session.SessionGrant;
 import vn.phsms.identity.internal.session.Sessions;
@@ -21,7 +23,7 @@ import vn.phsms.messaging.OutboundMessage;
 
 /** FR-AUTH-003 sign in with credentials and progressive lockout (SDS 06 §2.1, §2.3, THR-12). */
 @Service
-class SignInService {
+public class SignInService {
 
     private static final String USER_ACCOUNT = "USER_ACCOUNT";
 
@@ -40,10 +42,10 @@ class SignInService {
     }
 
     /** One sign-in attempt (SDS 05 §2 command object). */
-    record LoginAttempt(String identifier, String password, String ip, String userAgent) {
+    public record LoginAttempt(String identifier, String password, String ip, String userAgent) {
     }
 
-    sealed interface Result {
+    public sealed interface Result {
         record SignedIn(SessionGrant grant) implements Result {
         }
 
@@ -56,7 +58,7 @@ class SignInService {
 
     /** Failures return normally so the failure count and their audit events commit. */
     @Transactional
-    Result login(LoginAttempt attempt) {
+    public Result login(LoginAttempt attempt) {
         String ipHash = hasher.ipHash(attempt.ip());
         return switch (users.authenticate(attempt.identifier(), attempt.password())) {
             case Authentication.Refused r -> refused(r, ipHash);

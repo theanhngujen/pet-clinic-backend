@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-17 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [03 Actors §6](03-stakeholders-and-actors.md#6-rolepermission-matrix-role-templates), [Global Rules](06-business-rules/global-business-rules.md), [07 NFR](07-non-functional-requirements.md), [18 Risks](18-risk-register.md) |
 
 ## 1. Data classification
@@ -54,7 +54,7 @@
 
 | Actor | Own organization's records | Other organizations' records | Write |
 |---|---|---|---|
-| Veterinarian | Full read (branch scope; organization-wide read for continuity, PROPOSED, NEED VALIDATION OQ-03) | Owner-visible categories under consent | Own encounters; addenda |
+| Veterinarian | Full read (branch scope; organization-wide by default, narrowing by organization policy approved in Q47) | Owner-visible categories under consent | Own encounters; addenda |
 | Veterinary Technician | Read; write vitals, observations, administrations | Under consent, read | Limited |
 | Lab Technician | Lab orders and results; minimal patient context | – | Lab results |
 | Groomer, Boarding Staff, Receptionist, Cashier | Alerts, allergies, care instructions, identifiers | – | – |
@@ -82,3 +82,13 @@ All consents are versioned, time-stamped and kept as evidence (NFR-PRV-02).
 See BR-DAT-002. Additional rules:
 - Owners can view the access trail for their pets' records involving sharing and break-glass (FR-ADM-003).
 - Audit queries are themselves audited.
+
+## Approved backend decisions
+
+### Q04
+
+**Clinical scope.** The organization configures cross-branch clinical reading. Q47 defines the initial policy and the separate manager and practitioner privileges.
+
+### Q47
+
+**Clinical access defaults.** Veterinarians read organization-wide by default. Organizations can narrow reading to assigned branches. Technicians read within branch and assignment. Administrative owners/managers see summaries unless audited full reading is enabled. Reception, cashiers and groomers receive task-specific fields. Owners see released content and their own entries. Platform Admin has no clinical rights. Clinical writing requires the appropriate clinical role, assignment and qualification.

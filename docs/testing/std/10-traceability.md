@@ -1,15 +1,15 @@
 # STD 10 – Test Traceability and Coverage
 
-Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](../../requirements/16-traceability-matrix.md), FR, BR, NFR, SM and scenario files) and the STD files. Do not edit by hand; regenerate after any change.
+Generated on 2026-12-11 by `node tools/gen-test-trace.js` from the SRS ([RTM](../../requirements/16-traceability-matrix.md), FR, BR, NFR, SM and scenario files) and the STD files. Do not edit by hand; regenerate after any change.
 
 ## 1. Coverage summary
 
 | Measure | Value |
 |---|---|
-| Explicit test cases (TC/E2E) | 399 (P1 278, P2 108, P3 13) |
-| By file | 01: 113, 02: 51, 03: 31, 04: 42, 05: 55, 06: 35, 07: 28, 08: 23, 09: 21 |
+| Explicit test cases (TC/E2E) | 416 (P1 295, P2 108, P3 13) |
+| By file | 01: 123, 02: 51, 03: 33, 04: 42, 05: 55, 06: 38, 07: 28, 08: 23, 09: 23 |
 | AC-derived acceptance tests (AT) | 251 for 222 FRs; R1: 175 ATs for 149 FRs (scheduled); R2+: 76 (listed, not scheduled) |
-| R1 FRs with ≥ 1 test | 149 / 149 (every FR has ≥ 1 AC); with an explicit TC as well: 74 |
+| R1 FRs with ≥ 1 test | 149 / 149 (every FR has ≥ 1 AC); with an explicit TC as well: 80 |
 | R1 business rules with ≥ 1 explicit TC | 95 / 95 |
 | R2/R3 business rules | 37: AT only (STP G-01) |
 | R1 state machines with TCs | 12 / 12 |
@@ -23,8 +23,8 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 
 | BR | Title | Release | Tests |
 |---|---|---|---|
-| BR-SEC-001 | Tenant isolation | R1 | TC-DB-010, TC-SEC-001, TC-SEC-002, TC-SEC-003, TC-SEC-004, TC-SEC-007, TC-SEC-008, TC-SEC-082 |
-| BR-SEC-002 | Branch scope | R1 | TC-SEC-021 |
+| BR-SEC-001 | Tenant isolation | R1 | TC-DB-010, TC-DB-062, TC-SEC-001, TC-SEC-002, TC-SEC-003, TC-SEC-004, TC-SEC-007, TC-SEC-008, TC-SEC-082 |
+| BR-SEC-002 | Branch scope | R1 | TC-DB-063, TC-SEC-021 |
 | BR-SEC-003 | Least privilege and context separation | R1 | TC-SEC-005, TC-SEC-020, E2E-SC-31 |
 | BR-SEC-004 | Clinical record access | R1 | TC-SEC-022, TC-SEC-023, TC-SEC-024 |
 | BR-SEC-005 | Break-glass access | R1 | TC-DB-031, TC-SEC-030, TC-SEC-031, TC-SEC-093, TC-NJ-018, E2E-SC-35 |
@@ -33,7 +33,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | BR-SEC-008 | Caregiver limits | R1 | TC-BR-053 |
 | BR-SEC-009 | Conflict of interest | R1 | TC-SEC-027, E2E-SC-32 |
 | BR-SEC-010 | Strong authentication for privileged roles | R1 | TC-API-046, TC-SEC-053, TC-SEC-054 |
-| BR-SEC-011 | Segregation of duties | R1 | TC-BR-096, TC-BR-107, TC-SEC-028 |
+| BR-SEC-011 | Segregation of duties | R1 | TC-BR-096, TC-BR-107, TC-BR-135, TC-SEC-028 |
 | BR-SEC-012 | Opaque identifiers and no security by obscurity | R1 | TC-API-022, TC-API-050, TC-SEC-006 |
 | BR-DAT-001 | Immutability of confirmed clinical records | R1 | TC-BR-063, TC-DB-020 |
 | BR-DAT-002 | Audit trail | R1 | TC-BR-120, TC-SEC-090 |
@@ -46,34 +46,34 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | BR-DAT-009 | Retention and anonymisation | R1 | TC-BR-125, TC-DB-061 |
 | BR-DAT-010 | Lawful processing and consent | R1 | TC-BR-126, TC-NJ-002 |
 | BR-DAT-011 | Financial records are append-only | R1 | TC-BR-127, TC-DB-020 |
-| BR-DAT-012 | One identity per person | R1 | TC-BR-128, TC-BR-129, TC-DB-027, E2E-SC-37 |
+| BR-DAT-012 | One identity per person | R1 | TC-BR-128, TC-BR-129, TC-BR-136, TC-DB-027, E2E-SC-37 |
 | BR-ORG-001 | Verification before public exposure | R1 | TC-BR-040 |
 | BR-ORG-002 | Clinical services require verified capability | R1 | TC-BR-041, TC-BR-042, TC-NJ-020 |
 | BR-ORG-003 | Per-branch policies with booking-time snapshot | R1 | TC-BR-043 |
-| BR-ORG-004 | Branch closure wind-down | R1 | TC-BR-044, E2E-SC-30 |
+| BR-ORG-004 | Branch closure wind-down | R1 | TC-BR-044, TC-BR-137, E2E-SC-30 |
 | BR-ORG-005 | Suspended tenant behaviour | R1 | TC-BR-045, TC-BR-046 |
 | BR-INV-001 | Non-negative stock | R1 | TC-BR-090, TC-BR-091, TC-DB-022, TC-CON-010, E2E-SC-03 |
-| BR-INV-002 | Exactly-once stock movement per source line | R1 | TC-BR-099, TC-DB-021, TC-CON-011 |
+| BR-INV-002 | Exactly-once stock movement per source line | R1 | TC-BR-099, TC-DB-021, TC-CON-011, TC-CON-054 |
 | BR-INV-003 | Deduct on actual use | R1 | TC-BR-092 |
 | BR-INV-004 | FEFO with justified override | R1 | TC-BR-093 |
-| BR-INV-005 | Non-issuable batches | R1 | TC-BR-072 |
+| BR-INV-005 | Non-issuable batches | R1 | TC-BR-072, TC-BR-138 |
 | BR-INV-006 | Unit conversion | R1 | TC-BR-085, TC-BR-094, TC-API-052 |
 | BR-INV-007 | No automatic return of used items | R1 | TC-BR-095, TC-BR-099 |
 | BR-INV-008 | Adjustment approval | R1 | TC-BR-096 |
-| BR-INV-009 | In-transit stock | R1 | TC-BR-097 |
+| BR-INV-009 | In-transit stock | R1 | TC-BR-097, TC-BR-134 |
 | BR-INV-010 | Append-only ledger | R1 | TC-DB-020 |
 | BR-FIN-001 | Financial independence from clinical status | R1 | TC-BR-100, TC-ST-024 |
 | BR-FIN-002 | Issued invoices are immutable | R1 | TC-BR-101, TC-BR-102 |
 | BR-FIN-003 | Payment idempotency | R1 | TC-DB-023, TC-SEC-088, TC-CON-050, TC-CON-051, TC-CON-052, E2E-SC-25 |
-| BR-FIN-004 | Allocation limits | R1 | TC-BR-103, TC-BR-104, TC-DB-029, TC-CON-012 |
+| BR-FIN-004 | Allocation limits | R1 | TC-BR-103, TC-BR-104, TC-DB-029, TC-CON-012, TC-CON-055 |
 | BR-FIN-005 | Refund limits and method | R1 | TC-BR-105, TC-CON-014, E2E-SC-26 |
 | BR-FIN-006 | Refund approval | R1 | TC-BR-106, TC-BR-107, E2E-SC-26 |
-| BR-FIN-007 | Deposit outcomes | R1 | TC-BR-017, TC-BR-018, TC-BR-108, TC-BR-119, TC-ST-001, TC-CON-022, E2E-R1-02 |
+| BR-FIN-007 | Deposit outcomes | R1 | TC-BR-017, TC-BR-018, TC-BR-108, TC-BR-119, TC-BR-133, TC-ST-001, TC-CON-022, E2E-R1-02 |
 | BR-FIN-008 | Late payment after hold expiry | R1 | TC-CON-030, TC-CON-031, TC-CON-032, E2E-SC-24 |
 | BR-FIN-009 | Merchant of record | R1 | TC-BR-109 |
 | BR-FIN-010 | Quotation versioning and validity | R1 | TC-BR-110 |
 | BR-FIN-011 | Charges beyond the accepted estimate | R1 | TC-BR-111 |
-| BR-FIN-012 | Price used at service time | R1 | TC-BR-112, E2E-SC-33 |
+| BR-FIN-012 | Price used at service time | R1 | TC-BR-112, TC-BR-132, E2E-SC-33 |
 | BR-FIN-013 | Package entitlements | R2 | AT only (G-01) |
 | BR-FIN-014 | Cash shift integrity | R1 | TC-BR-113, TC-BR-114, TC-BR-118 |
 | BR-FIN-015 | Tax and e-invoice obligations | R1 | TC-NJ-033 |
@@ -117,7 +117,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | BR-SUR-009 | Death or serious adverse event | R2/R3 | AT only (G-01) |
 | BR-SUR-010 | Monitoring frequency is clinic-defined | R2/R3 | AT only (G-01) |
 | BR-PET-001 | Single primary owner | R1 | TC-BR-050 |
-| BR-PET-002 | Ownership transfer | R1 | TC-BR-051, TC-BR-052, TC-SEC-041, E2E-SC-28 |
+| BR-PET-002 | Ownership transfer | R1 | TC-BR-051, TC-BR-052, TC-SEC-041, E2E-SC-28, E2E-R1-05 |
 | BR-PET-003 | Caregiver delegation | R1 | TC-BR-053, TC-SEC-040, TC-NJ-019 |
 | BR-PET-004 | Microchip uniqueness | R1 | TC-BR-054, TC-BR-055, TC-DB-026 |
 | BR-PET-005 | Cross-organization sharing by owner consent | R2 | AT only (G-01) |
@@ -142,14 +142,14 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | BR-HTL-010 | Charge unit and cut-off times | R2/R3 | AT only (G-01) |
 | BR-HTL-011 | Isolation for suspected contagion | R2/R3 | AT only (G-01) |
 | BR-SCH-001 | Capacity is never exceeded | R1 | TC-BR-001, TC-BR-002, TC-BR-003, TC-BR-004, TC-DB-025, TC-CON-001, TC-CON-003 |
-| BR-SCH-002 | Staff double-assignment | R1 | TC-BR-005, TC-BR-006, TC-BR-007, TC-CON-004 |
+| BR-SCH-002 | Staff double-assignment | R1 | TC-BR-005, TC-BR-006, TC-BR-007, TC-CON-004, TC-CON-053 |
 | BR-SCH-003 | Bookable window | R1 | TC-BR-008, TC-BR-009, TC-BR-010, TC-BR-011, TC-API-054, TC-API-057 |
 | BR-SCH-004 | Temporary hold expiry | R1 | TC-BR-012, TC-BR-013, TC-ST-011, TC-ST-070, TC-CON-006, TC-NJ-013 |
 | BR-SCH-005 | Confirmation mode | R1 | TC-BR-014, TC-BR-015, TC-BR-016 |
-| BR-SCH-006 | Cancellation consequences | R1 | TC-BR-017, TC-BR-018 |
-| BR-SCH-007 | No-show | R1 | TC-BR-019, TC-BR-020, E2E-R1-02 |
+| BR-SCH-006 | Cancellation consequences | R1 | TC-BR-017, TC-BR-018, TC-BR-130 |
+| BR-SCH-007 | No-show | R1 | TC-BR-019, TC-BR-020, TC-BR-131, E2E-R1-02 |
 | BR-SCH-008 | Prerequisites and sequencing | R1 | TC-BR-021, TC-BR-022 |
-| BR-SCH-009 | A pet cannot be in two places | R1 | TC-BR-023, TC-BR-024, TC-CON-005 |
+| BR-SCH-009 | A pet cannot be in two places | R1 | TC-BR-023, TC-BR-024, TC-CON-005, TC-CON-053 |
 | BR-SCH-010 | Reschedule limits | R1 | TC-BR-025, TC-BR-026, TC-CON-016 |
 | BR-SCH-011 | Walk-ins respect capacity | R1 | TC-BR-027, TC-BR-028 |
 | BR-SCH-012 | Overruns are surfaced, not auto-resolved | R1 | TC-BR-029, E2E-SC-34 |
@@ -197,22 +197,22 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | NFR-SEC-09 | SHOULD | PROPOSED | TC-SEC-074 |
 | NFR-SEC-10 | MUST | PROPOSED | TC-SEC-072, TC-SEC-073 |
 | NFR-SEC-11 | MUST | PROPOSED | TC-SEC-078, TC-SEC-079, TC-SEC-080, TC-SEC-083 |
-| NFR-SEC-12 | MUST | PROPOSED | TC-SEC-056, TC-SEC-057 |
+| NFR-SEC-12 | MUST | CONFIRMED | TC-SEC-056, TC-SEC-057 |
 | NFR-PRV-01 | MUST | NEED VALIDATION | Review: personal-data inventory (SDS 03 §7) at release |
 | NFR-PRV-02 | MUST | NEED VALIDATION | AT of FR-NOT-004 / FR-ADM-008 + TC-BR-126 |
 | NFR-PRV-03 | MUST | NEED VALIDATION | Process test, deadline NEED VALIDATION (B-05) |
 | NFR-PRV-04 | MUST | PROPOSED | Review: no cross-tenant analytics; TC-SEC-003 |
 | NFR-PRV-05 | MUST | NEED VALIDATION | TC-NFR-048 |
 | NFR-PRV-06 | MUST | PROPOSED | TC-SEC-004, TC-SEC-075, TC-SEC-084 |
-| NFR-PERF-01 | MUST | PROPOSED | TC-NFR-001 |
-| NFR-PERF-02 | MUST | PROPOSED | TC-NFR-002 |
+| NFR-PERF-01 | MUST | CONFIRMED | TC-NFR-001 |
+| NFR-PERF-02 | MUST | CONFIRMED | TC-NFR-002 |
 | NFR-PERF-03 | SHOULD | PROPOSED | TC-NFR-003 |
 | NFR-PERF-04 | SHOULD | PROPOSED | TC-API-020, TC-NFR-004 |
 | NFR-PERF-05 | SHOULD | PROPOSED | TC-NJ-009 |
 | NFR-SCAL-01 | SHOULD | PROPOSED | TC-NFR-005 |
 | NFR-SCAL-02 | MUST | PROPOSED | TC-NFR-026 |
 | NFR-SCAL-03 | MUST | PROPOSED | Review (files in object storage) |
-| NFR-AVL-01 | MUST | NEED VALIDATION | TC-NFR-046 |
+| NFR-AVL-01 | MUST | CONFIRMED | TC-NFR-046 |
 | NFR-AVL-02 | SHOULD | PROPOSED | TC-NFR-047 |
 | NFR-AVL-03 | MUST | PROPOSED | TC-NJ-032 |
 | NFR-REL-01 | MUST | PROPOSED | TC-CON-044, TC-NJ-035 |
@@ -242,9 +242,9 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | NFR-OBS-01 | MUST | PROPOSED | TC-API-014, TC-SEC-073, TC-NFR-020 |
 | NFR-OBS-02 | MUST | PROPOSED | TC-NJ-023, TC-NFR-021 |
 | NFR-OBS-03 | SHOULD | PROPOSED | TC-NFR-022 |
-| NFR-BKP-01 | MUST | NEED VALIDATION | TC-NFR-040, TC-NFR-043 |
-| NFR-BKP-02 | MUST | PROPOSED | TC-NFR-041 |
-| NFR-DR-01 | SHOULD | NEED VALIDATION | TC-NFR-042 |
+| NFR-BKP-01 | MUST | CONFIRMED | TC-NFR-040, TC-NFR-043 |
+| NFR-BKP-02 | MUST | CONFIRMED | TC-NFR-041 |
+| NFR-DR-01 | SHOULD | CONFIRMED | TC-NFR-042 |
 | NFR-DR-02 | SHOULD | PROPOSED | R2 |
 | NFR-LOC-01 | MUST | PROPOSED | TC-API-018; TC-API-018; UI in frontend |
 | NFR-LOC-02 | MUST | PROPOSED | TC-API-017; TC-API-017; display in frontend |
@@ -281,7 +281,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | SC-24 | Online payment succeeds after the hold expired | Yes | TC-CON-030, E2E-SC-24 |
 | SC-25 | Payment callback received several times | Yes | TC-CON-050, E2E-SC-25 |
 | SC-26 | Partial refund after some services were performed | Yes | E2E-SC-26 |
-| SC-27 | Prescription dispensed partially | Yes | E2E-SC-27 |
+| SC-27 | Prescription dispensed partially | Yes | E2E-SC-27, E2E-R1-04 |
 | SC-28 | Pet ownership transfer | Yes | TC-SEC-041, E2E-SC-28 |
 | SC-29 | Revoking record sharing | No | Later release |
 | SC-30 | Branch closes with future appointments and unused packages | Yes | E2E-SC-30 |
@@ -300,7 +300,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | TS-01 | TC-SEC-001, TC-SEC-002, TC-SEC-003, TC-SEC-004, TC-SEC-005, TC-SEC-006, TC-SEC-007, TC-SEC-008 |
 | TS-02 | TC-SEC-020, TC-SEC-021, TC-SEC-022, TC-SEC-023, TC-SEC-024, TC-SEC-025, TC-SEC-027, TC-SEC-028, TC-SEC-029, TC-SEC-030, TC-SEC-031 |
 | TS-03 | TC-SEC-040, TC-SEC-041 |
-| TS-04 | TC-CON-001, TC-CON-002, TC-CON-003, TC-CON-004, TC-CON-005, TC-CON-006, TC-CON-010, TC-CON-011, TC-CON-012, TC-CON-013, TC-CON-014, TC-CON-015, TC-CON-016, TC-CON-017, TC-CON-020, TC-CON-021, TC-CON-022, TC-CON-023, TC-CON-024, TC-CON-025, TC-CON-030, TC-CON-031, TC-CON-032, TC-CON-033, TC-CON-034, TC-CON-040, TC-CON-041, TC-CON-042, TC-CON-043, TC-CON-044, TC-CON-045, TC-CON-046, TC-CON-050, TC-CON-051, TC-CON-052 |
+| TS-04 | TC-CON-001, TC-CON-002, TC-CON-003, TC-CON-004, TC-CON-005, TC-CON-006, TC-CON-010, TC-CON-011, TC-CON-012, TC-CON-013, TC-CON-014, TC-CON-015, TC-CON-016, TC-CON-017, TC-CON-020, TC-CON-021, TC-CON-022, TC-CON-023, TC-CON-024, TC-CON-025, TC-CON-030, TC-CON-031, TC-CON-032, TC-CON-033, TC-CON-034, TC-CON-040, TC-CON-041, TC-CON-042, TC-CON-043, TC-CON-044, TC-CON-045, TC-CON-046, TC-CON-050, TC-CON-051, TC-CON-052, TC-CON-053, TC-CON-054, TC-CON-055 |
 | TS-05 | TC-SEC-090, TC-SEC-091, TC-SEC-093 |
 
 ## 6a. Threats (SRS 17)
@@ -343,14 +343,14 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-APT-004 | Hold slots temporarily | MUST | R1 | AT-FR-APT-004.AC1 | P1 | TC-ST-002 |
 | FR-APT-005 | Confirm or reject appointment | MUST | R1 | AT-FR-APT-005.AC1 | P1 | TC-ST-004, TC-ST-005 |
 | FR-APT-006 | Reschedule appointment | MUST | R1 | AT-FR-APT-006.AC1 | P1 | TC-ST-007, TC-ST-008, TC-CON-024 |
-| FR-APT-007 | Cancel appointment | MUST | R1 | AT-FR-APT-007.AC1 | P1 | TC-ST-012 |
+| FR-APT-007 | Cancel appointment | MUST | R1 | AT-FR-APT-007.AC1 | P1 | TC-BR-130, TC-ST-012 |
 | FR-APT-008 | Register walk-in visit | MUST | R1 | AT-FR-APT-008.AC1 | P1 | TC-ST-020 |
 | FR-APT-009 | Check in and open service order | MUST | R1 | AT-FR-APT-009.AC1 | P1 | TC-ST-009, TC-CON-023, E2E-SC-01 |
 | FR-APT-010 | Manage visit queue | MUST | R1 | AT-FR-APT-010.AC1 | P1 | – |
 | FR-APT-011 | Assign staff and resources to items | MUST | R1 | AT-FR-APT-011.AC1 | P1 | – |
 | FR-APT-012 | Add, change or remove items during a visit | MUST | R1 | AT-FR-APT-012.AC1 | P1 | TC-BR-071, TC-ST-013 |
 | FR-APT-013 | Track item progress | MUST | R1 | AT-FR-APT-013.AC1..AC2 | P1 | TC-ST-030 |
-| FR-APT-014 | Mark no-show | MUST | R1 | AT-FR-APT-014.AC1 | P1 | E2E-R1-02 |
+| FR-APT-014 | Mark no-show | MUST | R1 | AT-FR-APT-014.AC1 | P1 | TC-BR-131, E2E-R1-02 |
 | FR-APT-015 | Handle overrun and delay | SHOULD | R1 | AT-FR-APT-015.AC1 | P3 | TC-BR-029 |
 | FR-APT-016 | Complete and close service order | MUST | R1 | AT-FR-APT-016.AC1 | P1 | TC-ST-022 |
 | FR-APT-017 | Group booking for several pets | COULD | R2 | AT-FR-APT-017.AC1 | – | – |
@@ -363,11 +363,11 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-AUTH-006 | Two-factor authentication | MUST | R1 | AT-FR-AUTH-006.AC1 | P1 | TC-API-041, TC-SEC-055 |
 | FR-AUTH-007 | Manage sessions | SHOULD | R1 | AT-FR-AUTH-007.AC1 | P3 | – |
 | FR-AUTH-008 | Provide role templates and permission catalogue | MUST | R1 | AT-FR-AUTH-008.AC1 | P1 | – |
-| FR-AUTH-009 | Assign scoped roles to a membership | MUST | R1 | AT-FR-AUTH-009.AC1..AC2 | P1 | TC-SEC-081 |
+| FR-AUTH-009 | Assign scoped roles to a membership | MUST | R1 | AT-FR-AUTH-009.AC1..AC2 | P1 | TC-DB-063, TC-SEC-081 |
 | FR-AUTH-010 | Enforce tenant-, branch- and object-level authorization | MUST | R1 | AT-FR-AUTH-010.AC1..AC3 | P1 | TC-SEC-020 |
 | FR-AUTH-011 | Revoke access immediately | MUST | R1 | AT-FR-AUTH-011.AC1..AC2 | P1 | TC-SEC-029 |
 | FR-AUTH-012 | Switch active organization/branch context | MUST | R1 | AT-FR-AUTH-012.AC1 | P1 | TC-API-045 |
-| FR-AUTH-013 | Custom organization roles | COULD | R4 | AT-FR-AUTH-013.AC1 | – | – |
+| FR-AUTH-013 | Custom organization roles | COULD | R2 | AT-FR-AUTH-013.AC1 | – | – |
 | FR-CX-001 | Rate and review a completed visit | SHOULD | R2 | AT-FR-CX-001.AC1 | – | – |
 | FR-CX-002 | Respond to and moderate reviews | SHOULD | R2 | AT-FR-CX-002.AC1 | – | – |
 | FR-CX-003 | Handle complaints | SHOULD | R2 | AT-FR-CX-003.AC1 | – | – |
@@ -403,10 +403,10 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-INV-004 | Receive goods | MUST | R1 | AT-FR-INV-004.AC1 | P1 | TC-BR-094 |
 | FR-INV-005 | Consume stock from a source document | MUST | R1 | AT-FR-INV-005.AC1..AC2 | P1 | – |
 | FR-INV-006 | Reserve stock for planned services | SHOULD | R1 | AT-FR-INV-006.AC1 | P3 | – |
-| FR-INV-007 | Transfer stock between warehouses | SHOULD | R1 | AT-FR-INV-007.AC1 | P3 | TC-BR-097 |
+| FR-INV-007 | Transfer stock between warehouses | SHOULD | R1 | AT-FR-INV-007.AC1 | P3 | TC-BR-097, TC-BR-134 |
 | FR-INV-008 | Stock count and adjustment | MUST | R1 | AT-FR-INV-008.AC1 | P1 | TC-BR-096 |
 | FR-INV-009 | Record wastage and write-off | MUST | R1 | AT-FR-INV-009.AC1 | P1 | – |
-| FR-INV-010 | Suggest batch by FEFO | MUST | R1 | AT-FR-INV-010.AC1 | P1 | TC-BR-093 |
+| FR-INV-010 | Suggest batch by FEFO | MUST | R1 | AT-FR-INV-010.AC1 | P1 | TC-BR-093, TC-BR-138 |
 | FR-INV-011 | Low-stock and expiry alerts | MUST | R1 | AT-FR-INV-011.AC1 | P1 | TC-NJ-016 |
 | FR-INV-012 | Quarantine or recall a batch | MUST | R1 | AT-FR-INV-012.AC1 | P1 | – |
 | FR-INV-013 | Trace batch usage | MUST | R1 | AT-FR-INV-013.AC1 | P1 | – |
@@ -429,7 +429,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-MED-003 | Record SOAP clinical notes | MUST | R1 | AT-FR-MED-003.AC1 | P1 | – |
 | FR-MED-004 | Record diagnoses | MUST | R1 | AT-FR-MED-004.AC1 | P1 | – |
 | FR-MED-005 | Record procedures and outpatient treatments | MUST | R1 | AT-FR-MED-005.AC1 | P1 | – |
-| FR-MED-006 | Manage treatment episodes | SHOULD | R1 | AT-FR-MED-006.AC1 | P3 | – |
+| FR-MED-006 | Manage treatment episodes | SHOULD | R1 | AT-FR-MED-006.AC1 | P3 | TC-DB-062 |
 | FR-MED-007 | Schedule follow-up | MUST | R1 | AT-FR-MED-007.AC1 | P1 | – |
 | FR-MED-008 | Refer or transfer the patient | SHOULD | R1 | AT-FR-MED-008.AC1 | P3 | – |
 | FR-MED-009 | Manage medical documents and images | MUST | R1 | AT-FR-MED-009.AC1 | P1 | – |
@@ -452,32 +452,32 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-ORG-006 | Configure cancellation and no-show policy | MUST | R1 | AT-FR-ORG-006.AC1 | P2 | – |
 | FR-ORG-007 | Configure deposit policy | SHOULD | R1 | AT-FR-ORG-007.AC1 | P3 | – |
 | FR-ORG-008 | Configure boarding policy | MUST | R2 | AT-FR-ORG-008.AC1 | – | – |
-| FR-ORG-009 | Manage organization and branch operational status | MUST | R1 | AT-FR-ORG-009.AC1..AC2 | P2 | TC-BR-044 |
+| FR-ORG-009 | Manage organization and branch operational status | MUST | R1 | AT-FR-ORG-009.AC1..AC2 | P2 | TC-BR-044, TC-BR-137 |
 | FR-ORG-010 | Publish branch public profile | SHOULD | R1 | AT-FR-ORG-010.AC1 | P3 | – |
 | FR-PAY-001 | Create quotation | MUST | R1 | AT-FR-PAY-001.AC1 | P1 | TC-ST-080 |
 | FR-PAY-002 | Accept or decline quotation | MUST | R1 | AT-FR-PAY-002.AC1 | P1 | TC-BR-110 |
-| FR-PAY-003 | Generate invoice | MUST | R1 | AT-FR-PAY-003.AC1..AC2 | P1 | TC-ST-090, E2E-SC-01 |
+| FR-PAY-003 | Generate invoice | MUST | R1 | AT-FR-PAY-003.AC1..AC2 | P1 | TC-ST-090, E2E-SC-01, E2E-R1-04 |
 | FR-PAY-004 | Apply discounts and entitlements | SHOULD | R1 | AT-FR-PAY-004.AC1 | P3 | TC-BR-115 |
 | FR-PAY-005 | Record offline payment | MUST | R1 | AT-FR-PAY-005.AC1 | P1 | – |
 | FR-PAY-006 | Pay online through a gateway | SHOULD | R1 | AT-FR-PAY-006.AC1 | P3 | TC-ST-100 |
 | FR-PAY-007 | Process gateway callbacks idempotently | MUST | R1 | AT-FR-PAY-007.AC1..AC2 | P1 | – |
-| FR-PAY-008 | Record and apply deposit | MUST | R1 | AT-FR-PAY-008.AC1 | P1 | TC-BR-119 |
-| FR-PAY-009 | Accept multiple payments and methods per invoice | MUST | R1 | AT-FR-PAY-009.AC1 | P1 | – |
+| FR-PAY-008 | Record and apply deposit | MUST | R1 | AT-FR-PAY-008.AC1 | P1 | TC-BR-119, TC-BR-133 |
+| FR-PAY-009 | Accept multiple payments and methods per invoice | MUST | R1 | AT-FR-PAY-009.AC1 | P1 | TC-CON-055 |
 | FR-PAY-010 | Process refund | MUST | R1 | AT-FR-PAY-010.AC1..AC2 | P1 | TC-ST-102, TC-ST-110 |
 | FR-PAY-011 | Adjust or void an invoice | MUST | R1 | AT-FR-PAY-011.AC1 | P1 | TC-ST-092 |
 | FR-PAY-012 | Close cash shift | SHOULD | R1 | AT-FR-PAY-012.AC1 | P3 | TC-BR-113, TC-BR-118 |
 | FR-PAY-013 | Reconcile gateway transactions | SHOULD | R2 | AT-FR-PAY-013.AC1 | – | – |
 | FR-PAY-014 | Issue payment receipt | MUST | R1 | AT-FR-PAY-014.AC1 | P1 | – |
 | FR-PAY-015 | Integrate with an e-invoice provider | SHOULD | R2 | AT-FR-PAY-015.AC1 | – | – |
-| FR-PAY-016 | Track customer balances | SHOULD | R1 | AT-FR-PAY-016.AC1 | P3 | – |
+| FR-PAY-016 | Track customer balances | SHOULD | R1 | AT-FR-PAY-016.AC1 | P3 | TC-BR-135 |
 | FR-PET-001 | Create pet profile (owner) | MUST | R1 | AT-FR-PET-001.AC1 | P2 | – |
-| FR-PET-002 | Register walk-in customer and pet (staff) | MUST | R1 | AT-FR-PET-002.AC1..AC2 | P2 | – |
+| FR-PET-002 | Register walk-in customer and pet (staff) | MUST | R1 | AT-FR-PET-002.AC1..AC2 | P2 | TC-BR-136 |
 | FR-PET-003 | Maintain organization customer file | MUST | R1 | AT-FR-PET-003.AC1 | P2 | – |
 | FR-PET-004 | Record pet measurements | MUST | R1 | AT-FR-PET-004.AC1 | P2 | – |
 | FR-PET-005 | Record allergies and alerts | MUST | R1 | AT-FR-PET-005.AC1 | P2 | – |
 | FR-PET-006 | Record identifiers (microchip) | SHOULD | R1 | AT-FR-PET-006.AC1 | P3 | TC-BR-054 |
 | FR-PET-007 | Manage authorized caregivers | SHOULD | R1 | AT-FR-PET-007.AC1..AC2 | P3 | TC-SEC-040 |
-| FR-PET-008 | Transfer pet ownership | SHOULD | R1 | AT-FR-PET-008.AC1..AC2 | P3 | TC-BR-051 |
+| FR-PET-008 | Transfer pet ownership | SHOULD | R1 | AT-FR-PET-008.AC1..AC2 | P3 | TC-BR-051, E2E-R1-05 |
 | FR-PET-009 | Record pet death | MUST | R1 | AT-FR-PET-009.AC1 | P2 | TC-BR-070 |
 | FR-PET-010 | Record owner-provided health history | SHOULD | R1 | AT-FR-PET-010.AC1 | P3 | – |
 | FR-PET-011 | Grant and revoke cross-organization sharing | SHOULD | R2 | AT-FR-PET-011.AC1..AC2 | – | – |
@@ -500,18 +500,18 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-RX-001 | Create prescription | MUST | R1 | AT-FR-RX-001.AC1 | P1 | – |
 | FR-RX-002 | Warn about recorded allergies | SHOULD | R1 | AT-FR-RX-002.AC1 | P3 | TC-BR-069 |
 | FR-RX-003 | Issue, cancel and replace prescription | MUST | R1 | AT-FR-RX-003.AC1 | P1 | TC-ST-060 |
-| FR-RX-004 | Dispense medication (full or partial) | MUST | R1 | AT-FR-RX-004.AC1..AC2 | P1 | TC-ST-061 |
+| FR-RX-004 | Dispense medication (full or partial) | MUST | R1 | AT-FR-RX-004.AC1..AC2 | P1 | TC-ST-061, TC-CON-054, E2E-R1-04 |
 | FR-RX-005 | Record in-clinic administration | SHOULD | R1 | AT-FR-RX-005.AC1 | P3 | – |
 | FR-RX-006 | Print or share prescription and instructions | MUST | R1 | AT-FR-RX-006.AC1 | P1 | – |
 | FR-RX-007 | Return dispensed medication to stock | COULD | R2 | AT-FR-RX-007.AC1 | – | – |
-| FR-STF-001 | Invite employee and create membership | MUST | R1 | AT-FR-STF-001.AC1 | P2 | E2E-R1-03 |
+| FR-STF-001 | Invite employee and create membership | MUST | R1 | AT-FR-STF-001.AC1 | P2 | TC-BR-139, E2E-R1-03 |
 | FR-STF-002 | Manage qualifications and licences | MUST | R1 | AT-FR-STF-002.AC1 | P2 | – |
 | FR-STF-003 | Assign employee to branches | MUST | R1 | AT-FR-STF-003.AC1 | P2 | – |
 | FR-STF-004 | Manage rosters and shifts | MUST | R1 | AT-FR-STF-004.AC1 | P2 | TC-BR-007 |
 | FR-STF-005 | Record leave and unavailability | MUST | R1 | AT-FR-STF-005.AC1 | P2 | TC-BR-030 |
 | FR-STF-006 | Define service capabilities | MUST | R1 | AT-FR-STF-006.AC1 | P2 | – |
 | FR-STF-007 | Reassign work from an unavailable employee | MUST | R1 | AT-FR-STF-007.AC1 | P2 | – |
-| FR-STF-008 | Offboard employee | MUST | R1 | AT-FR-STF-008.AC1 | P2 | TC-BR-065 |
+| FR-STF-008 | Offboard employee | MUST | R1 | AT-FR-STF-008.AC1 | P2 | TC-BR-065, TC-BR-139 |
 | FR-SUR-001 | Create surgery request | MUST | R3 | AT-FR-SUR-001.AC1 | – | – |
 | FR-SUR-002 | Pre-operative assessment | MUST | R3 | AT-FR-SUR-002.AC1 | – | – |
 | FR-SUR-003 | Create surgical and anaesthesia plan | MUST | R3 | AT-FR-SUR-003.AC1 | – | – |
@@ -533,7 +533,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-SVC-001 | Manage service catalogue | MUST | R1 | AT-FR-SVC-001.AC1 | P2 | – |
 | FR-SVC-002 | Configure branch service offering | MUST | R1 | AT-FR-SVC-002.AC1 | P2 | TC-BR-041, E2E-R1-03 |
 | FR-SVC-003 | Define price lists and pricing models | MUST | R1 | AT-FR-SVC-003.AC1 | P2 | – |
-| FR-SVC-004 | Version prices with effective dates | MUST | R1 | AT-FR-SVC-004.AC1 | P2 | – |
+| FR-SVC-004 | Version prices with effective dates | MUST | R1 | AT-FR-SVC-004.AC1 | P2 | TC-BR-132 |
 | FR-SVC-005 | Define surcharges | SHOULD | R1 | AT-FR-SVC-005.AC1 | P3 | – |
 | FR-SVC-006 | Define service packages | SHOULD | R2 | AT-FR-SVC-006.AC1 | – | – |
 | FR-SVC-007 | Manage promotions and vouchers | COULD | R4 | AT-FR-SVC-007.AC1 | – | – |
@@ -545,7 +545,7 @@ Generated on 2026-12-10 by `node tools/gen-test-trace.js` from the SRS ([RTM](..
 | FR-VAC-004 | Screen and decide eligibility | MUST | R1 | AT-FR-VAC-004.AC1 | P1 | E2E-SC-01 |
 | FR-VAC-005 | Record vaccine administration | MUST | R1 | AT-FR-VAC-005.AC1..AC2 | P1 | E2E-SC-01 |
 | FR-VAC-006 | Record external or historical vaccination | MUST | R1 | AT-FR-VAC-006.AC1 | P1 | – |
-| FR-VAC-007 | Calculate due/overdue status and schedule reminders | MUST | R1 | AT-FR-VAC-007.AC1 | P1 | – |
+| FR-VAC-007 | Calculate due/overdue status and schedule reminders | MUST | R1 | AT-FR-VAC-007.AC1 | P1 | E2E-R1-05 |
 | FR-VAC-008 | Record post-vaccination observation and adverse reactions | MUST | R1 | AT-FR-VAC-008.AC1 | P1 | – |
 | FR-VAC-009 | Trace and act on a recalled vaccine batch | MUST | R1 | AT-FR-VAC-009.AC1 | P1 | TC-BR-079 |
 | FR-VAC-010 | Export electronic vaccination booklet | SHOULD | R1 | AT-FR-VAC-010.AC1 | P3 | – |

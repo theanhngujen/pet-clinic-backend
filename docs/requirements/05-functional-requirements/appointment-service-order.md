@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-APT |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Scheduling Rules](../06-business-rules/scheduling-business-rules.md), [Service Workflow](../09-business-workflows/service-workflow.md), [11 State Machines](../11-state-machines.md), [12 Domain Model](../12-conceptual-domain-model.md) |
 
 ## Model summary (DEC-04)
@@ -261,3 +261,13 @@ Different services keep different lifecycles: appointment-based (exam, vaccinati
 - **Dependencies:** FR-APT-011
 - **AC:**
   - AC1: Given a pet with an allergy alert, Then the alert icon appears in the schedule entry.
+
+## Approved backend decisions
+
+### Q22
+
+**Booked and performed work.** Check-in creates at most one ServiceOrder per Appointment. Retain the original AppointmentItems and their outcomes. Walk-ins open a ServiceOrder directly. Added work is UNPLANNED and a postponed service is NOT_PERFORMED.
+
+### Q55
+
+**Interrupted service.** Record ABORTED, cause, actual interval, measurable completion percentage and approved charge. Configure fees by service and reason. Default to the performed portion plus consumed materials where measurable. Preserve stock use when billing waives or reduces fees.

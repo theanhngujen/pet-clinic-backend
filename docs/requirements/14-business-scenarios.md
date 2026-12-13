@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-14 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [05 FRs](05-functional-requirements/README.md), [06 BRs](06-business-rules/README.md), [10 Use Cases](10-use-cases/use-case-specifications.md), [22 Review Report](22-requirements-review-report.md) |
 
 ## How to read this document
@@ -350,7 +350,7 @@
 - **Flow:**
   1. The callback is verified.
   2. Re-hold fails.
-  3. The owner is offered alternatives within N hours.
+  3. The owner is offered alternatives within 24 hours.
   4. With no choice made, an automatic refund follows.
 - **Expected result:** No overbooking and no money kept without a service.
 - **Related FR:** FR-PAY-007, FR-APT-004, FR-PAY-010 · **Related BR:** BR-FIN-008, BR-SCH-004 · **Related UC:** UC-PAY-02
@@ -391,7 +391,7 @@
 - **Flow:**
   1. 12 are dispensed (status PARTIALLY_DISPENSED).
   2. The remaining 18 are marked "fill later".
-  3. Two days later, after a receipt, 18 are dispensed (status DISPENSED).
+  3. Two days later, after a receipt, 18 are dispensed with a new invoice on the same completed order for same-branch pickup (status DISPENSED).
 - **Expected result:** Correct cumulative quantities and stock.
 - **Related FR:** FR-RX-004 · **Related BR:** BR-RX-002, BR-RX-003 · **Related UC:** UC-RX-02
 - **Identified gap:** None.

@@ -32,14 +32,14 @@ Basis: [SDS 07](../../design/07-transactions-concurrency.md), [SDS 05 §5.9](../
 | TC-CON-024 | FR-APT-006 | P1 | L2 | Reschedule | Fail after releasing old reservations | Reschedule | Old reservations still `CONFIRMED` (single transaction) |
 | TC-CON-025 | BR-VAC-006 | P2 | L2 | Recall with 3 affected pets | Fail on 3rd follow-up | Recall | Batch not `RECALLED`; no follow-ups (all or nothing) |
 
-## 3. Payments and the late-payment workaround (SRS-G1/G2, OD-16)
+## 3. Payments and the late-payment workaround (Q36, OD-16 resolved)
 
-These tests verify the **design workaround** in SDS 05 §5.9 and must be re-baselined if the SRS changes SM-01/SM-19 (STP B-02).
+Q36 approves SDS 05 §5.9. These are release acceptance cases for the online gateway.
 
 | ID | Req | P | L | Preconditions | Input | Steps | Expected |
 |---|---|---|---|---|---|---|---|
 | TC-CON-030 | BR-FIN-008, SC-24 | P1 | L5 | Appointment `EXPIRED`, slot still free | Verified success callback | Webhook | Payment `CAPTURED`; new appointment `CONFIRMED` with `rebooked_from_id`; deposit allocated from credit; expired appointment stays `EXPIRED` |
-| TC-CON-031 | BR-FIN-008 | P1 | L5 | Appointment `EXPIRED`, slot taken | Callback; owner chooses none within `late_payment_offer_minutes` | Webhook; advance clock | Alternatives offered; then auto refund (approved, policy-driven); never over capacity |
+| TC-CON-031 | BR-FIN-008 | P1 | L5 | Appointment `EXPIRED`, slot taken | Callback; owner chooses none within `late_payment_offer_minutes` | Webhook; advance clock 24 h | Alternatives offered; then auto refund (approved, policy-driven); never over capacity |
 | TC-CON-032 | BR-FIN-008, J03 | P1 | L2 | Intent `PENDING` past expiry; gateway stub says PAID / UNPAID / timeout | Run J03 | Job ×3 fixtures | PAID → captured; UNPAID → `EXPIRED`; timeout → stays `PENDING`, retried next run |
 | TC-CON-033 | SM-19 residual | P2 | L4 | Payment `EXPIRED` after gateway confirmed unpaid | Success callback | Webhook | Not applied; `ORPHAN_CAPTURE` reconciliation item and alert; `200` to gateway |
 | TC-CON-034 | J02, SRS 08 P4 | P1 | L2 | `PENDING` 16 min, no callback | Run J02 | Job | Gateway queried; status applied exactly once even if the callback arrives later |
@@ -53,8 +53,16 @@ These tests verify the **design workaround** in SDS 05 §5.9 and must be re-base
 | TC-CON-042 | BR-DAT-007 | P1 | L2 | First request still running (blocked in stub) | Same key in parallel | Fire | `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After` |
 | TC-CON-043 | BR-DAT-007 | P2 | L4 | Same key used by user U1 | U2 sends same key | Call | Treated as a different key scope (per user/tenant); no data leak of U1's response |
 | TC-CON-044 | NFR-REL-01 | P1 | L5 | Client timeout simulated (response dropped by proxy) | Retry with same key | Call | Effect once; retried response = original |
-| TC-CON-045 | BR-DAT-007 | P2 | L2 | First request failed with `5xx` (rolled back) | Retry same key | Call | Executed again (failures are not cached); `4xx` business errors are cached |
+| TC-CON-045 | BR-DAT-007 | P2 | L2 | First request failed with `5xx` (rolled back) | Retry same key | Call | Executed again (failures are not cached); rolled-back business attempts can be retried after correction with appropriate request keys |
 | TC-CON-046 | J13 | P3 | L2 | Key older than 24 h | Run J13; reuse key | Job, call | Record purged; reuse executes as new, but natural unique keys (`uq_stock_source`, `uq_charge_source`, `uq_gateway_txn`) still prevent a second effect for the same source line |
 | TC-CON-050 | BR-FIN-003, SC-25, THR-11 | P1 | L4 | Intent `PENDING` | Same verified success callback ×5, including 2 concurrent | Webhook | One payment `CAPTURED`, one allocation, one notification; all acknowledged `200` |
 | TC-CON-051 | BR-FIN-003 | P1 | L4 | `CAPTURED` | Failure callback after success | Webhook | Ignored; stays `CAPTURED`; logged |
 | TC-CON-052 | BR-FIN-003, DB unique | P1 | L2 | – | Same gateway transaction ID for two different intents | Webhook | Second rejected (`409 DUPLICATE` internally), security event |
+
+## Approved backend acceptance cases
+
+| ID | Req | P | L | Preconditions | Input | Steps | Expected |
+|---|---|---|---|---|---|---|---|
+| TC-CON-053 | BR-SCH-002, BR-SCH-009 | P1 | L2 | One vet User employed by two organizations, one global pet | Race overlapping confirmed shifts and, separately, appointments | Commit each pair concurrently | One succeeds per pair. Caller sees conflict without other organization, service or person details. |
+| TC-CON-054 | BR-INV-002, FR-RX-004 | P1 | L2 | One dispense of 10 units, lots A=4 and B=6 | Submit then repeat after response loss | Inspect posting and totals | One dispense header, two lines of 4 and 6, one stock issue per line. Total charged quantity 10. |
+| TC-CON-055 | BR-FIN-004, FR-PAY-009 | P1 | L2 | Invoices of 500,000 and 300,000 for same branch and Customer | Allocate one 800,000 payment, repeat, then try other branch/customer | Post | Both settled once. Reject allocations to mismatched organization, branch or customer. |

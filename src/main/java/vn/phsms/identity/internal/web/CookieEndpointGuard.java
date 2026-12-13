@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.web;
 
 import java.io.IOException;
 import java.util.Set;

@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.otp;
 
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -12,6 +12,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import vn.phsms.identity.internal.AfterCommit;
+import vn.phsms.identity.internal.SecretHasher;
 import vn.phsms.messaging.MessageChannelPort;
 import vn.phsms.messaging.OutboundMessage;
 import vn.phsms.shared.Ids;
@@ -22,12 +24,12 @@ import vn.phsms.shared.RateLimitedException;
  * at most 5 attempts, send limits per destination and IP (SDS 06 §9). Callers run inside a transaction.
  */
 @Component
-class OtpChallenges {
+public class OtpChallenges {
 
-    static final Duration TTL = Duration.ofMinutes(5);
-    static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
+    public static final Duration TTL = Duration.ofMinutes(5);
+    public static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
     /** Cooldown after the attempt limit before a new code is sent (FR-AUTH-002 AC2; PROPOSED value). */
-    static final Duration LOCKOUT_COOLDOWN = Duration.ofMinutes(15);
+    public static final Duration LOCKOUT_COOLDOWN = Duration.ofMinutes(15);
     static final int MAX_ATTEMPTS = 5;
 
     private static final String OTP_PURPOSE = "otp";
@@ -49,18 +51,18 @@ class OtpChallenges {
     }
 
     /** Where a code goes and who asked, in the hashed form the limits and audit use. */
-    record Destination(String phone, String hash, String ipHash) {
+    public record Destination(String phone, String hash, String ipHash) {
     }
 
-    record Issued(UUID id, Instant expiresAt, Instant resendAvailableAt) {
+    public record Issued(UUID id, Instant expiresAt, Instant resendAvailableAt) {
     }
 
-    enum Result { MATCHED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED }
+    public enum Result { MATCHED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED }
 
-    record Check(Result result, UUID userId, UUID contactId) {
+    public record Check(Result result, UUID userId, UUID contactId) {
     }
 
-    Destination destination(String phone, String ip) {
+    public Destination destination(String phone, String ip) {
         return new Destination(phone, hasher.hash(DESTINATION_PURPOSE, phone), hasher.ipHash(ip));
     }
 
@@ -68,7 +70,7 @@ class OtpChallenges {
      * Takes the per-destination lock (held to commit) and refuses with 429 when a limit applies:
      * resend cooldown, lockout after too many attempts, hourly cap per destination and per IP.
      */
-    void lockAndCheckSendLimits(Destination d, Instant now) {
+    public void lockAndCheckSendLimits(Destination d, Instant now) {
         lockDestination(d.hash());
         Instant hourAgo = now.minus(Duration.ofHours(1));
         record Sent(Instant at, int attempts) {
@@ -100,7 +102,7 @@ class OtpChallenges {
     }
 
     /** Issues a new code for the contact; earlier open codes for it stop working. Sent after commit. */
-    Issued issue(UUID userId, UUID contactId, Destination d, Instant now) {
+    public Issued issue(UUID userId, UUID contactId, Destination d, Instant now) {
         // consumed_at closes the earlier challenges: only the newest code can verify the contact.
         jdbc.sql("""
                 update iam.otp_challenge set consumed_at = ?
@@ -125,7 +127,7 @@ class OtpChallenges {
      * Counts one attempt and compares the code. Takes the destination lock first, so two accounts
      * cannot verify the same phone at the same time (BR-DAT-012).
      */
-    Check check(UUID challengeId, String code, Instant now) {
+    public Check check(UUID challengeId, String code, Instant now) {
         var destination = jdbc.sql("select destination_hash from iam.otp_challenge where id = ? and purpose = 'VERIFY_CONTACT'")
                 .param(challengeId).query(String.class).optional();
         if (destination.isEmpty()) {
@@ -159,7 +161,7 @@ class OtpChallenges {
         return new Check(Result.MATCHED, row.userId(), row.contactId());
     }
 
-    String ipHash(String ip) {
+    public String ipHash(String ip) {
         return hasher.ipHash(ip);
     }
 

@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-09-VAC |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [VAC FRs](../05-functional-requirements/vaccination-preventive-care.md), [Medical Rules](../06-business-rules/medical-business-rules.md), [SM-05](../11-state-machines.md#sm-05-vaccinationplan-and-planneddose) |
 
 ## WF-04 Vaccination
@@ -41,4 +41,5 @@ flowchart TD
 | Overdue dose | Status OVERDUE; the vet may adjust the plan (new version) | BR-VAC-007 |
 | Batch recalled after use | Recall case → per-pet vet follow-up → owner notification | FR-VAC-009, SC-04 |
 | Adverse reaction | Alert on the pet; serious reaction → batch review flag | FR-VAC-008 |
-| Pet deceased or transferred | Plan CLOSED; reminders cancelled | BR-MED-007 |
+| In-platform ownership transfer | Preserve plan, revoke former recipients and re-evaluate upcoming reminders | BR-PET-002 |
+| Pet deceased | Plan CLOSED; reminders cancelled | BR-MED-007 |

@@ -1,9 +1,9 @@
 package vn.phsms.shared;
 
-/** 409: state, capacity or duplicate conflict (SDS 05 §7.1). */
-public class ConflictException extends ApiException {
+/** State, capacity or duplicate conflict (SDS 05 §7.1). */
+public final class ConflictException extends DomainException {
 
     public ConflictException(String code) {
-        super(409, code, null, null);
+        super(code, null, null);
     }
 }

@@ -18,6 +18,10 @@ NFR-PERF, NFR-BKP, NFR-DR, NFR-OBS, NFR-AVL, NFR-SEC-03/04/11. Every `AT-<FR>.AC
 
 TC-DB-002, TC-NFR-001, TC-NFR-002, TC-NFR-004, TC-NFR-005, TC-NFR-008, TC-NFR-020..022, TC-NFR-040..043, TC-NFR-046..048, TC-NJ-009, TC-NJ-010, TC-NJ-035, TC-NJ-036, TC-SEC-073, TC-SEC-077..080, TC-SEC-090, TC-ST-200..202, E2E-R1-01, TC-API-003, TC-NFR-024
 
+## Approved scope (Q31, Q40, Q66, Q70)
+
+Demonstrate pilot load and restore targets. Record commercial evidence separately. Require acceptance and delivery evidence before closing the gate. See the [decision index](../../../docs/requirements/backend-decisions.md).
+
 ## Acceptance criteria
 
 - Evidence for AC-REL-01..10

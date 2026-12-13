@@ -1,11 +1,13 @@
 # Software Requirements Specification – Pet Healthcare & Service Management System (PHSMS)
 
+The [approved backend decision index](backend-decisions.md) links the 70 product owner decisions to their detailed specifications.
+
 | Field | Value |
 |---|---|
 | Document ID | PHSMS-SRS |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Product owner baseline Q01–Q70 approved; outstanding external validation tracked separately |
+| Last Updated | 2026-12-11 |
 | Related Documents | [README](README.md), [00 Executive Summary](00-executive-summary.md), [16 RTM](16-traceability-matrix.md), [22 Review Report](22-requirements-review-report.md) |
 
 This SRS is the entry point to the requirement set. It summarises each area and links to the document that holds the detail. **Each requirement is defined once, in its detail document. This SRS does not restate requirements.**
@@ -191,7 +193,7 @@ The security and privacy requirements are in [17](17-security-and-privacy.md). T
 
 ## 12. Release plan
 
-There are four releases: R1 (MVP) 149 FRs, R2 49, R3 18 and R4 6. There are no time or cost estimates. See [20](20-mvp-and-release-roadmap.md).
+There are four releases: R1 (MVP) 149 FRs, R2 50, R3 18 and R4 5. There are no time or cost estimates. See [20](20-mvp-and-release-roadmap.md).
 
 ## 13. Risks
 
@@ -199,7 +201,7 @@ There are 18 risks, of which 12 are rated High. See [18](18-risk-register.md).
 
 ## 14. Decisions and open questions
 
-There are 19 decisions (DEC-01..DEC-19), all PROPOSED, and 16 open questions (OQ-01..OQ-16). See [19](19-assumptions-and-open-questions.md).
+The [decision and question register](19-assumptions-and-open-questions.md) tracks DEC-01 through DEC-19 and OQ-01 through OQ-16. Consult the [approved backend decisions](backend-decisions.md) for the scope confirmed on December 11.
 
 ## 15. Review status
 

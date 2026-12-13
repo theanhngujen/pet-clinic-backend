@@ -1,4 +1,4 @@
-package vn.phsms.identity.internal;
+package vn.phsms.identity.internal.registration;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -9,8 +9,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import vn.phsms.audit.AuditWriter;
 import vn.phsms.audit.AuditWriter.AuditEntry;
+import vn.phsms.audit.AuditWriter;
+import vn.phsms.identity.internal.otp.OtpChallenges;
 import vn.phsms.identity.internal.user.ContactVerification;
 import vn.phsms.identity.internal.user.NewUser;
 import vn.phsms.identity.internal.user.Users;
@@ -19,7 +20,7 @@ import vn.phsms.shared.Ids;
 
 /** FR-AUTH-001 register and FR-AUTH-002 contact verification (SDS 06 §2.1). */
 @Service
-class RegistrationService {
+public class RegistrationService {
 
     private static final String USER_ACCOUNT = "USER_ACCOUNT";
 
@@ -37,7 +38,7 @@ class RegistrationService {
         this.audit = audit;
     }
 
-    record Registration(String displayName, String phone, String email, String password,
+    public record Registration(String displayName, String phone, String email, String password,
                         String privacyNoticeVersion, String locale, String ip) {
     }
 
@@ -46,7 +47,7 @@ class RegistrationService {
      * pending is taken over by the new registration (one pending user per phone; earlier codes stop working).
      */
     @Transactional
-    OtpChallenges.Issued register(Registration r) {
+    public OtpChallenges.Issued register(Registration r) {
         Instant now = clock.instant();
         var destination = otp.destination(r.phone(), r.ip());
         // Held until commit: serialises registrations of one phone, as Users.register requires.
@@ -67,14 +68,14 @@ class RegistrationService {
         return otp.issue(userId, registered.phoneContactId(), destination, now);
     }
 
-    enum Outcome { VERIFIED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED, DUPLICATE }
+    public enum Outcome { VERIFIED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED, DUPLICATE }
 
     /**
      * FR-AUTH-002: checks the code and, when it matches, verifies the contact and activates the user.
      * Failures return normally so the counted attempt and its audit event commit.
      */
     @Transactional
-    Outcome confirm(UUID challengeId, String code, String ip) {
+    public Outcome confirm(UUID challengeId, String code, String ip) {
         Instant now = clock.instant();
         String ipHash = otp.ipHash(ip);
         var check = otp.check(challengeId, code, now);

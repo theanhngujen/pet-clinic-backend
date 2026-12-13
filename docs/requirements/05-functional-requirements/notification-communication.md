@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-NOT |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [08 External Interfaces](../08-external-interface-requirements.md), [Global Rules](../06-business-rules/global-business-rules.md) |
 
 **Channels (DEC-12):**
@@ -36,7 +36,7 @@
 - **Trigger:** Appointment time, vaccination or preventive due date, follow-up recommendation, post-op instruction schedule, boarding check-out.
 - **Preconditions:** Reminder offsets configured by the organization.
 - **Inputs:** Due items.
-- **Behavior:** The system shall create reminder jobs at the configured offsets, cancel them when they become obsolete (booked, satisfied, cancelled, pet deceased or transferred), and send them through FR-NOT-001.
+- **Behavior:** The system shall create reminder jobs at the configured offsets, cancel them when they become obsolete (booked, satisfied, cancelled, pet deceased or recipient authorization ended on transfer), and send them through FR-NOT-001.
 - **Outputs → Post:** Reminders sent once.
 - **Business Rules:** BR-MED-007, BR-VAC-007
 - **Dependencies:** FR-NOT-001

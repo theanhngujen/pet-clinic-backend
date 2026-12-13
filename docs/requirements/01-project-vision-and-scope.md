@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-01 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [02 Business Context](02-business-context-and-research.md), [04 Business Requirements](04-business-requirements.md), [19 Assumptions & Decisions](19-assumptions-and-open-questions.md), [20 MVP & Roadmap](20-mvp-and-release-roadmap.md) |
 
 ## 1. Vision statement
@@ -129,3 +129,17 @@ Authentication & Authorization (AUTH), Organization (ORG), Customer & Pet (PET),
 | KPI-04 | Stock write-off value due to expiry | Decrease vs. baseline | FR-INV-011 |
 | KPI-05 | Invoices issued with zero manual price edits | Increase | Price snapshots, FR-SVC-008 |
 | KPI-06 | Weekly active staff users per pilot clinic | Adoption threshold to be agreed | Shows whether the PMS is really used |
+
+## Approved backend decisions
+
+### Q01
+
+**Product goal.** Use the backend to develop engineering expertise, pilot with real veterinary clinics and build a commercial SaaS product.
+
+### Q02
+
+**Customers and marketplace.** Serve independent organizations with multiple branches. Clinics operate the practice-management system and pet owners discover verified clinics and book their services through the marketplace.
+
+### Q06
+
+**Delivery constraints.** One backend developer owns the product and uses AI agents throughout development. Keep initial infrastructure costs low. The separate frontend consumes the backend's versioned API.

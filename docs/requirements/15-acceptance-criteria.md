@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-15 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [05 FRs](05-functional-requirements/README.md), [07 NFRs](07-non-functional-requirements.md), [14 Scenarios](14-business-scenarios.md), [16 RTM](16-traceability-matrix.md), [20 Roadmap](20-mvp-and-release-roadmap.md) |
 
 ## 1. Levels of acceptance criteria
@@ -24,7 +24,7 @@ The AC IDs are not repeated in this document. Each criterion has a single source
 1. Use **Given** (state), **When** (action), **Then** (observable result). One behaviour per AC.
 2. The result must be observable through the UI, an export, a notification or the audit log. Internal implementation is not tested.
 3. Include at least one **negative** AC when the FR has a permission check, a validation or a state precondition. Examples: a technician cannot create a prescription (FR-RX-001.AC1); a start is refused after consent is withdrawn (SC-11).
-4. Numbers in ACs that come from configuration (thresholds, grace periods, hold durations) refer to the configured value. The default values in the BRs are PROPOSED.
+4. Numbers in ACs that come from configuration (thresholds, grace periods, hold durations) refer to the configured value. Use approved Q34 and Q51–Q59 defaults where applicable.
 5. ACs must not contain medical parameters invented by the analyst. Clinical values come from clinic configuration (ASM-11).
 
 ## 3. Definition of Ready and Definition of Done
@@ -39,10 +39,12 @@ The AC IDs are not repeated in this document. Each criterion has a single source
 
 ### 3.2 Definition of Done (an FR is accepted)
 
+For delivery evidence and the full engineering gates use the [backend ticket definition of done](../agents/definition-of-done.md).
+
 - All `<FR-ID>.ACn` pass in a test environment with at least two organizations and two branches.
 - Tenant isolation tests (§5, suite TS-01) pass for every new data access path.
 - Audit entries are created where the FR or BR-SEC-* requires them.
-- The Vietnamese UI text is reviewed (NFR-LOC-*).
+- Validate localized backend messages against the API contract. UI review belongs to the consuming repository.
 - The RTM row is updated (UC, scenario and test references).
 
 ## 4. Release-level acceptance criteria

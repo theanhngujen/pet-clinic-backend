@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-00 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [SRS](SRS.md), [README](README.md), [20 Roadmap](20-mvp-and-release-roadmap.md), [22 Review Report](22-requirements-review-report.md) |
 
 ## What PHSMS is
@@ -23,7 +23,9 @@ It covers six service groups:
 
 All six use one shared order, inventory and billing model.
 
-## Key design choices (all PROPOSED)
+## Key design choices
+
+See the [decision register](19-assumptions-and-open-questions.md) for the status of each original proposal and the [backend decision index](backend-decisions.md) for the approved scope.
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -37,7 +39,7 @@ All six use one shared order, inventory and billing model.
 
 ## Size of the requirement set
 
-All counts were computed from the documents on 2026-12-08.
+The original inventory was counted on 2026-12-08. Release totals were refreshed on 2026-12-11.
 
 | Item | Count |
 |---|---|
@@ -58,11 +60,11 @@ All counts were computed from the documents on 2026-12-08.
 | Release | Content | FRs |
 |---|---|---|
 | R1 – MVP | Core platform, exam, vaccination, prescription, basic inventory, billing, notifications, reports | 149 |
-| R2 | Grooming, boarding, laboratory, customer experience, Zalo, e-invoice | 49 |
+| R2 | Grooming, boarding, laboratory, customer experience, Zalo, e-invoice, custom roles | 50 |
 | R3 | Advanced surgery | 18 |
-| R4 | Enhancements | 6 |
+| R4 | Enhancements | 5 |
 
-The roadmap contains no time or cost estimates; team and resources are unknown.
+The roadmap contains no time or cost estimates; the pilot has one backend developer working with AI agents.
 
 ## What must happen before development commitment
 

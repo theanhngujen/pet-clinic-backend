@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-VAC |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Medical Rules](../06-business-rules/medical-business-rules.md), [Vaccination Workflow](../09-business-workflows/vaccination-workflow.md), [INV FRs](inventory-management.md) |
 
 **Clinical content disclaimer:** PHSMS ships **no** vaccination protocols, intervals, age thresholds or eligibility criteria. They are defined and approved by each organization's veterinarians (BR-VAC-003).
@@ -97,7 +97,7 @@
 - **Trigger:** Daily job; plan change; administration.
 - **Preconditions:** Active plan; pet `ACTIVE`.
 - **Inputs:** Planned doses, reminder offsets (configurable per organization).
-- **Behavior:** The system shall classify each planned dose as `UPCOMING`, `DUE`, `OVERDUE` (after the configurable grace) or `SATISFIED`, and queue reminders per the owner's preferences. It sends no reminders for deceased or transferred-away pets, or for doses already satisfied elsewhere when that record is verified.
+- **Behavior:** The system shall classify each planned dose as `UPCOMING`, `DUE`, `OVERDUE` (after the configurable grace) or `SATISFIED`, and queue reminders per the owner's preferences. It sends no reminders for deceased pets or former owners after a transfer, or for doses already satisfied elsewhere when that record is verified.
 - **Outputs → Post:** Statuses; reminder jobs.
 - **Business Rules:** BR-VAC-007, BR-MED-007
 - **Dependencies:** FR-NOT-002

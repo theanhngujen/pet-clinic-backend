@@ -4,7 +4,7 @@ Status: needs-info
 Delivery: open
 Priority: P2
 Blocked by: 05, 15, 18
-Open decisions: SRS-G3 (R1 FRs not baselined by the Product Owner); DSR deadline (legal)
+Open decisions: DSR deadline (legal)
 
 ## Scope
 
@@ -17,6 +17,10 @@ FR-ADM-001..004, FR-ADM-008, FR-ADM-005 (S). Every `AT-<FR>.ACn` of these FRs ap
 ## Tests
 
 TC-BR-045, TC-BR-046, TC-BR-125, TC-DB-031, TC-DB-061, TC-NFR-007, TC-NJ-018, TC-SEC-030, TC-SEC-031, TC-SEC-091, TC-SEC-093, E2E-SC-35, TC-DB-042
+
+## Approved scope (Q21, Q50, Q60)
+
+Enforce scoped support grants and controlled closure, including owner access after closure. Verify TC-BR-137. Regulatory retention and DSR deadlines still require review. See the [decision index](../../../docs/requirements/backend-decisions.md).
 
 ## Acceptance criteria
 

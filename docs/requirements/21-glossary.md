@@ -4,7 +4,7 @@
 |---|---|
 | Document ID | PHSMS-21 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
 | Last Updated | 2026-12-11 |
 | Related Documents | [03 Stakeholders & Actors](03-stakeholders-and-actors.md), [12 Domain Model](12-conceptual-domain-model.md), [13 Data Dictionary](13-data-dictionary.md) |
 
@@ -27,13 +27,16 @@ Terms are listed alphabetically. The Vietnamese term is a suggested UI label and
 | Credit note | Hóa đơn điều chỉnh giảm | An adjustment that reduces an issued invoice. Invoices are never edited after issue. |
 | Deposit | Tiền đặt cọc | A Payment with purpose DEPOSIT, allocated to an appointment, quotation or invoice (DEC-09). |
 | Encounter | Lượt khám | A clinical contact between a vet and a pet, recorded in SOAP form. It is the medical record unit. |
+| Customer | Hồ sơ khách hàng | The clinic organization’s file for one customer. It can exist before the person has a platform account. |
 | Employee | Nhân viên | A user's membership in one organization, with role assignments and qualifications. |
+| EmploymentPeriod | Đợt làm việc | One uninterrupted period of work for an organization. A returning employee begins a new period under the same membership. |
 | FEFO | Hết hạn trước xuất trước | First Expired, First Out: the batch with the earliest expiry is suggested first. |
 | Grace period | Thời gian ân hạn | Minutes after a planned start in which a late arrival is still accepted without staff confirmation. |
 | Hold | Giữ chỗ | A temporary reservation of capacity, with an expiry time, made while the booking is completed or paid. |
 | Idempotency | Tính lũy đẳng | Repeating the same request (for example, a payment callback) has the same effect as doing it once. |
 | Kennel | Chuồng lưu trú | A boarding unit of a kennel type, with size and features. |
 | Lab order | Chỉ định xét nghiệm | A vet's request for one or more laboratory tests for a pet. |
+| MedicationDispense | Lần cấp thuốc | One pickup against a prescription, traced by quantities from individual batches. |
 | Merchant of record | Bên bán hàng | The legal party that receives the customer's payment. In PHSMS, the organization (DEC-03). |
 | MoSCoW | – | Prioritisation: MUST, SHOULD, COULD, WONT (this time). |
 | No-show | Không đến | A confirmed appointment where the pet did not arrive by the end of the grace period and the appointment was not cancelled. |
@@ -56,5 +59,6 @@ Terms are listed alphabetically. The Vietnamese term is a suggested UI label and
 | Surgery case | Ca phẫu thuật | The full lifecycle of one surgical treatment, from request to discharge or transfer. |
 | Tenant | Khách thuê nền tảng | The data isolation boundary. In PHSMS, tenant = Organization (DEC-01). |
 | User | Người dùng (tài khoản) | One person's platform account: how they prove who they are (password, verified phone or email) and whether they may sign in (pending verification, active, temporarily locked, closed). One person has exactly one User, whatever roles they hold. Avoid: account (as a separate term). |
+| TreatmentEpisode | Đợt điều trị | A course of care for one problem across visits. A single encounter may contribute to several episodes. |
 | Unverified record | Hồ sơ chưa xác minh | An owner-entered or external record not yet confirmed by a clinic (DEC-15). |
 | Walk-in | Khách vãng lai | A visit without a prior appointment. |

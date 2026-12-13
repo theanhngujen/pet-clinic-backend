@@ -37,8 +37,8 @@ Cross-module atomic writes use the published ports listed in [02 §2](02-domain-
 | Invariant | Mechanism | Lock order |
 |---|---|---|
 | Resource capacity never exceeded (BR-SCH-001, BR-HTL-001, NFR-CON-01) | `SELECT … FROM res.resource WHERE id = ANY(:ids) ORDER BY id FOR UPDATE`, then compute the maximum overlapping quantity of active reservations (`HELD` with `hold_until > now()`, `CONFIRMED`, `IN_USE`) for the interval; insert if `max + qty ≤ capacity` | Resources by ID, before employees |
-| Staff not double-assigned (BR-SCH-002) | Lock `staff.employee` rows (`FOR UPDATE`), check overlapping `staff_assignment` (except `concurrent_allowed` up to the configured concurrency) | After resources, by ID |
-| Pet not in two places (BR-SCH-009) | Lock the `pet.pet` row (`FOR NO KEY UPDATE`) during appointment create/reschedule/check-in | After employees |
+| Staff not double-assigned (BR-SCH-002) | Lock `staff.employee` rows (`FOR UPDATE`), check overlapping `staff_assignment` (except `concurrent_allowed` up to the configured concurrency) | Also serialize confirmed vet shifts by platform User across memberships. After resources, by stable identity |
+| Pet not in two places (BR-SCH-009) | Serialize on the global pet identity and check the purpose-limited busy intervals across all organizations during create/reschedule/check-in | After employees |
 | Stock non-negative (BR-INV-001) | Conditional `UPDATE stock_balance … WHERE on_hand_base >= :q` (row lock implicit) + `CHECK` | Balance rows by (warehouse, batch) |
 | Exactly-once stock movement (BR-INV-002) | Unique `uq_stock_source`; on conflict return existing row | – |
 | Cumulative dispense ≤ prescribed (BR-RX-002) | Lock `prescription_item` rows, sum dispenses, insert | Items by ID, before stock |
@@ -83,14 +83,14 @@ Appointment create/reschedule/cancel/no-show/check-in, walk-in, item add, resour
 
 | Step | Behaviour |
 |---|---|
-| Scope | `(user_id or provider, key)` – keys are not shared across users |
+| Scope | `(caller, active context, key)` – keys are not shared across users |
 | First request | Insert `idempotency_record (IN_PROGRESS, request_hash)` in its own short transaction (unique key) |
 | Execution | Business transaction runs; on success it updates the record to `COMPLETED` with status code, body and resource ref **in the same transaction** |
-| Replay, same hash | Return the stored response (same status and body) with header `Idempotent-Replayed: true` |
+| Replay, same hash | Reauthorize in the current context, then return the stored response (same status and body) with header `Idempotent-Replayed: true` |
 | Replay, different hash | `422 IDEMPOTENCY_KEY_REUSED` |
 | Concurrent duplicate | `409 IDEMPOTENCY_IN_PROGRESS` with `Retry-After: 1` |
-| Business failure | Record deleted (or stored for 4xx rule violations so that the retry returns the same error) |
-| Expiry | 24 h (PROPOSED); purged by J13 |
+| Business failure | After rollback, release or recover the attempt so an authorized caller can retry |
+| Expiry | 24 h; purged by J13 |
 | Natural keys | Independently, DB unique keys (`uq_stock_source`, `uq_charge_source`, `uq_gateway_txn`, `uq_notification`) guarantee exactly-once effects even if a key is missing or expired |
 
 ### 4.3 Idempotency record states
@@ -122,7 +122,7 @@ stateDiagram-v2
   [*] --> PUBLISHED: stored in producer tx
   PUBLISHED --> COMPLETED: handler tx commits
   PUBLISHED --> PUBLISHED: handler failed → resubmit (J12, back-off)
-  PUBLISHED --> STUCK: attempts > 10 → ops alert
+  PUBLISHED --> STUCK: attempts >= 10 → ops alert
   STUCK --> PUBLISHED: manual resubmit
   COMPLETED --> [*]: purge after 7 days
 ```
@@ -136,3 +136,25 @@ Job J09 runs daily per tenant and reports anomalies as platform alerts:
 - payments `PENDING` older than N hours; captured payments without allocation or credit;
 - reservations `HELD` past `hold_until` not yet expired (job lag);
 - audit chain continuity (J10 seals).
+
+## Approved backend decisions
+
+### Q11
+
+**Atomic work and events.** Post the vaccination record, stock issue, charge, audit and event publication in one transaction. Schedule reminders and deliver notifications after commit with retry.
+
+### Q32
+
+**Concurrency.** Use PostgreSQL READ COMMITTED. Lock contended bookings, resources and payment allocations, use conditional updates for stock and version checks for editable drafts, profiles and service configuration. Of 50 requests for one ordinary slot, exactly one succeeds.
+
+### Q33
+
+**Cross-tenant schedules.** Prevent overlapping confirmed appointments for the same global Pet and overlapping confirmed work shifts for a veterinarian across employers. Serialize against a platform-wide identity and a narrowly scoped busy-interval store. Return only the conflict to an authorized booking or rostering caller.
+
+### Q35
+
+**Idempotent commands.** Persist a caller- and context-scoped key, request hash and completed result for 24 hours. Reauthorize before replay. Same payload returns the original result, changed payload returns 422, an active attempt returns 409 with Retry-After. A rolled-back attempt can retry. Recover abandoned attempts only after checking transaction outcome and durable business keys.
+
+### Q37
+
+**Outbox.** Use the PostgreSQL Spring Modulith publication registry. Consumers tolerate at-least-once delivery. Retry failed publications with exponential backoff. After ten failed attempts alert operations for manual replay. Retain completed publications for seven days.

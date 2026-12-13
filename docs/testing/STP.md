@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-STP |
 | Version | 0.1.0 |
-| Status | Draft – depends on the SRS baseline (SRS-G3) |
-| Date | 2026-12-10 |
+| Status | Test plan aligned with the approved Q01–Q70 baseline. External pilot gates remain open. |
+| Date | 2026-12-11 |
 | Inputs | [SRS 0.1.0](../requirements/SRS.md), [RTM](../requirements/16-traceability-matrix.md), [AC framework](../requirements/15-acceptance-criteria.md), [SDS 0.1.0](../design/SDS.md), [Readiness review](../design/12-readiness-review.md) |
 | Test design | [STD.md](STD.md) |
 
@@ -100,7 +100,7 @@ Staging and production differ only in configuration (12-factor). The CI image is
 | Concurrency | JUnit parallel executors with a start barrier; repeated runs (×20) for flaky-race detection |
 | Performance | k6 (scripts in the repo, run against staging) |
 | Security | OWASP ZAP baseline (API scan with the OpenAPI file), OWASP Dependency-Check or Trivy (SCA), Trivy image scan, gitleaks; ASVS L2 checklist |
-| Coverage | JaCoCo (line ≥ 80% on `domain` and `application` packages, reported not gated for infrastructure) |
+| Coverage | JaCoCo, introduced for new business code: ≥ 90% domain, ≥ 80% application. Classify by responsibility within feature packages. Report infrastructure, exclude generated code. |
 | Mutation (P1 rules only) | PIT on pricing, refund routing, capacity and due-status calculators |
 | Reporting | JUnit XML + Allure; each test tagged with requirement IDs (`@Tag("BR-SCH-001")`) so the CI report proves NFR-MNT-03 |
 
@@ -150,18 +150,24 @@ Each defect references the failing TC/AT ID and the requirement ID.
 
 | ID | Type | Description | Impact on testing | Action / owner |
 |---|---|---|---|---|
-| B-01 | Blocker | SRS not baselined (all PROPOSED / NEED VALIDATION, SRS-G3) | Expected results may change; AC-REL-10 cannot pass yet | Baseline R1 FRs (Product Owner) |
-| B-02 | Blocker | SRS-G1/G2 late payment vs SM-01/SM-19 (OD-16) | TC-CON-030..034 and E2E-SC-24 test the **design workaround**; they must be re-baselined if the SRS changes | BA decision |
+| B-01 | Updated | Product owner approved Q01–Q70 | Use the signed decisions for covered behavior | Review remaining external questions individually |
+| B-02 | Resolved Q36 | Linked rebooking, 24 h alternative/refund window and reconciliation | TC-CON-030..034 and E2E-SC-24 | Accepted |
 | B-03 | Blocker | Payment provider not chosen (OD-02) | Gateway tests run against a generic WireMock stub; provider-specific signature/refund tests cannot be written | Product Owner |
 | B-04 | Blocker | Only 41 operations in `openapi.yaml` | Contract tests exist only for those paths; other modules are tested at L2 until their paths are added (OD-17) | Both repo owners |
 | B-05 | Blocker (go-live) | Retention, rabies reporting, Rx-only list, DSR deadline unknown (OQ-08..10, NFR-PRV-03) | Purge/anonymisation, BR-RX-004, BR-VAC-008 export and DSR deadline tests use placeholder configuration | Legal |
 | G-01 | Gap | R2/R3 rules (29 LAB/SUR/GRM/HTL BRs, SM-08..13, 15, 16, 21) have no detailed design | Not designed in this STD; only acceptance tests via ACs are listed | Extend per release |
 | G-02 | Gap | No scenario-level acceptance for UC-MED-01, UC-RX-01, UC-INV-01 (RRI-20) | Covered by E2E-R1-01 (added in STD, flagged as STD-defined, needs BA review) | BA |
-| G-03 | Gap | NFR targets with NEED VALIDATION (NFR-AVL-01, NFR-DR-01, NFR-AUD-02, NFR-PRV-03) and free tier vs targets (OD-12) | Measured and reported, not gated | Product Owner |
+| G-03 | Open evidence | Q40 approves pilot/commercial SLOs. Legal retention and privacy guidance are outstanding. | Benchmark each deployment and run restore drills | PHS-32 and PHS-33 |
 | G-04 | Gap | Planning volumes are estimates | Performance results valid only for the pilot sizing | Re-run after pilot |
 | G-05 | Gap | Clinical parameter values come from clinic configuration (ASM-11) | Tests use neutral fixture values, not medical defaults | – |
 | G-06 | Resolved 2026-12-10 | SDS 05 §5.8 refund routing aligned with BR-FIN-006 (approval only above the branch threshold; Org Owner above the org threshold) | TC-BR-106 now matches SRS and SDS | – |
-| G-07 | Gap (RTM) | RTM does not link FR-PET-012 (merge) to BR-DAT-012 (verified merge only), and FR-AUTH-010 to BR-SEC-003; tests TC-BR-129, E2E-SC-37 and TC-SEC-020 use the links | Traceability shown in the STD only | BA: regenerate RTM after adding the links |
+| G-07 | Resolved | FR-PET-012 links BR-DAT-012 and FR-AUTH-010 links BR-SEC-003 in the FR chapters and RTM | Retain TC-BR-129, E2E-SC-37 and TC-SEC-020 | Verified in documentation |
 | R-01 | Risk | Time-dependent jobs are flaky | Injectable clock; no sleeps; jobs called directly at L2 | Dev |
 | R-02 | Risk | Concurrency tests on a laptop do not reproduce prod contention | Run concurrency suite on staging nightly too | QA |
 | R-03 | Risk | Free-tier VM noisy neighbours distort performance results | Repeat 3 runs; report median | QA |
+
+## Approved backend decisions
+
+### Q66
+
+**Quality gates.** Use JUnit and AssertJ, PostgreSQL 17 Testcontainers, Modulith and ArchUnit, HTTP contract validation, WireMock, k6 and JaCoCo. Introduce coverage gates for new domain logic at 90% and application logic at 80%. Report infrastructure separately and exclude generated code. Trace every MUST business rule to an executable test. Cover tenant isolation, denial, booking and stock contention, duplicate callbacks, rollback, idempotency, illegal transitions and monetary arithmetic.

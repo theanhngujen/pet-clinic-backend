@@ -32,7 +32,7 @@ State machines are defined in [SRS 11](../../requirements/11-state-machines.md);
 | TC-ST-041 | SM-05 | P1 | L2 | Dose `DUE` | Administration recorded | Record | Dose `SATISFIED`; next dose due computed from interval |
 | TC-ST-042 | SM-05 | P2 | L4 | Dose `OVERDUE` | Skip with reason (vet) | POST skip | `SKIPPED`; as `tech1` → `403` |
 | TC-ST-043 | SM-05 | P2 | L4 | Plan `ACTIVE` | Change protocol | POST new plan | Old `SUPERSEDED`; pending reminders re-planned (none duplicated) |
-| TC-ST-044 | SM-05, BR-MED-007 | P1 | L2 | Plan `ACTIVE` | Pet transferred out / deceased | Event E-14 | Plan `CLOSED`; reminders cancelled |
+| TC-ST-044 | SM-05, BR-MED-007 | P1 | L2 | Plan `ACTIVE` | Pet changes platform owner, then a separate fixture dies | Event E-14 | Transfer preserves the plan and ends old recipient access. Death closes the plan and cancels reminders |
 | TC-ST-050 | SM-06, FR-MED-002 | P1 | L4 | Item started | Open encounter; autosave twice | PUT draft with `If-Match` | `DRAFT`; versions increment; stale `If-Match` → `412 VERSION_STALE` |
 | TC-ST-051 | SM-06, FR-MED-010 | P1 | L4 | Draft missing mandatory fields | Finalize | POST finalize | `400 VALIDATION_FAILED` listing fields; complete → `FINALIZED`, v1 locked, owner summary visible |
 | TC-ST-052 | SM-06 | P2 | L4 | `DRAFT` with linked administration | Void | POST void | `409 INVALID_STATE_TRANSITION`; without links → `VOIDED`, audited |

@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-PAY |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Inventory & Financial Rules](../06-business-rules/inventory-financial-rules.md), [Payment & Inventory Workflow](../09-business-workflows/payment-inventory-workflow.md), [08 External Interfaces](../08-external-interface-requirements.md) |
 
 **Model:**
@@ -59,7 +59,7 @@
 - **Dependencies:** FR-APT-016
 - **AC:**
   - AC1: Given a deposit of 300,000 VND on an invoice of 1,000,000 VND, Then the invoice shows paid 300,000 and due 700,000.
-  - AC2: Given a ServiceOrder already invoiced, When invoicing again, Then only lines not yet invoiced are proposed.
+  - AC2: Given a ServiceOrder already invoiced, When invoicing again, Then only lines not yet invoiced are proposed, including a later pickup at the same branch (Q27).
 
 ### FR-PAY-004 — Apply discounts and entitlements
 - **Priority:** SHOULD · **Release:** R1 · **Status:** PROPOSED · **Objective:** BO-06
@@ -225,9 +225,27 @@
 - **Trigger:** Any invoice, payment, refund or credit.
 - **Preconditions:** –
 - **Inputs:** –
-- **Behavior:** The system shall show, per customer and organization, the outstanding receivables, the credits available and their history. Whether a clinic offers debt (pay later) is a policy choice.
+- **Behavior:** The system shall show, per customer and organization, the outstanding receivables, the credits available and their history. Q30 and Q57 define approved credit terms, limits, ledger entries and the rebuildable balance.
 - **Outputs → Post:** Balance view.
 - **Business Rules:** BR-FIN-004
 - **Dependencies:** –
 - **AC:**
   - AC1: Given a customer credit, Then it can be applied to a new invoice as a payment allocation of method "credit".
+
+## Approved backend decisions
+
+### Q27
+
+**Later pickup.** At the same branch, a later pickup of the remainder of a prescription generates fresh stock entries, charges and a second invoice under the completed original ServiceOrder. Preserve the first invoice and dispense only the outstanding quantity.
+
+### Q28
+
+**Settlement allocation.** One Payment can settle several invoices and each invoice can receive several payments. At MVP limit allocations to the same organization, branch and liable Customer. Store actual payer separately. Lock target invoices in stable order and enforce both payment and invoice limits.
+
+### Q30
+
+**Independent clinical and financial states.** ServiceOrder may complete before settlement. An outstanding balance exists until settled. Offering approved credit terms is an organization policy, initially disabled, with manager approval when enabled.
+
+### Q57
+
+**Receivables.** Maintain an append-only receivables ledger and separate customer credit entries. Rebuild CustomerBalance from entries per organization and Customer. Credit terms require approval and a configured limit. Default due date is 30 days. Remind three days before, on and after due date. Flag overdue balances at intake. Record approved write-offs separately.

@@ -9,7 +9,6 @@ import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.slf4j.MDC;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatusCode;
@@ -19,6 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.LocaleResolver;
 
 import tools.jackson.databind.json.JsonMapper;
+
+import vn.phsms.shared.RequestIds;
 
 /**
  * Builds RFC 9457 problem bodies with the PHSMS extensions {@code code}, {@code ruleId},
@@ -57,7 +58,7 @@ public class Problems {
         if (ruleId != null) {
             problem.setProperty("ruleId", ruleId);
         }
-        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
+        String requestId = RequestIds.current().orElse(null);
         if (requestId != null) {
             // Both places: STD TC-API-014 reads `instance`, the SDS 04 example reads `requestId`.
             problem.setInstance(URI.create("urn:phsms:request:" + requestId));

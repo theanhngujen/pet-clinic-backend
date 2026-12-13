@@ -147,7 +147,7 @@ Events are published inside the producer's transaction and delivered after commi
 | E-11 | `QuotationSent/Accepted/Declined` | billing | surgery, boarding, notification |
 | E-12 | `MembershipRevoked`, `RoleAssignmentChanged` | identity | identity session cache (BR-SEC-006) |
 | E-13 | `OrganizationStatusChanged`, `BranchStatusChanged` | organization | booking (BR-ORG-004/005), notification |
-| E-14 | `PetDeceased`, `PetOwnershipTransferred` | pet | vaccination (close plan, BR-MED-007), notification (stop reminders) |
+| E-14 | `PetDeceased`, `PetOwnershipTransferred` | pet | vaccination (close on death, preserve on ownership transfer), notification (re-evaluate recipients) |
 | E-15 | `ResourceOutOfService` | resource | booking (flag `NEEDS_REALLOCATION`, BR-SCH-014) |
 | E-16 | `StaffUnavailable` | staff | booking (flag reassignment, BR-SCH-013) |
 | E-17 | `LabResultReleased`, `CriticalValueRecorded` (R2) | laboratory | notification (BR-LAB-006), surgery readiness |
@@ -367,3 +367,17 @@ classDiagram
   PaymentAllocation "*" --> "0..1" DepositRequirement
   Payment "1" *-- "*" Refund
 ```
+
+## Approved backend decisions
+
+### Q09
+
+**Rich Domain Model.** Aggregates own invariants and state transitions. For example Appointment.cancel checks the current state. The use case authorizes, loads the aggregate, invokes the transition and persists it inside a transaction.
+
+### Q12
+
+**Data ownership.** The owner module performs writes, including cleanup of its tables. Other modules consume published commands, queries, events or published read-only views for reports. Booking checks eligibility through Pet's API.
+
+### Q13
+
+**Architecture governance.** Document module boundaries for agents. Verify them through Modulith, ArchUnit, database privileges, OpenAPI validation, PostgreSQL integration tests and CI.

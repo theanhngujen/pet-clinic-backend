@@ -15,6 +15,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import vn.phsms.shared.RequestIds;
+
 /**
  * First filter (SDS 06 §1): echoes a well-formed {@code X-Request-Id} or generates one, and puts it
  * in the log context and the response (NFR-OBS-01, TC-API-014).
@@ -24,7 +26,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class RequestIdFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Request-Id";
-    public static final String MDC_KEY = "requestId";
     private static final Pattern ACCEPTED = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     @Override
@@ -32,12 +33,12 @@ public class RequestIdFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String incoming = request.getHeader(HEADER);
         String requestId = incoming != null && ACCEPTED.matcher(incoming).matches() ? incoming : UUID.randomUUID().toString();
-        MDC.put(MDC_KEY, requestId);
+        MDC.put(RequestIds.MDC_KEY, requestId);
         response.setHeader(HEADER, requestId);
         try {
             chain.doFilter(request, response);
         } finally {
-            MDC.remove(MDC_KEY);
+            MDC.remove(RequestIds.MDC_KEY);
         }
     }
 }

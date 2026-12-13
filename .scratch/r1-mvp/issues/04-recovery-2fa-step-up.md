@@ -18,6 +18,10 @@ FR-AUTH-004 (S), FR-AUTH-005, FR-AUTH-006. Every `AT-<FR>.ACn` of these FRs appl
 
 TC-API-041, TC-API-046, TC-API-047, TC-SEC-053..055, TC-SEC-058, TC-SEC-072
 
+## Approved scope (Q41, Q42, Q46)
+
+Privileged enrollment gates privileged context access. Personal owner actions remain available. Platform Admin timeout is 15 min idle / 8 h absolute. Verify strict refresh replay and multi-device revocation. See the [decision index](../../../docs/requirements/backend-decisions.md).
+
 ## Acceptance criteria
 
 - Step-up required for sensitive actions

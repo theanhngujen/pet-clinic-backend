@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-05-ORG |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [Global Rules](../06-business-rules/global-business-rules.md), [Scheduling Rules](../06-business-rules/scheduling-business-rules.md), [ADM FRs](system-administration.md) |
 
 **Module purpose:** tenant (Organization) and Branch lifecycle and branch-level policies. Policies are configurable data with org defaults and branch overrides (BR-ORG-003).
@@ -143,3 +143,9 @@
 - **Dependencies:** FR-ORG-002, EXT-06
 - **AC:**
   - AC1: Given a service group not verified, Then it is not shown on the public profile.
+
+## Approved backend decisions
+
+### Q60
+
+**Organization wind-down.** SUSPENDED restricts operations and preserves owner-visible access. ACTIVE or SUSPENDED may enter CLOSING, which stops new bookings. Resolve future bookings, deposits, credits, packages and pending services, reconcile debts, allow authorized exports and revoke staff access before CLOSED. Preserve published owner records under the retention policy.

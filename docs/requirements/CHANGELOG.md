@@ -4,9 +4,13 @@
 |---|---|
 | Document ID | PHSMS-CHANGELOG |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [README](README.md), [WORK_LOG](WORK_LOG.md) |
+
+## 2026-12-11 — Backend decision baseline
+
+Product owner approved [Q01–Q70](backend-decisions.md). Updated the owning requirement chapters, designs, acceptance cases, local tickets and agent workflow. R2 now includes FR-AUTH-013. Implementation differences are in the [readiness review](../design/12-readiness-review.md).
 
 ## [0.1.0] – 2026-12-08
 

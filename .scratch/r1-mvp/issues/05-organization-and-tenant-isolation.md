@@ -18,6 +18,10 @@ FR-ORG-001, FR-ORG-002, FR-AUTH-008, FR-AUTH-010, FR-AUTH-012. Every `AT-<FR>.AC
 
 TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31, TC-SEC-057 (staff part)
 
+## Approved scope (Q14, Q43, Q44, Q48, Q49)
+
+Limit context discovery to the caller's memberships. Invalidate the old context token on switch; use JdbcClient with transaction-local org scope. See the [decision index](../../../docs/requirements/backend-decisions.md).
+
 ## Acceptance criteria
 
 - Owner Employee and ORG_OWNER grant created in one transaction

@@ -4,8 +4,8 @@
 |---|---|
 | Document ID | PHSMS-11 |
 | Version | 0.1.0 |
-| Status | Draft – Pending Stakeholder Validation |
-| Last Updated | 2026-12-08 |
+| Status | Q01–Q70 approved within their stated scope. Other items retain their individual review status. |
+| Last Updated | 2026-12-11 |
 | Related Documents | [05 FRs](05-functional-requirements/README.md), [06 Business Rules](06-business-rules/README.md), [09 Workflows](09-business-workflows/README.md) |
 
 ## Conventions
@@ -60,6 +60,8 @@ stateDiagram-v2
 | CONFIRMED | reschedule | CONFIRMED | Owner, Receptionist | New holds OK; reschedule limit | Swap reservations; history entry | BR-SCH-010 |
 | CONFIRMED | check-in | CHECKED_IN ⏹ | Receptionist | Same date (configurable early) | ServiceOrder created; items converted | BR-SCH-007 |
 | CONFIRMED | mark no-show | NO_SHOW ⏹ | Receptionist | now > start + grace | Release; deposit per policy; no-show counter | BR-SCH-007 |
+
+Expired appointments remain terminal. A verified late capture follows Q36 in the design: create a linked booking if capacity is available, otherwise offer alternatives for 24 hours or refund. A capture reported after the payment itself expired is reconciled separately.
 
 ## SM-02 AppointmentItem
 
@@ -124,7 +126,9 @@ stateDiagram-v2
 
 ## SM-05 VaccinationPlan and PlannedDose
 
-**Plan:** `DRAFT` → `ACTIVE` → `SUPERSEDED` ⏹ (new plan version) | `COMPLETED` ⏹ (all doses satisfied; ongoing boosters create a new plan cycle) | `CLOSED` ⏹ (pet deceased or transferred out).
+Ownership transfer preserves the active plan, ends deliveries to former recipients and applies the new owner’s visibility and preferences.
+
+**Plan:** `DRAFT` → `ACTIVE` → `SUPERSEDED` ⏹ (new plan version) | `COMPLETED` ⏹ (all doses satisfied; ongoing boosters create a new plan cycle) | `CLOSED` ⏹ (pet deceased).
 
 **PlannedDose:** `UPCOMING` → `DUE` → `OVERDUE`; any of these → `SATISFIED` ⏹ | `SKIPPED` ⏹ (vet decision with reason). `POSTPONED` is not a state: postponement is an event that changes the due date.
 
@@ -132,7 +136,7 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|
 | Plan DRAFT | approve | ACTIVE | Veterinarian | Protocol APPROVED | Doses generated; reminders scheduled | BR-VAC-003 |
 | Plan ACTIVE | change protocol | SUPERSEDED ⏹ | Veterinarian | New plan created | Pending reminders re-planned | BR-VAC-003 |
-| Plan ACTIVE | pet deceased / transferred | CLOSED ⏹ | System | Pet status | Cancel reminders | BR-MED-007 |
+| Plan ACTIVE | pet deceased | CLOSED ⏹ | System | Pet status | Cancel reminders | BR-MED-007 |
 | Dose UPCOMING/DUE/OVERDUE | time passes | DUE / OVERDUE | System Scheduler | Offsets and grace | Reminders | BR-VAC-007 |
 | Dose * | matching record | SATISFIED ⏹ | System (on administration or verification) | Record verified or policy-accepted | Next dose dates computed | BR-VAC-004, BR-VAC-007 |
 | Dose * | postpone | same state, new due date | Veterinarian | Reason | Reschedule reminders | BR-VAC-007 |
