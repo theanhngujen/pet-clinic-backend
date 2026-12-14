@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -89,6 +91,16 @@ public class Users {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Authentication authenticate(String identifier, String password) {
+        return authenticate(identifier, password, userId -> false);
+    }
+
+    /**
+     * As {@link #authenticate(String, String)}, but when {@code secondStepFollows} is true for the user a right
+     * password keeps the failure count: {@link #completeSecondStep} clears it once the second factor is right too,
+     * so a known password cannot be used to reset the lockout between second-factor guesses (THR-12).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Authentication authenticate(String identifier, String password, Predicate<UUID> secondStepFollows) {
         Instant now = clock.instant();
         Optional<UserAccount> found = accounts.findActiveByIdentifier(identifier);
         UUID userId = found.map(UserAccount::id).orElse(null);
@@ -108,7 +120,9 @@ public class Users {
             accounts.save(account, now);
             return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, lock);
         }
-        account.recordSuccessfulSignIn();
+        if (!secondStepFollows.test(userId)) {
+            account.recordSuccessfulSignIn();
+        }
         if (passwords.upgradeEncoding(account.passwordHash())) {
             // Argon2id parameters changed since this hash was made (SDS 06 §2.1).
             account.rehashPassword(passwords.encode(password));
@@ -146,7 +160,8 @@ public class Users {
 
     /**
      * Step-up (BR-SEC-010): checks the password of a signed-in user with the same lockout as sign-in, so a stolen
-     * access token cannot be used to guess the password. A user that is no longer active is refused.
+     * access token cannot be used to guess the password. A user that is no longer active is refused. A right password
+     * keeps the failure count; the step-up always goes on to {@link #completeSecondStep}, which clears it.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Authentication reauthenticate(UUID userId, String password) {
@@ -165,6 +180,31 @@ public class Users {
             NewLock lock = account.recordFailedSignIn(now).orElse(null);
             accounts.save(account, now);
             return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, lock);
+        }
+        return new Authentication.Authenticated(userId);
+    }
+
+    /**
+     * FR-AUTH-006, BR-SEC-010: the second step of a sign-in or step-up whose password was right. Refused when the user
+     * is no longer active or is locked, which may have happened since the password step; then {@code factor} is not
+     * checked. A wrong factor counts as a failed sign-in with the same lockout; a right one clears the failures.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Authentication completeSecondStep(UUID userId, BooleanSupplier factor) {
+        Instant now = clock.instant();
+        Optional<UserAccount> found = accounts.findById(userId).filter(a -> a.status() == UserAccount.Status.ACTIVE);
+        if (found.isEmpty()) {
+            return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, null);
+        }
+        UserAccount account = found.get();
+        Duration locked = account.lockRemaining(now).orElse(null);
+        if (locked != null) {
+            return new Authentication.Refused(userId, Refusal.LOCKED, locked, null);
+        }
+        if (!factor.getAsBoolean()) {
+            NewLock lock = account.recordFailedSignIn(now).orElse(null);
+            accounts.save(account, now);
+            return new Authentication.Refused(userId, Refusal.SECOND_FACTOR_INVALID, null, lock);
         }
         account.recordSuccessfulSignIn();
         accounts.save(account, now);

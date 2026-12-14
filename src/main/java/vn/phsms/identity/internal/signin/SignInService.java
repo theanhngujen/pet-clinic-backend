@@ -90,7 +90,7 @@ public class SignInService {
     @Transactional
     public Result login(LoginAttempt attempt) {
         String ipHash = hasher.ipHash(attempt.ip());
-        return switch (users.authenticate(attempt.identifier(), attempt.password())) {
+        return switch (users.authenticate(attempt.identifier(), attempt.password(), twoFactor::isEnrolled)) {
             case Authentication.Refused r -> refused(r, "LOGIN_FAILED", ipHash);
             case Authentication.Authenticated a when twoFactor.isEnrolled(a.userId()) -> {
                 UUID challengeId = challenges.create(a.userId(), ipHash, clock.instant());
@@ -108,8 +108,9 @@ public class SignInService {
 
     /**
      * FR-AUTH-006: completes a sign-in whose password was right with a TOTP or recovery code. A wrong code costs
-     * one of the challenge's 5 attempts; an unknown, used or expired challenge needs a new sign-in. Failures return
-     * normally so the attempt and its audit event commit.
+     * one of the challenge's 5 attempts and counts towards the account lockout, across new sign-ins too; an unknown,
+     * used or expired challenge needs a new sign-in. A user closed or locked since the password step is refused.
+     * Failures return normally so the attempt, the failure count and their audit events commit.
      */
     @Transactional
     public Result completeSecondFactor(SecondFactorAttempt attempt) {
@@ -120,15 +121,17 @@ public class SignInService {
             return new Result.InvalidCredentials();
         }
         UUID userId = user.get();
-        if (!twoFactor.verify(userId, attempt.method(), attempt.code())) {
-            audit.record(AuditEntry.failure(userId, "LOGIN_FAILED", USER_ACCOUNT, userId, "SECOND_FACTOR_INVALID",
-                    ipHash));
-            return new Result.InvalidCredentials();
-        }
-        challenges.consume(attempt.challengeId(), now);
-        SessionGrant grant = sessions.start(userId, new ClientDetails(ipHash, attempt.userAgent()), TWO_FACTOR_AMR);
-        audit.record(AuditEntry.success(userId, "LOGIN_SUCCESS", USER_ACCOUNT, userId, ipHash));
-        return new Result.SignedIn(grant);
+        return switch (users.completeSecondStep(userId,
+                () -> twoFactor.verify(userId, attempt.method(), attempt.code()))) {
+            case Authentication.Refused r -> refused(r, "LOGIN_FAILED", ipHash);
+            case Authentication.Authenticated a -> {
+                challenges.consume(attempt.challengeId(), now);
+                SessionGrant grant = sessions.start(userId, new ClientDetails(ipHash, attempt.userAgent()),
+                        TWO_FACTOR_AMR);
+                audit.record(AuditEntry.success(userId, "LOGIN_SUCCESS", USER_ACCOUNT, userId, ipHash));
+                yield new Result.SignedIn(grant);
+            }
+        };
     }
 
     /** A step-up (BR-SEC-010): password and second factor again, in the caller's session. */
@@ -156,8 +159,9 @@ public class SignInService {
     }
 
     /**
-     * Re-authenticates the session's user. A wrong password counts towards the sign-in lockout (SDS 06 §9 limits
-     * step-up like sign-in). Failures return normally so the failure count and their audit events commit.
+     * Re-authenticates the session's user. A wrong password or second factor counts towards the sign-in lockout
+     * (SDS 06 §9 limits step-up like sign-in). Failures return normally so the failure count and their audit events
+     * commit.
      */
     @Transactional
     public StepUpResult stepUp(StepUpAttempt attempt) {
@@ -166,16 +170,15 @@ public class SignInService {
         if (attempt.method() == null || !twoFactor.isEnrolled(userId)) {
             return new StepUpResult.EnrolmentRequired();
         }
-        return switch (users.reauthenticate(userId, attempt.password())) {
+        Authentication outcome = users.reauthenticate(userId, attempt.password());
+        if (outcome instanceof Authentication.Authenticated) {
+            outcome = users.completeSecondStep(userId, () -> twoFactor.verify(userId, attempt.method(), attempt.code()));
+        }
+        return switch (outcome) {
             case Authentication.Refused r -> switch (refused(r, "STEP_UP_FAILED", ipHash)) {
                 case Result.Locked l -> new StepUpResult.Locked(l.retryAfter());
                 default -> new StepUpResult.InvalidCredentials();
             };
-            case Authentication.Authenticated a when !twoFactor.verify(userId, attempt.method(), attempt.code()) -> {
-                audit.record(AuditEntry.failure(userId, "STEP_UP_FAILED", AUTH_SESSION, attempt.session().sessionId(),
-                        "SECOND_FACTOR_INVALID", ipHash));
-                yield new StepUpResult.InvalidCredentials();
-            }
             case Authentication.Authenticated a -> sessions.stepUp(attempt.session().sessionId())
                     .<StepUpResult>map(grant -> {
                         audit.record(AuditEntry.success(userId, "STEP_UP", AUTH_SESSION, attempt.session().sessionId(),
@@ -188,7 +191,11 @@ public class SignInService {
 
     private Result refused(Authentication.Refused r, String action, String ipHash) {
         UUID userId = r.userId();
-        String reason = r.reason() == Refusal.LOCKED ? "ACCOUNT_LOCKED" : "INVALID_CREDENTIALS";
+        String reason = switch (r.reason()) {
+            case LOCKED -> "ACCOUNT_LOCKED";
+            case INVALID_CREDENTIALS -> "INVALID_CREDENTIALS";
+            case SECOND_FACTOR_INVALID -> "SECOND_FACTOR_INVALID";
+        };
         audit.record(AuditEntry.failure(userId, action, USER_ACCOUNT, userId, reason, ipHash));
         NewLock lock = r.newLock();
         if (lock != null) {

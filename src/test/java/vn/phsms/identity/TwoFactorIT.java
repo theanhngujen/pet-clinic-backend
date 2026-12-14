@@ -112,9 +112,61 @@ class TwoFactorIT extends ApiIT {
         }
 
         assertThat(secondFactor(challengeId, "TOTP", right).status()).isEqualTo(401);
-        // A new sign-in starts a new challenge.
+        // The five failures also locked the account for a minute; after it, a new sign-in starts a new challenge.
+        clock.advance(Duration.ofMinutes(1));
         String fresh = signIn(account.phone()).json().get("challengeId").asText();
-        assertThat(secondFactor(fresh, "TOTP", right).status()).isEqualTo(200);
+        assertThat(secondFactor(fresh, "TOTP", totpNow(account)).status()).isEqualTo(200);
+    }
+
+    @Test
+    @Tag("THR-12")
+    void wrongCodesLockTheAccountEvenAcrossNewSignIns() {
+        Enrolled account = enrolled();
+        String wrong = totpNow(account).equals("000000") ? "111111" : "000000";
+
+        // A right password must not clear the failures of the second step, or new sign-ins would allow endless guesses.
+        for (int i = 0; i < 5; i++) {
+            String challengeId = signIn(account.phone()).json().get("challengeId").asText();
+            assertThat(code(secondFactor(challengeId, "TOTP", wrong))).isEqualTo("INVALID_CREDENTIALS");
+        }
+
+        var locked = api.post("/auth/login", login(account.phone(), PASSWORD)).conformsTo("login");
+        assertThat(locked.status()).isEqualTo(401);
+        assertThat(code(locked)).isEqualTo("ACCOUNT_LOCKED");
+        assertThat(messages.lastSentTo(account.phone()).orElseThrow().template()).isEqualTo("ACCOUNT_LOCKED");
+    }
+
+    @Test
+    @Tag("THR-12")
+    void theSecondStepIsRefusedWhenTheAccountWasLockedMeanwhile() {
+        Enrolled account = enrolled();
+        String challengeId = signIn(account.phone()).json().get("challengeId").asText();
+        for (int i = 0; i < 5; i++) {
+            api.post("/auth/login", login(account.phone(), "wrong " + i));
+        }
+
+        var refused = secondFactor(challengeId, "TOTP", totpNow(account)).conformsTo("completeTwoFactor");
+
+        assertThat(refused.status()).isEqualTo(401);
+        assertThat(code(refused)).isEqualTo("ACCOUNT_LOCKED");
+    }
+
+    @Test
+    void theSecondStepIsRefusedWhenTheAccountWasClosedMeanwhile() throws Exception {
+        Enrolled account = enrolled();
+        String challengeId = signIn(account.phone()).json().get("challengeId").asText();
+        try (var c = connectAsOwner(); var st = c.prepareStatement("""
+                update iam.user_account set status = 'CLOSED'
+                where id = (select user_id from iam.user_contact where type = 'PHONE' and value = ?)
+                """)) {
+            st.setString(1, account.phone());
+            st.execute();
+        }
+
+        var refused = secondFactor(challengeId, "TOTP", totpNow(account));
+
+        assertThat(refused.status()).isEqualTo(401);
+        assertThat(code(refused)).isEqualTo("INVALID_CREDENTIALS");
     }
 
     @Test
@@ -281,7 +333,8 @@ class TwoFactorIT extends ApiIT {
         assertThat(wrongCode.status()).isEqualTo(401);
         assertThat(code(wrongCode)).isEqualTo("INVALID_CREDENTIALS");
 
-        for (int i = 0; i < 5; i++) {
+        // The wrong code was the first failure; four wrong passwords make five and lock.
+        for (int i = 0; i < 4; i++) {
             assertThat(code(stepUp(account.bearer(), "PASSWORD_AND_TOTP", "wrong " + i, totpNow(account))))
                     .isEqualTo("INVALID_CREDENTIALS");
         }
@@ -289,6 +342,21 @@ class TwoFactorIT extends ApiIT {
         assertThat(locked.status()).isEqualTo(401);
         assertThat(code(locked)).isEqualTo("ACCOUNT_LOCKED");
         assertThat(code(api.post("/auth/login", login(account.phone(), PASSWORD)))).isEqualTo("ACCOUNT_LOCKED");
+    }
+
+    @Test
+    @Tag("BR-SEC-010")
+    void wrongCodesWithTheRightPasswordAtStepUpLockToo() {
+        Enrolled account = enrolled();
+        String wrong = totpNow(account).equals("000000") ? "111111" : "000000";
+
+        for (int i = 0; i < 5; i++) {
+            assertThat(code(stepUp(account.bearer(), "PASSWORD_AND_TOTP", PASSWORD, wrong)))
+                    .isEqualTo("INVALID_CREDENTIALS");
+        }
+
+        assertThat(code(stepUp(account.bearer(), "PASSWORD_AND_TOTP", PASSWORD, totpNow(account))))
+                .isEqualTo("ACCOUNT_LOCKED");
     }
 
     @Test

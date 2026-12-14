@@ -190,6 +190,38 @@ class UsersIT extends ApiIT {
         throw new AssertionError("second verification never waited on the first");
     }
 
+    /** Registers an account with this email and verifies both its phone and the email. */
+    private UUID verifiedWithEmail(String email) throws SQLException {
+        Registration.Registered r = registered(register(Fixtures.freshPhone(), email, Fixtures.PASSWORD));
+        verify(r.phoneContactId());
+        assertThat(verify(emailContactId(r.userId()))).isEqualTo(ContactVerification.VERIFIED);
+        return r.userId();
+    }
+
+    @Test
+    @Tag("FR-AUTH-005")
+    void aVerifiedEmailSignsInAndRecoversInAnyCase() throws SQLException {
+        String stored = "Mixed.Case-" + Fixtures.freshPhone().substring(1) + "@Example.test";
+        UUID userId = verifiedWithEmail(stored);
+        String typed = stored.toLowerCase(java.util.Locale.ROOT);
+
+        assertThat(authenticate(typed, Fixtures.PASSWORD)).isEqualTo(new Authentication.Authenticated(userId));
+        var contact = transactions.execute(tx -> users.findRecoveryContact(typed)).orElseThrow();
+        assertThat(contact.userId()).isEqualTo(userId);
+        assertThat(contact.address()).isEqualTo(stored);
+    }
+
+    @Test
+    @Tag("BR-DAT-012")
+    void anEmailVerifiedInAnotherCaseIsHeldElsewhere() throws SQLException {
+        String email = "case-" + Fixtures.freshPhone().substring(1) + "@example.test";
+        verifiedWithEmail(email.toUpperCase(java.util.Locale.ROOT));
+        Registration.Registered other = registered(register(Fixtures.freshPhone(), email, Fixtures.PASSWORD));
+        verify(other.phoneContactId());
+
+        assertThat(verify(emailContactId(other.userId()))).isEqualTo(ContactVerification.HELD_ELSEWHERE);
+    }
+
     @Test
     void onlyTheFirstLockOfAStreakCarriesThePhoneToNotify() {
         String phone = activeAccount();

@@ -31,11 +31,14 @@ class UserAccounts {
         this.jdbc = jdbc;
     }
 
-    /** The active user whose verified, active phone or email is {@code identifier}; emails match in any case. */
+    /**
+     * The active user whose verified, active phone or email is {@code identifier}; emails match in any case. The
+     * parameter is cast to {@code citext}: compared with a {@code text} parameter, the column would match by case.
+     */
     Optional<UserAccount> findActiveByIdentifier(String identifier) {
         return jdbc.sql("""
                 select u.id from iam.user_contact c join iam.user_account u on u.id = c.user_id
-                where c.value = ? and c.verified_at is not null and c.active and u.status = 'ACTIVE'
+                where c.value = cast(? as citext) and c.verified_at is not null and c.active and u.status = 'ACTIVE'
                 for update of u
                 """).param(identifier).query(UUID.class).optional().flatMap(this::load);
     }
