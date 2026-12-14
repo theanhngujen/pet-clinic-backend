@@ -25,6 +25,10 @@ final class AuthSession {
 
     static final String LOGOUT = "LOGOUT";
     static final String REFRESH_TOKEN_REUSE = "REFRESH_TOKEN_REUSE";
+    static final String PASSWORD_RESET = "PASSWORD_RESET";
+    static final String USER_REVOKED = "USER_REVOKED";
+    /** How long a step-up counts for sensitive actions (SDS 06 §2.1, BR-SEC-010). */
+    static final Duration STEP_UP_VALIDITY = Duration.ofMinutes(5);
 
     private final UUID id;
     private final UUID userId;
@@ -33,11 +37,13 @@ final class AuthSession {
     private final Instant authTime;
     private final Instant absoluteExpiresAt;
     private Instant idleExpiresAt;
+    private Instant stepUpAt;
     private Instant revokedAt;
     private String revokeReason;
 
     AuthSession(UUID id, UUID userId, ContextType contextType, List<String> amr, Instant authTime,
-                Instant idleExpiresAt, Instant absoluteExpiresAt, Instant revokedAt, String revokeReason) {
+                Instant idleExpiresAt, Instant absoluteExpiresAt, Instant stepUpAt, Instant revokedAt,
+                String revokeReason) {
         this.id = Objects.requireNonNull(id);
         this.userId = Objects.requireNonNull(userId);
         this.contextType = Objects.requireNonNull(contextType);
@@ -45,6 +51,7 @@ final class AuthSession {
         this.authTime = Objects.requireNonNull(authTime);
         this.idleExpiresAt = Objects.requireNonNull(idleExpiresAt);
         this.absoluteExpiresAt = Objects.requireNonNull(absoluteExpiresAt);
+        this.stepUpAt = stepUpAt;
         this.revokedAt = revokedAt;
         this.revokeReason = revokeReason;
     }
@@ -53,7 +60,7 @@ final class AuthSession {
                              Duration absolute) {
         Instant absoluteExpiresAt = now.plus(absolute);
         return new AuthSession(id, userId, context, amr, now, min(now.plus(idle), absoluteExpiresAt),
-                absoluteExpiresAt, null, null);
+                absoluteExpiresAt, null, null, null);
     }
 
     /** Presents one of this family's refresh tokens; {@code idle} is the context's idle limit. */
@@ -71,6 +78,38 @@ final class AuthSession {
     /** FR-AUTH-007 logout; true when this call ended the session. */
     boolean end(Instant now) {
         return revoke(LOGOUT, now);
+    }
+
+    /** FR-AUTH-005 AC1: a password reset ends every session of the user; true when this call ended it. */
+    boolean endForPasswordReset(Instant now) {
+        return revoke(PASSWORD_RESET, now);
+    }
+
+    /** FR-AUTH-007: the user ended this session from another device, or from this one; true when this call ended it. */
+    boolean endByUser(Instant now) {
+        return revoke(USER_REVOKED, now);
+    }
+
+    /** Not revoked and within both limits. */
+    boolean isActive(Instant now) {
+        return revokedAt == null && now.isBefore(idleExpiresAt) && now.isBefore(absoluteExpiresAt);
+    }
+
+    /**
+     * BR-SEC-010: the user has just given password and second factor again. Returns until when sensitive actions
+     * are allowed. Only an active session can step up.
+     */
+    Instant stepUp(Instant now) {
+        if (!isActive(now)) {
+            throw new IllegalStateException("Session " + id + " has ended");
+        }
+        stepUpAt = now;
+        return now.plus(STEP_UP_VALIDITY);
+    }
+
+    /** Whether a step-up at {@code stepUpAt} still covers a sensitive action at {@code now}. */
+    static boolean steppedUp(Instant stepUpAt, Instant now) {
+        return stepUpAt != null && !now.isBefore(stepUpAt) && now.isBefore(stepUpAt.plus(STEP_UP_VALIDITY));
     }
 
     UUID id() {
@@ -99,6 +138,10 @@ final class AuthSession {
 
     Instant absoluteExpiresAt() {
         return absoluteExpiresAt;
+    }
+
+    Instant stepUpAt() {
+        return stepUpAt;
     }
 
     Instant revokedAt() {

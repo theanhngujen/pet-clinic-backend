@@ -99,7 +99,7 @@ final class AccessTokens {
             var session = new VerifiedSession(UUID.fromString(claims.getStringClaim("sid")),
                     UUID.fromString(claims.getSubject()), ContextType.valueOf((String) ctx.get("type")),
                     List.copyOf(claims.getStringListClaim("amr")),
-                    Instant.ofEpochSecond(claims.getLongClaim("auth_time")));
+                    Instant.ofEpochSecond(claims.getLongClaim("auth_time")), null);
             return Optional.of(new Genuine(session, claims.getExpirationTime().toInstant()));
         } catch (ParseException | BadJOSEException | JOSEException | RuntimeException e) {
             return Optional.empty();

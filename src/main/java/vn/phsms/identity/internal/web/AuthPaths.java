@@ -13,11 +13,13 @@ final class AuthPaths {
     static final String LOGIN = "/api/v1/auth/login";
     static final String REFRESH = "/api/v1/auth/refresh";
     static final String LOGOUT = "/api/v1/auth/logout";
+    static final String LOGIN_SECOND_FACTOR = "/api/v1/auth/login/2fa";
+    static final String STEP_UP = "/api/v1/auth/step-up";
 
     /** Operations the contract declares with {@code security: []} or the refresh cookie (SDS 04 §2). */
     static final String[] PUBLIC = {
-            "/api/v1/auth/register", "/api/v1/auth/verifications/**", LOGIN, "/api/v1/auth/login/2fa",
-            REFRESH, LOGOUT, "/api/v1/public/**", "/api/v1/webhooks/**"};
+            "/api/v1/auth/register", "/api/v1/auth/verifications/**", LOGIN, LOGIN_SECOND_FACTOR,
+            "/api/v1/auth/password-resets/**", REFRESH, LOGOUT, "/api/v1/public/**", "/api/v1/webhooks/**"};
 
     private AuthPaths() {
     }

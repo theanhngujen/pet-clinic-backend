@@ -135,4 +135,52 @@ class IdentityDatabaseIT extends PostgresIT {
             assertThat(rs.getBoolean(2)).isTrue();
         }
     }
+
+    @Test
+    @Tag("J13")
+    void tc_nj_022_purgeRemovesLoginChallengesOneDayAfterExpiry() throws Exception {
+        UUID old = UUID.randomUUID();
+        UUID recent = UUID.randomUUID();
+        try (var app = connectAsApp()) {
+            UUID user = insertUser(app);
+            try (var st = app.prepareStatement("""
+                    insert into iam.login_challenge (id, user_id, expires_at, created_at)
+                    values (?, ?, now() - ?::interval, now() - ?::interval - interval '5 minutes')
+                    """)) {
+                for (var row : new Object[][] {{old, "25 hours"}, {recent, "23 hours"}}) {
+                    st.setObject(1, row[0]);
+                    st.setObject(2, user);
+                    st.setString(3, (String) row[1]);
+                    st.setString(4, (String) row[1]);
+                    st.executeUpdate();
+                }
+            }
+        }
+        try (var jobs = connectAs("phsms_jobs", JOBS_PASSWORD)) {
+            jobs.createStatement().execute("select iam.purge_expired(now())");
+        }
+        try (var owner = connectAsOwner(); var st = owner.prepareStatement(
+                "select id from iam.login_challenge where id in (?, ?)")) {
+            st.setObject(1, old);
+            st.setObject(2, recent);
+            var rs = st.executeQuery();
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.getObject(1, UUID.class)).isEqualTo(recent);
+            assertThat(rs.next()).isFalse();
+        }
+    }
+
+    @Test
+    @Tag("FR-AUTH-006")
+    void recoveryCodesNeedAConfirmedSecret() throws Exception {
+        try (var app = connectAsApp()) {
+            UUID user = insertUser(app);
+            assertThatThrownBy(() -> app.createStatement().execute("""
+                    insert into iam.totp_secret (user_id, secret_enc, key_id, recovery_codes_hash, created_at)
+                    values ('%s', '\\x00', 'k1', '{h}', now())
+                    """.formatted(user)))
+                    .isInstanceOf(SQLException.class)
+                    .satisfies(e -> assertThat(((SQLException) e).getSQLState()).isEqualTo("23514"));
+        }
+    }
 }

@@ -44,6 +44,9 @@ phsms:
     jwt:
       # ES256 access-token signing key: a private P-256 JWK with a kid (SDS 06 §2.2).
       signing-jwk: ${PHSMS_JWT_SIGNING_JWK}
+    # Key-encryption keys for field-level encryption of C1 secrets such as TOTP secrets (SDS 06 §6, NFR-SEC-05):
+    # comma-separated keyId:base64 entries of 256-bit keys. The first encrypts; keep older ones until re-encrypted.
+    field-encryption-keys: ${PHSMS_FIELD_ENCRYPTION_KEYS}
   cors:
     # Exact frontend origins, comma-separated, no wildcards (SDS 04 §8; OD-03: https://app.<domain>).
     # Also the Origin allow-list for the refresh-cookie endpoints (SDS 06 §3).

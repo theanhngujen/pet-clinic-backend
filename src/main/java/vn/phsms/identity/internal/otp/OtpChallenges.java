@@ -6,6 +6,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -20,8 +22,9 @@ import vn.phsms.shared.Ids;
 import vn.phsms.shared.RateLimitedException;
 
 /**
- * Contact-verification codes (FR-AUTH-002, NFR-SEC-06): 6 digits, stored as a keyed hash, valid 5 min,
- * at most 5 attempts, send limits per destination and IP (SDS 06 §9). Callers run inside a transaction.
+ * One-time codes sent to a contact (FR-AUTH-002, FR-AUTH-005, NFR-SEC-06): 6 digits, stored as a keyed hash, valid
+ * 5 min, at most 5 attempts, send limits per destination and IP (SDS 06 §9). A code checks only for the purpose it
+ * was issued for. Callers run inside a transaction.
  */
 @Component
 public class OtpChallenges {
@@ -50,20 +53,31 @@ public class OtpChallenges {
         this.limits = limits;
     }
 
+    /** What a code is for; the database allows the same values (SDS 03 §5.1). */
+    public enum Purpose { VERIFY_CONTACT, PASSWORD_RESET }
+
     /** Where a code goes and who asked, in the hashed form the limits and audit use. */
-    public record Destination(String phone, String hash, String ipHash) {
+    public record Destination(OutboundMessage.Channel channel, String address, String hash, String ipHash) {
     }
 
-    public record Issued(UUID id, Instant expiresAt, Instant resendAvailableAt) {
+    public record Issued(UUID id, OutboundMessage.Channel channel, Instant expiresAt, Instant resendAvailableAt) {
     }
 
     public enum Result { MATCHED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED }
 
+    /** {@code userId} and {@code contactId} are null for an unknown challenge and for a decoy. */
     public record Check(Result result, UUID userId, UUID contactId) {
     }
 
-    public Destination destination(String phone, String ip) {
-        return new Destination(phone, hasher.hash(DESTINATION_PURPOSE, phone), hasher.ipHash(ip));
+    /**
+     * An SMS to a phone, or an email to an address containing {@code @}. Emails are compared in lower case, so
+     * changing the case of an address does not escape the per-destination limits.
+     */
+    public Destination destination(String address, String ip) {
+        boolean email = address.indexOf('@') >= 0;
+        String key = email ? address.toLowerCase(Locale.ROOT) : address;
+        return new Destination(email ? OutboundMessage.Channel.EMAIL : OutboundMessage.Channel.SMS, address,
+                hasher.hash(DESTINATION_PURPOSE, key), hasher.ipHash(ip));
     }
 
     /**
@@ -101,35 +115,42 @@ public class OtpChallenges {
         }
     }
 
-    /** Issues a new code for the contact; earlier open codes for it stop working. Sent after commit. */
-    public Issued issue(UUID userId, UUID contactId, Destination d, Instant now) {
-        // consumed_at closes the earlier challenges: only the newest code can verify the contact.
+    /**
+     * Issues a new code for the contact, sent after commit with the purpose as message template. Earlier open codes
+     * of the same purpose for the contact stop working.
+     */
+    public Issued issue(Purpose purpose, UUID userId, UUID contactId, Destination d, Instant now) {
+        // consumed_at closes the earlier challenges: only the newest code works.
         jdbc.sql("""
                 update iam.otp_challenge set consumed_at = ?
-                where contact_id = ? and purpose = 'VERIFY_CONTACT' and consumed_at is null
-                """).params(ts(now), contactId).update();
-        UUID id = Ids.newId(clock);
+                where contact_id = ? and purpose = ? and consumed_at is null
+                """).params(ts(now), contactId, purpose.name()).update();
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
-        Instant expiresAt = now.plus(TTL);
-        jdbc.sql("""
-                insert into iam.otp_challenge (id, purpose, channel, user_id, contact_id, destination_hash, code_hash,
-                                               expires_at, ip_hash, created_at)
-                values (?, 'VERIFY_CONTACT', 'SMS', ?, ?, ?, ?, ?, ?, ?)
-                """).params(id, userId, contactId, d.hash(), hasher.hash(OTP_PURPOSE, id + ":" + code), ts(expiresAt),
-                        d.ipHash(), ts(now)).update();
-        var message = new OutboundMessage(OutboundMessage.Channel.SMS, d.phone(), "VERIFY_CONTACT", Map.of("code", code));
-        // If sending fails the account still exists; the user can ask for a new code after the cooldown.
-        AfterCommit.run("send verification code for challenge " + id, () -> messages.send(message));
-        return new Issued(id, expiresAt, now.plus(RESEND_COOLDOWN));
+        Issued issued = insert(purpose, userId, contactId, d, code, now);
+        var message = new OutboundMessage(d.channel(), d.address(), purpose.name(), Map.of("code", code));
+        // If sending fails the change still stands; the user can ask for a new code after the cooldown.
+        AfterCommit.run("send " + purpose + " code for challenge " + issued.id(), () -> messages.send(message));
+        return issued;
+    }
+
+    /**
+     * A challenge for a destination that belongs to no account (FR-AUTH-005 AC2). It is stored and counted like a
+     * real one, so the answer, the send limits and later checks look the same, but its code is never sent and its
+     * check never matches.
+     */
+    public Issued issueDecoy(Purpose purpose, Destination d, Instant now) {
+        byte[] unguessable = new byte[32];
+        RANDOM.nextBytes(unguessable);
+        return insert(purpose, null, null, d, HexFormat.of().formatHex(unguessable), now);
     }
 
     /**
      * Counts one attempt and compares the code. Takes the destination lock first, so two accounts
      * cannot verify the same phone at the same time (BR-DAT-012).
      */
-    public Check check(UUID challengeId, String code, Instant now) {
-        var destination = jdbc.sql("select destination_hash from iam.otp_challenge where id = ? and purpose = 'VERIFY_CONTACT'")
-                .param(challengeId).query(String.class).optional();
+    public Check check(Purpose purpose, UUID challengeId, String code, Instant now) {
+        var destination = jdbc.sql("select destination_hash from iam.otp_challenge where id = ? and purpose = ?")
+                .params(challengeId, purpose.name()).query(String.class).optional();
         if (destination.isEmpty()) {
             return new Check(Result.INVALID, null, null);
         }
@@ -154,7 +175,8 @@ public class OtpChallenges {
             return new Check(Result.EXPIRED, row.userId(), row.contactId());
         }
         jdbc.sql("update iam.otp_challenge set attempts = attempts + 1 where id = ?").param(challengeId).update();
-        if (!hasher.matches(OTP_PURPOSE, challengeId + ":" + code, row.codeHash())) {
+        // A decoy has no user: its stored hash is of a random value, and even a match would not count.
+        if (!hasher.matches(OTP_PURPOSE, challengeId + ":" + code, row.codeHash()) || row.userId() == null) {
             return new Check(Result.INVALID, row.userId(), row.contactId());
         }
         jdbc.sql("update iam.otp_challenge set consumed_at = ? where id = ?").params(ts(now), challengeId).update();
@@ -163,6 +185,18 @@ public class OtpChallenges {
 
     public String ipHash(String ip) {
         return hasher.ipHash(ip);
+    }
+
+    private Issued insert(Purpose purpose, UUID userId, UUID contactId, Destination d, String code, Instant now) {
+        UUID id = Ids.newId(clock);
+        Instant expiresAt = now.plus(TTL);
+        jdbc.sql("""
+                insert into iam.otp_challenge (id, purpose, channel, user_id, contact_id, destination_hash, code_hash,
+                                               expires_at, ip_hash, created_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """).params(id, purpose.name(), d.channel().name(), userId, contactId, d.hash(),
+                        hasher.hash(OTP_PURPOSE, id + ":" + code), ts(expiresAt), d.ipHash(), ts(now)).update();
+        return new Issued(id, d.channel(), expiresAt, now.plus(RESEND_COOLDOWN));
     }
 
     private void lockDestination(String destinationHash) {

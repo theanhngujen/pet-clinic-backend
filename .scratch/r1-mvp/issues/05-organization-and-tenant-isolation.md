@@ -16,7 +16,7 @@ FR-ORG-001, FR-ORG-002, FR-AUTH-008, FR-AUTH-010, FR-AUTH-012. Every `AT-<FR>.AC
 
 ## Tests
 
-TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31, TC-SEC-057 (staff part)
+TC-SEC-001, TC-SEC-002, TC-SEC-004, TC-SEC-005, TC-SEC-007, TC-SEC-008, TC-SEC-020, TC-SEC-082, TC-DB-010..015, TC-DB-030, TC-API-045, TC-NFR-026, E2E-SC-31, TC-SEC-057 (staff part), TC-SEC-053 (owner and platform contexts)
 
 ## Approved scope (Q14, Q43, Q44, Q48, Q49)
 
@@ -32,3 +32,4 @@ Limit context discovery to the caller's memberships. Invalidate the old context 
 ## Comments
 
 - 2026-12-11: From PHS-03: TC-SEC-057 staff part (staff idle 30 min, absolute 12 h). The `phsms.security.session.staff-*` defaults already exist in `SessionLifetimes`; the first staff context is issued here.
+- 2026-12-14: From PHS-04: TC-SEC-053 for `oo1` (Organization Owner) and `pa1` (platform context). `POST /auth/context` refuses a privileged context with `403 TWO_FACTOR_ENROLMENT_REQUIRED` until `TwoFactor.isEnrolled` holds and the session's `amr` contains `otp` (sign-in through `/auth/login/2fa`); OWNER context stays available (FR-AUTH-006 AC1, Q46).

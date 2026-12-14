@@ -97,7 +97,7 @@ stateDiagram-v2
 | J10 | Audit sealing | 1 min | Hash-chain new audit rows; daily head export | NFR-AUD-01 |
 | J11 | Notification dispatcher | 10 s | Send due `QUEUED` notifications | NFR-PERF-05 |
 | J12 | Outbox resubmission | 5 min | Resubmit incomplete event publications older than 2 min | NFR-REL-02 |
-| J13 | Technical purge | Daily 03:00 | Each owner module purges its own tables (Q12): identity drops OTP challenges > 1 day and refresh tokens > 1 day past expiry (their session row is kept for audit) through `iam.purge_expired`; later slices add idempotency records > 24 h, delivery attempts > 90 days, completed publications > 7 days, expired export files | N5 |
+| J13 | Technical purge | Daily 03:00 | Each owner module purges its own tables (Q12): identity drops OTP challenges, second-factor login challenges and refresh tokens > 1 day past expiry (their session row is kept for audit) through `iam.purge_expired`; later slices add idempotency records > 24 h, delivery attempts > 90 days, completed publications > 7 days, expired export files | N5 |
 | J14 | Report export worker | 30 s | Run queued `report_export` jobs; store file; notify | NFR-PERF-03, FR-RPT-007 |
 | J15 | Break-glass expiry | 1 min | End expired grants; notify tenant | BR-SEC-005 |
 | J16 | Delegation and invitation expiry | Hourly | Caregiver delegations, ownership transfers, invitations → `EXPIRED` | BR-PET-003 |

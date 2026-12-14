@@ -37,6 +37,11 @@ public abstract class PostgresIT {
     /** Access-token signing key for the test JVM (ES256, SDS 06 §2.2); production reads it from the secret store. */
     public static final ECKey SIGNING_KEY;
 
+    /** Field-encryption key-encryption keys for the test JVM (SDS 06 §6): the first encrypts. */
+    public static final String FIELD_ENCRYPTION_KEYS =
+            "test-k2:" + java.util.Base64.getEncoder().encodeToString(new byte[32]).replace('A', 'B')
+            + ",test-k1:" + java.util.Base64.getEncoder().encodeToString(new byte[32]);
+
     /** The frontend origin the tests send on cross-origin requests (SDS 04 §8). */
     public static final String FRONTEND_ORIGIN = "https://app.phsms.test";
 
@@ -62,6 +67,7 @@ public abstract class PostgresIT {
         registry.add("phsms.jobs.enabled", () -> "false");
         registry.add("phsms.security.hash-pepper", () -> "test-pepper-0123456789abcdef0123456789");
         registry.add("phsms.security.jwt.signing-jwk", SIGNING_KEY::toJSONString);
+        registry.add("phsms.security.field-encryption-keys", () -> FIELD_ENCRYPTION_KEYS);
         registry.add("phsms.cors.allowed-origins", () -> FRONTEND_ORIGIN);
     }
 

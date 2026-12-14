@@ -42,21 +42,22 @@ class AuthSessions {
     Optional<Presented> findByRefreshTokenHash(String tokenHash) {
         return jdbc.sql("""
                 select rt.id, rt.used_at, s.id, s.user_id, s.context_type, s.amr, s.created_at, s.idle_expires_at,
-                       s.absolute_expires_at, s.revoked_at, s.revoke_reason
+                       s.absolute_expires_at, s.step_up_at, s.revoked_at, s.revoke_reason
                 from iam.refresh_token rt join iam.auth_session s on s.id = rt.session_id
                 where rt.token_hash = ?
                 for update of s, rt
                 """).param(tokenHash).query((rs, n) -> new Presented(rs.getObject(1, UUID.class), rs.getObject(2) != null,
-                        new AuthSession(rs.getObject(3, UUID.class), rs.getObject(4, UUID.class),
-                                ContextType.valueOf(rs.getString(5)), List.of((String[]) rs.getArray(6).getArray()),
-                                instant(rs, 7), instant(rs, 8), instant(rs, 9), instant(rs, 10), rs.getString(11))))
+                        session(rs, 3)))
                 .optional();
     }
 
     /** Writes what a session's transitions change: the idle limit and the revocation. */
     void save(AuthSession session) {
-        jdbc.sql("update iam.auth_session set idle_expires_at = ?, revoked_at = ?, revoke_reason = ? where id = ?")
-                .params(ts(session.idleExpiresAt()), ts(session.revokedAt()), session.revokeReason(), session.id())
+        jdbc.sql("""
+                update iam.auth_session set idle_expires_at = ?, step_up_at = ?, revoked_at = ?, revoke_reason = ?
+                where id = ?
+                """).params(ts(session.idleExpiresAt()), ts(session.stepUpAt()), ts(session.revokedAt()),
+                        session.revokeReason(), session.id())
                 .update();
     }
 
@@ -72,12 +73,55 @@ class AuthSessions {
         jdbc.sql("update iam.refresh_token set used_at = ? where id = ?").params(ts(now), tokenId).update();
     }
 
-    /** Not revoked and within the absolute limit. The idle limit is not checked: a refresh moves it past the access token's expiry. */
-    boolean isActive(UUID sessionId, Instant now) {
+    /** What a request needs from an active session: its last step-up, which may be null. */
+    record Active(Instant stepUpAt) {
+    }
+
+    /**
+     * The session if it is not revoked and within the absolute limit. The idle limit is not checked: a refresh moves
+     * it past the access token's expiry.
+     */
+    Optional<Active> findActive(UUID sessionId, Instant now) {
         return jdbc.sql("""
-                select exists (select 1 from iam.auth_session
-                               where id = ? and revoked_at is null and absolute_expires_at > ?)
-                """).params(sessionId, ts(now)).query(Boolean.class).single();
+                select step_up_at from iam.auth_session
+                where id = ? and revoked_at is null and absolute_expires_at > ?
+                """).params(sessionId, ts(now)).query((rs, n) -> new Active(instant(rs, 1))).optional();
+    }
+
+    /** The session, locked for update. */
+    Optional<AuthSession> findForUpdate(UUID sessionId) {
+        return jdbc.sql(SESSION_COLUMNS + " from iam.auth_session s where s.id = ? for update")
+                .param(sessionId).query((rs, n) -> session(rs, 1)).optional();
+    }
+
+    /** The user's sessions that are not revoked yet, locked for update; some may have timed out. */
+    List<AuthSession> findUnrevokedOfUser(UUID userId) {
+        return jdbc.sql(SESSION_COLUMNS + " from iam.auth_session s where s.user_id = ? and s.revoked_at is null for update")
+                .param(userId).query((rs, n) -> session(rs, 1)).list();
+    }
+
+    /** FR-AUTH-007: the user's active sessions, newest first. */
+    List<SessionInfo> listActive(UUID userId, Instant now) {
+        return jdbc.sql("""
+                select id, context_type, created_at, idle_expires_at, user_agent from iam.auth_session
+                where user_id = ? and revoked_at is null and idle_expires_at > ? and absolute_expires_at > ?
+                order by created_at desc, id desc
+                """).params(userId, ts(now), ts(now))
+                .query((rs, n) -> new SessionInfo(rs.getObject(1, UUID.class), ContextType.valueOf(rs.getString(2)),
+                        instant(rs, 3), instant(rs, 4), rs.getString(5)))
+                .list();
+    }
+
+    private static final String SESSION_COLUMNS = """
+            select s.id, s.user_id, s.context_type, s.amr, s.created_at, s.idle_expires_at, s.absolute_expires_at,
+                   s.step_up_at, s.revoked_at, s.revoke_reason""";
+
+    /** Maps the ten session columns starting at {@code first}, in {@link #SESSION_COLUMNS} order. */
+    private static AuthSession session(ResultSet rs, int first) throws SQLException {
+        return new AuthSession(rs.getObject(first, UUID.class), rs.getObject(first + 1, UUID.class),
+                ContextType.valueOf(rs.getString(first + 2)), List.of((String[]) rs.getArray(first + 3).getArray()),
+                instant(rs, first + 4), instant(rs, first + 5), instant(rs, first + 6), instant(rs, first + 7),
+                instant(rs, first + 8), rs.getString(first + 9));
     }
 
     private static String truncate(String userAgent) {

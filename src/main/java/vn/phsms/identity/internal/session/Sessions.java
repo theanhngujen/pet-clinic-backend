@@ -25,6 +25,9 @@ import vn.phsms.shared.Ids;
 public class Sessions {
 
     private static final String AUTH_SESSION = "AUTH_SESSION";
+    /** RFC 8176 authentication method references. */
+    public static final String PASSWORD = "pwd";
+    public static final String ONE_TIME_PASSWORD = "otp";
 
     /** The outcome of a refresh or a verification. */
     public sealed interface Result<T> {
@@ -56,9 +59,18 @@ public class Sessions {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public SessionGrant start(UUID userId, ClientDetails client) {
+        return start(userId, client, List.of(PASSWORD));
+    }
+
+    /**
+     * Starts an OWNER session; {@code amr} says how the user authenticated (RFC 8176 values: {@code pwd}, and
+     * {@code otp} after a second factor). Runs in the caller's transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public SessionGrant start(UUID userId, ClientDetails client, List<String> amr) {
         Instant now = clock.instant();
         ContextType context = ContextType.OWNER;
-        AuthSession session = AuthSession.start(Ids.newId(clock), userId, context, List.of("pwd"), now,
+        AuthSession session = AuthSession.start(Ids.newId(clock), userId, context, amr, now,
                 lifetimes.idle(context), lifetimes.absolute(context));
         sessions.insert(session, client);
         return grant(session, now);
@@ -113,13 +125,70 @@ public class Sessions {
             return rejected(SessionRejection.INVALID);
         }
         Instant now = clock.instant();
-        if (!sessions.isActive(genuine.get().session().sessionId(), now)) {
+        Optional<AuthSessions.Active> active = sessions.findActive(genuine.get().session().sessionId(), now);
+        if (active.isEmpty()) {
             return rejected(SessionRejection.ENDED);
         }
         if (!now.isBefore(genuine.get().expiresAt())) {
             return rejected(SessionRejection.EXPIRED);
         }
-        return new Result.Accepted<>(genuine.get().session());
+        return new Result.Accepted<>(genuine.get().session().withStepUpAt(active.get().stepUpAt()));
+    }
+
+    /**
+     * FR-AUTH-005 AC1, BR-SEC-006: ends every session of the user, on all devices. Runs in the caller's transaction;
+     * the caller audits the reset. Returns how many sessions this call ended.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int endAllForPasswordReset(UUID userId) {
+        Instant now = clock.instant();
+        int ended = 0;
+        for (AuthSession session : sessions.findUnrevokedOfUser(userId)) {
+            if (session.endForPasswordReset(now)) {
+                sessions.save(session);
+                ended++;
+            }
+        }
+        return ended;
+    }
+
+    /** FR-AUTH-007: the user's active sessions, newest first. */
+    public List<SessionInfo> listActive(UUID userId) {
+        return sessions.listActive(userId, clock.instant());
+    }
+
+    /**
+     * FR-AUTH-007: the user ends one of their own sessions, on any device. False when the session is not theirs or
+     * does not exist (the caller answers 404, BR-SEC-001); ending an already ended session of theirs is a no-op.
+     */
+    @Transactional
+    public boolean endOwn(UUID userId, UUID sessionId) {
+        Optional<AuthSession> found = sessions.findForUpdate(sessionId).filter(s -> s.userId().equals(userId));
+        found.filter(s -> s.endByUser(clock.instant())).ifPresent(s -> {
+            sessions.save(s);
+            audit.record(AuditEntry.success(userId, "SESSION_REVOKED", AUTH_SESSION, s.id(), null));
+        });
+        return found.isPresent();
+    }
+
+    /** A fresh access token of a session that has just stepped up, and until when the step-up counts. */
+    public record StepUpGrant(String accessToken, Instant accessExpiresAt, ContextType contextType,
+                              Instant stepUpUntil) {
+    }
+
+    /**
+     * BR-SEC-010: records that the user gave password and second factor again in this session. Runs in the caller's
+     * transaction, after the caller checked both. Empty when the session ended in the meantime.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<StepUpGrant> stepUp(UUID sessionId) {
+        Instant now = clock.instant();
+        return sessions.findForUpdate(sessionId).filter(s -> s.isActive(now)).map(s -> {
+            Instant until = s.stepUp(now);
+            sessions.save(s);
+            String access = accessTokens.issue(s.id(), s.userId(), s.contextType(), s.amr(), s.authTime(), now);
+            return new StepUpGrant(access, now.plus(AccessTokens.TTL), s.contextType(), until);
+        });
     }
 
     private Optional<Presented> find(String refreshToken) {

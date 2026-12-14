@@ -16,7 +16,7 @@ FR-STF-001..005, FR-STF-008, FR-AUTH-009, FR-AUTH-011. Every `AT-<FR>.ACn` of th
 
 ## Tests
 
-TC-SEC-021, TC-SEC-029, TC-SEC-081, TC-SEC-050 (staff part)
+TC-SEC-021, TC-SEC-029, TC-SEC-081, TC-SEC-050 (staff part), TC-API-046, TC-SEC-053 (organization-flagged role), TC-SEC-054 (role grant)
 
 ## Approved scope (Q17, Q33, Q44, Q45, Q49)
 
@@ -31,3 +31,4 @@ Add employment periods and normalized branch grants. Prevent overlapping confirm
 ## Comments
 
 - 2026-12-11: From PHS-03: TC-SEC-050 staff password lengths. Also from PHS-03: `authz_epoch` and the 30 s session cache (SDS 06 §2.2); R1 reads the session from the database on every request until roles can change.
+- 2026-12-14: From PHS-04: TC-API-046 and the role-grant part of TC-SEC-054 (role grants answer `403 STEP_UP_REQUIRED` unless `VerifiedSession.steppedUp(now)`; `ForbiddenException("STEP_UP_REQUIRED", "BR-SEC-010")`), and the organization-flagged-role part of TC-SEC-053 (needs the privileged-role setting).

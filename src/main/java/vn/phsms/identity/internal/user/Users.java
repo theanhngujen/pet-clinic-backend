@@ -116,4 +116,58 @@ public class Users {
         accounts.save(account, now);
         return new Authentication.Authenticated(userId);
     }
+
+    /**
+     * FR-AUTH-005: the verified phone or email {@code identifier} of an active user, through which a reset code may
+     * be sent; empty for anything else, which the caller must answer the same way (FR-AUTH-005 AC2).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<RecoveryContact> findRecoveryContact(String identifier) {
+        return accounts.findActiveByIdentifier(identifier).flatMap(account -> account.verifiedContact(identifier)
+                .map(c -> new RecoveryContact(account.id(), c.id(), c.value())));
+    }
+
+    /**
+     * FR-AUTH-005: sets the password chosen after a recovery code matched and clears the sign-in lockout. The caller
+     * ends the user's sessions and notifies the returned phone.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PasswordReset resetPassword(UUID userId, String newPassword) {
+        Optional<UserAccount> found = accounts.findById(userId).filter(a -> a.status() == UserAccount.Status.ACTIVE);
+        if (found.isEmpty()) {
+            return new PasswordReset.NotActive();
+        }
+        Instant now = clock.instant();
+        UserAccount account = found.get();
+        account.resetPassword(passwords.encode(newPassword), now);
+        accounts.save(account, now);
+        return new PasswordReset.Changed(account.verifiedPhone().orElse(null));
+    }
+
+    /**
+     * Step-up (BR-SEC-010): checks the password of a signed-in user with the same lockout as sign-in, so a stolen
+     * access token cannot be used to guess the password. A user that is no longer active is refused.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Authentication reauthenticate(UUID userId, String password) {
+        Instant now = clock.instant();
+        Optional<UserAccount> found = accounts.findById(userId).filter(a -> a.status() == UserAccount.Status.ACTIVE);
+        if (found.isEmpty()) {
+            passwords.matches(password, dummyHash);
+            return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, null);
+        }
+        UserAccount account = found.get();
+        Duration locked = account.lockRemaining(now).orElse(null);
+        if (locked != null) {
+            return new Authentication.Refused(userId, Refusal.LOCKED, locked, null);
+        }
+        if (!passwords.matches(password, account.passwordHash())) {
+            NewLock lock = account.recordFailedSignIn(now).orElse(null);
+            accounts.save(account, now);
+            return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, lock);
+        }
+        account.recordSuccessfulSignIn();
+        accounts.save(account, now);
+        return new Authentication.Authenticated(userId);
+    }
 }

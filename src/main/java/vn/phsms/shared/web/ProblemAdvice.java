@@ -18,6 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import vn.phsms.shared.ConflictException;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.ForbiddenException;
+import vn.phsms.shared.NotFoundException;
 import vn.phsms.shared.RateLimitedException;
 import vn.phsms.shared.RuleViolationException;
 import vn.phsms.shared.UnauthenticatedException;
@@ -59,6 +61,8 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
         return switch (e) {
             case ValidationException v -> 400;
             case UnauthenticatedException u -> 401;
+            case ForbiddenException f -> 403;
+            case NotFoundException n -> 404;
             case ConflictException c -> 409;
             case RuleViolationException r -> 422;
             case RateLimitedException r -> 429;

@@ -1,5 +1,9 @@
 package vn.phsms.support;
 
+import java.time.Instant;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,9 +32,31 @@ public abstract class ApiIT extends PostgresIT {
 
     protected Api api;
 
+    private Instant clockAtStart;
+
     @BeforeEach
     void setUpApi() {
         api = new Api(port);
+        clockAtStart = clock.instant();
+    }
+
+    /** Long clock jumps would push later tests' audit rows past the partitions created ahead. */
+    @AfterEach
+    void rewindClock() {
+        clock.set(clockAtStart);
+    }
+
+    /** Signs in with {@link Fixtures#PASSWORD} and returns the whole answer. */
+    protected Api.Response signIn(String identifier) {
+        return api.post("/auth/login", Fixtures.login(identifier, Fixtures.PASSWORD));
+    }
+
+    protected static Map<String, String> bearer(Api.Response signedIn) {
+        return bearer(signedIn.json().get("accessToken").asText());
+    }
+
+    protected static Map<String, String> bearer(String accessToken) {
+        return Map.of("Authorization", "Bearer " + accessToken);
     }
 
     /** The one-time code most recently sent to {@code destination} through the message channel. */
