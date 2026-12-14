@@ -51,6 +51,11 @@ class UserAccounts {
                 """).param(phone).query(UUID.class).optional().flatMap(this::load);
     }
 
+    /** The user, locked for update. */
+    Optional<UserAccount> findById(UUID userId) {
+        return load(userId);
+    }
+
     Optional<UserAccount> findByContact(UUID contactId) {
         return jdbc.sql("select user_id from iam.user_contact where id = ?").param(contactId).query(UUID.class)
                 .optional().flatMap(this::load);

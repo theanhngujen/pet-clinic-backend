@@ -21,13 +21,22 @@ import vn.phsms.api.AuthApi;
 import vn.phsms.api.model.ActiveContext;
 import vn.phsms.api.model.LoginRequest;
 import vn.phsms.api.model.OtpConfirmRequest;
+import vn.phsms.api.model.PasswordResetConfirmRequest;
+import vn.phsms.api.model.PasswordResetRequest;
 import vn.phsms.api.model.RegisterRequest;
+import vn.phsms.api.model.StepUpRequest;
 import vn.phsms.api.model.TokenResponse;
+import vn.phsms.api.model.TwoFactorChallenge;
+import vn.phsms.api.model.TwoFactorRequest;
 import vn.phsms.api.model.VerificationChallenge;
+import vn.phsms.identity.internal.otp.OtpChallenges;
+import vn.phsms.identity.internal.recovery.PasswordRecoveryService;
 import vn.phsms.identity.internal.registration.RegistrationService;
 import vn.phsms.identity.internal.session.SessionGrant;
 import vn.phsms.identity.internal.session.Sessions;
 import vn.phsms.identity.internal.signin.SignInService;
+import vn.phsms.identity.internal.twofactor.TwoFactor;
+import vn.phsms.shared.ForbiddenException;
 import vn.phsms.shared.ConflictException;
 import vn.phsms.shared.RuleViolationException;
 import vn.phsms.shared.UnauthenticatedException;
@@ -39,12 +48,15 @@ class AuthController implements AuthApi {
 
     private final RegistrationService registration;
     private final SignInService signIn;
+    private final PasswordRecoveryService recovery;
     private final Sessions sessions;
     private final Clock clock;
 
-    AuthController(RegistrationService registration, SignInService signIn, Sessions sessions, Clock clock) {
+    AuthController(RegistrationService registration, SignInService signIn, PasswordRecoveryService recovery,
+                   Sessions sessions, Clock clock) {
         this.registration = registration;
         this.signIn = signIn;
+        this.recovery = recovery;
         this.sessions = sessions;
         this.clock = clock;
     }
@@ -90,10 +102,84 @@ class AuthController implements AuthApi {
     public ResponseEntity<TokenResponse> login(LoginRequest body) {
         var result = signIn.login(new SignInService.LoginAttempt(body.getIdentifier(), body.getPassword(), clientIp(),
                 request().getHeader(HttpHeaders.USER_AGENT)));
+        return signedIn(result);
+    }
+
+    @Override
+    public ResponseEntity<TokenResponse> completeTwoFactor(TwoFactorRequest body) {
+        TwoFactor.Method method = switch (body.getMethod()) {
+            case TOTP -> TwoFactor.Method.TOTP;
+            case RECOVERY_CODE -> TwoFactor.Method.RECOVERY_CODE;
+            // Not offered in the 202 answer: the organization 2FA policy that allows them is not built yet.
+            case SMS_OTP, EMAIL_OTP -> null;
+        };
+        if (method == null) {
+            throw new UnauthenticatedException("INVALID_CREDENTIALS");
+        }
+        return signedIn(signIn.completeSecondFactor(new SignInService.SecondFactorAttempt(body.getChallengeId(), method,
+                body.getCode(), clientIp(), request().getHeader(HttpHeaders.USER_AGENT))));
+    }
+
+    /** 200 with tokens, or 202 with the second-factor challenge (SDS 04 FI-02); no cookie before the second factor. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private ResponseEntity<TokenResponse> signedIn(SignInService.Result result) {
         return switch (result) {
             case SignInService.Result.SignedIn s -> tokens(s.grant());
+            case SignInService.Result.SecondFactorRequired r -> {
+                var methods = r.methods().stream().map(m -> TwoFactorChallenge.MethodsEnum.fromValue(m.name())).toList();
+                // The generated signature types the body as TokenResponse; the contract's 202 body is the challenge.
+                yield (ResponseEntity) ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
+                        .body(new TwoFactorChallenge(r.challengeId(), methods));
+            }
             case SignInService.Result.InvalidCredentials i -> throw new UnauthenticatedException("INVALID_CREDENTIALS");
             case SignInService.Result.Locked l -> throw new UnauthenticatedException("ACCOUNT_LOCKED", l.retryAfter());
+        };
+    }
+
+    /** BR-SEC-010: password and second factor again; PASSWORD_AND_OTP is not offered yet. */
+    @Override
+    public ResponseEntity<TokenResponse> stepUp(StepUpRequest body) {
+        TwoFactor.Method method = switch (body.getMethod()) {
+            case PASSWORD_AND_TOTP -> TwoFactor.Method.TOTP;
+            case PASSWORD_AND_RECOVERY_CODE -> TwoFactor.Method.RECOVERY_CODE;
+            case PASSWORD_AND_OTP -> null;
+        };
+        var result = signIn.stepUp(new SignInService.StepUpAttempt(CurrentSession.get(), body.getSecret(), method,
+                body.getCode(), clientIp()));
+        return switch (result) {
+            case SignInService.StepUpResult.SteppedUp s -> {
+                var grant = s.grant();
+                var tokens = new TokenResponse(grant.accessToken(), TokenResponse.TokenTypeEnum.BEARER,
+                        secondsUntil(grant.accessExpiresAt()),
+                        new ActiveContext(ActiveContext.TypeEnum.fromValue(grant.contextType().name())))
+                        .stepUpUntil(grant.stepUpUntil().atOffset(ZoneOffset.UTC));
+                yield ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tokens);
+            }
+            case SignInService.StepUpResult.EnrolmentRequired e ->
+                    throw new ForbiddenException("TWO_FACTOR_ENROLMENT_REQUIRED", "BR-SEC-010");
+            case SignInService.StepUpResult.InvalidCredentials i -> throw new UnauthenticatedException("INVALID_CREDENTIALS");
+            case SignInService.StepUpResult.Locked l -> throw new UnauthenticatedException("ACCOUNT_LOCKED", l.retryAfter());
+            case SignInService.StepUpResult.SessionEnded e -> throw new UnauthenticatedException("SESSION_REVOKED");
+        };
+    }
+
+    /** FR-AUTH-005: the same 202 for known and unknown identifiers (AC2). */
+    @Override
+    public ResponseEntity<VerificationChallenge> requestPasswordReset(PasswordResetRequest body) {
+        OtpChallenges.Issued issued = recovery.request(body.getIdentifier(), clientIp());
+        var dto = new VerificationChallenge(issued.id(), VerificationChallenge.ChannelEnum.fromValue(issued.channel().name()),
+                issued.expiresAt().atOffset(ZoneOffset.UTC))
+                .resendAvailableAt(issued.resendAvailableAt().atOffset(ZoneOffset.UTC));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore()).body(dto);
+    }
+
+    @Override
+    public ResponseEntity<Void> confirmPasswordReset(PasswordResetConfirmRequest body) {
+        return switch (recovery.confirm(body.getChallengeId(), body.getCode(), body.getNewPassword(), clientIp())) {
+            case CHANGED -> ResponseEntity.noContent().build();
+            case INVALID -> throw new RuleViolationException("OTP_INVALID", null);
+            case EXPIRED -> throw new RuleViolationException("OTP_EXPIRED", null);
+            case ATTEMPTS_EXCEEDED -> throw new RuleViolationException("OTP_ATTEMPTS_EXCEEDED", null);
         };
     }
 

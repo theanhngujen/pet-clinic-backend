@@ -129,7 +129,7 @@ flowchart TB
 - Images must be `linux/arm64` for the ARM VM (CI builds with buildx; verify arm64 availability of every third-party image, e.g. ClamAV, in sprint 0).
 - `Dockerfile`: multi-stage (Maven build with dependency cache → `eclipse-temurin:25-jre` runtime), non-root user, `HEALTHCHECK` on `/actuator/health/liveness`.
 - `docker-compose.yml`: services `api`, `postgres`, `caddy`, `clamav`; local overrides add `minio` and `mailpit`.
-- Configuration by environment variables only (12-factor): `PHSMS_DB_*`, `PHSMS_CORS_ORIGINS`, `PHSMS_JWT_KEYS`, `PHSMS_KEK`, `PHSMS_STORAGE_*`, `PHSMS_MAIL_*`, `PHSMS_SMS_*`. Secrets live in GitHub Environments and are written to the VM's root-only `.env` by the deploy job.
+- Configuration by environment variables only (12-factor): `PHSMS_DB_*`, `PHSMS_CORS_ORIGINS`, `PHSMS_HASH_PEPPER`, `PHSMS_JWT_SIGNING_JWK`, `PHSMS_FIELD_ENCRYPTION_KEYS` (key-encryption keys, `keyId:base64`, first one active; SDS 06 §6), `PHSMS_MESSAGING_CHANNEL`, `PHSMS_STORAGE_*`, `PHSMS_MAIL_*`, `PHSMS_SMS_*`. Secrets live in GitHub Environments and are written to the VM's root-only `.env` by the deploy job.
 - Flyway migrations run on application start (single instance); with > 1 instance, a one-off migration job runs before rollout.
 
 ## 4. CI/CD

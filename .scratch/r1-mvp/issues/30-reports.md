@@ -16,7 +16,7 @@ FR-RPT-001, FR-RPT-002, FR-RPT-005, FR-RPT-003 (S), FR-RPT-006..008 (S). Every `
 
 ## Tests
 
-TC-NFR-003, TC-NFR-025, TC-SEC-085
+TC-NFR-003, TC-NFR-025, TC-SEC-085, TC-SEC-054 (export)
 
 ## Approved scope (Q12, Q38, Q47)
 
@@ -29,3 +29,4 @@ Use published read models for tenant-scoped reports and apply role/clinical visi
 - Shared definition of done: slice paths added to `src/main/resources/openapi/openapi.yaml` first (OD-17); Flyway migration, RLS policy, grants and audit in the slice; listed tests automated and green; module boundaries verified.
 
 ## Comments
+- 2026-12-14: From PHS-04: the export part of TC-SEC-054 (exports require a recent step-up; `VerifiedSession.steppedUp(now)`).

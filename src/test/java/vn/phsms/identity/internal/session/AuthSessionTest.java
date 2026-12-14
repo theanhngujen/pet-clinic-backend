@@ -1,6 +1,7 @@
 package vn.phsms.identity.internal.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -79,5 +80,40 @@ class AuthSessionTest {
         assertThat(session.revokeReason()).isEqualTo("LOGOUT");
         assertThat(session.end(T0.plusSeconds(1))).isFalse();
         assertThat(session.refresh(false, T0.plusSeconds(2), IDLE)).isEqualTo(Refresh.ENDED);
+    }
+
+    @Test
+    void aPasswordResetOrTheUserEndsTheSessionWithTheirReason() {
+        AuthSession reset = started();
+        AuthSession revoked = started();
+
+        assertThat(reset.endForPasswordReset(T0)).isTrue();
+        assertThat(reset.revokeReason()).isEqualTo("PASSWORD_RESET");
+        assertThat(revoked.endByUser(T0)).isTrue();
+        assertThat(revoked.revokeReason()).isEqualTo("USER_REVOKED");
+        // The first reason stays.
+        assertThat(revoked.endForPasswordReset(T0.plusSeconds(1))).isFalse();
+        assertThat(revoked.revokeReason()).isEqualTo("USER_REVOKED");
+    }
+
+    @Test
+    void aStepUpCountsForFiveMinutes() {
+        AuthSession session = started();
+        Instant at = T0.plus(Duration.ofMinutes(3));
+
+        assertThat(session.stepUp(at)).isEqualTo(at.plus(Duration.ofMinutes(5)));
+        assertThat(session.stepUpAt()).isEqualTo(at);
+        assertThat(AuthSession.steppedUp(session.stepUpAt(), at.plus(Duration.ofMinutes(5)).minusMillis(1))).isTrue();
+        assertThat(AuthSession.steppedUp(session.stepUpAt(), at.plus(Duration.ofMinutes(5)))).isFalse();
+        assertThat(AuthSession.steppedUp(null, at)).isFalse();
+    }
+
+    @Test
+    void anEndedSessionCannotStepUp() {
+        AuthSession session = started();
+        session.end(T0);
+
+        assertThatThrownBy(() -> session.stepUp(T0.plusSeconds(1))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> started().stepUp(T0.plus(IDLE))).isInstanceOf(IllegalStateException.class);
     }
 }

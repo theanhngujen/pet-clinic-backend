@@ -33,7 +33,7 @@ class DatabaseBaselineIT extends PostgresIT {
     private static final List<String> GLOBAL_TABLES = List.of(
             // One platform identity per person across organizations (DEC-01, SDS 03 §5.1).
             "iam.user_account", "iam.user_contact", "iam.credential", "iam.otp_challenge", "iam.consent_record",
-            "iam.auth_session", "iam.refresh_token",
+            "iam.auth_session", "iam.refresh_token", "iam.totp_secret", "iam.login_challenge",
             // Platform and tenant events in one insert-only chain; org_id is nullable for platform events.
             // Tenant-scoped reads go through the audit query API (NFR-AUD-03, PHS-29).
             "audit.audit_event", "audit.audit_seal");

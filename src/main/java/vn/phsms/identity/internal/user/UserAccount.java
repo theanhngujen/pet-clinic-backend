@@ -117,6 +117,27 @@ final class UserAccount {
         lockedUntil = null;
     }
 
+    /**
+     * FR-AUTH-005: a new password chosen through a verified channel. It also clears the sign-in lockout (SDS 06 §2.1
+     * lockout row), since the owner has just proved control of the account.
+     */
+    void resetPassword(String newPasswordHash, Instant now) {
+        if (status != Status.ACTIVE) {
+            throw new IllegalStateException("Only an active user can reset the password: " + status);
+        }
+        passwordHash = Objects.requireNonNull(newPasswordHash);
+        passwordChangedAt = now;
+        failedSignIns = 0;
+        lockedUntil = null;
+    }
+
+    /** A verified, active contact whose value is {@code address}; emails match in any case. */
+    Optional<Contact> verifiedContact(String address) {
+        return contacts.stream().filter(c -> c.verifiedAt() != null && c.active())
+                .filter(c -> c.type().equals(EMAIL) ? c.value().equalsIgnoreCase(address) : c.value().equals(address))
+                .findFirst();
+    }
+
     /** A stronger hash of the same password (SDS 06 §2.1); the time the password was chosen stays. */
     void rehashPassword(String newPasswordHash) {
         passwordHash = Objects.requireNonNull(newPasswordHash);

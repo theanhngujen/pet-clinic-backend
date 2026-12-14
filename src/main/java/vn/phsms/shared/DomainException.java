@@ -8,8 +8,8 @@ import java.time.Duration;
  * the web adapter maps each subtype to its HTTP status (Q64).
  */
 public abstract sealed class DomainException extends RuntimeException
-        permits ConflictException, RateLimitedException, RuleViolationException, UnauthenticatedException,
-                ValidationException {
+        permits ConflictException, ForbiddenException, NotFoundException, RateLimitedException, RuleViolationException,
+                UnauthenticatedException, ValidationException {
 
     private final String code;
     private final String ruleId;

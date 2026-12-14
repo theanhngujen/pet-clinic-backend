@@ -26,6 +26,8 @@ security:
 tags:
   - name: auth
     description: Authentication, sessions and context (AUTH)
+  - name: account
+    description: Own account security, second factor and sessions (AUTH); any context (SDS 06 §2.4)
   - name: public
     description: Unauthenticated discovery (APT, ORG)
   - name: pets
@@ -128,6 +130,11 @@ paths:
       tags: [auth]
       operationId: completeTwoFactor
       summary: Complete sign-in with a second factor (FR-AUTH-006)
+      description: |
+        Exchanges the `challengeId` of a `202` sign-in answer and a TOTP or recovery code for tokens.
+        The challenge is valid 5 minutes and allows 5 attempts; a recovery code works once (TC-SEC-055).
+        A wrong, expired or used challenge or code is 401 `INVALID_CREDENTIALS`: sign in again.
+        Rate limited like `/auth/login` (SDS 06 §9).
       security: []
       requestBody:
         required: true
@@ -144,6 +151,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -187,6 +195,11 @@ paths:
       tags: [auth]
       operationId: stepUp
       summary: Re-authenticate for a sensitive action (BR-SEC-010)
+      description: |
+        Password and second factor again; the session counts as stepped up for 5 minutes (`stepUpUntil`).
+        A wrong password or code is 401 `INVALID_CREDENTIALS` and a wrong password counts towards the sign-in
+        lockout. Without an enrolled second factor the answer is 403 `TWO_FACTOR_ENROLMENT_REQUIRED`.
+        Rate limited like `/auth/login` (SDS 06 §9).
       requestBody:
         required: true
         content:
@@ -198,8 +211,144 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/password-resets:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      summary: Start password recovery through a verified channel (FR-AUTH-005)
+      description: |
+        Sends a one-time code to the verified phone or email given as `identifier`. The answer is the same
+        for an unknown identifier (FR-AUTH-005 AC2): a challenge whose code is never sent and never matches.
+        Send limits are those of contact verification (SDS 06 §9).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordResetRequest' }
+      responses:
+        '202':
+          description: A code was sent if the identifier belongs to an active account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationChallenge' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/password-resets/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmPasswordReset
+      summary: Set a new password with the recovery code (FR-AUTH-005)
+      description: |
+        On success every session of the account ends (FR-AUTH-005 AC1, BR-SEC-006), the sign-in lockout
+        is cleared and the user is notified on the verified phone. Wrong codes answer like contact verification.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordResetConfirmRequest' }
+      responses:
+        '204': { description: Password changed; all sessions ended. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /me/2fa/totp:
+    post:
+      tags: [account]
+      operationId: enrolTotp
+      summary: Start TOTP enrolment (FR-AUTH-006)
+      description: |
+        Creates a TOTP secret that stays pending until confirmed; an earlier pending secret is replaced.
+        409 `INVALID_STATE_TRANSITION` when TOTP is already enrolled. The secret is stored encrypted (NFR-SEC-05).
+      responses:
+        '201':
+          description: Secret to load into an authenticator app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TotpEnrolment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/2fa/totp/confirm:
+    post:
+      tags: [account]
+      operationId: confirmTotp
+      summary: Confirm TOTP enrolment and receive recovery codes (FR-AUTH-006)
+      description: |
+        A current code from the authenticator completes enrolment. The 10 single-use recovery codes appear
+        only in this answer; they are stored as keyed hashes. 409 `INVALID_STATE_TRANSITION` without a
+        pending enrolment, 422 `OTP_INVALID` for a wrong code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpConfirmRequest' }
+      responses:
+        '200':
+          description: Enrolled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryCodes' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /me/2fa/totp/disable:
+    post:
+      tags: [account]
+      operationId: disableTotp
+      summary: Remove TOTP and its recovery codes (FR-AUTH-006)
+      description: Requires a step-up within the last 5 minutes (403 `STEP_UP_REQUIRED`).
+      responses:
+        '204': { description: Disabled. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /me/sessions:
+    get:
+      tags: [account]
+      operationId: listMySessions
+      summary: List the caller's active sessions (FR-AUTH-007)
+      responses:
+        '200':
+          description: Active sessions, newest first, in one page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/SessionSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/sessions/{sessionId}/revoke:
+    post:
+      tags: [account]
+      operationId: revokeMySession
+      summary: End one of the caller's sessions, on any device (FR-AUTH-007)
+      description: Idempotent for an already ended session of the caller; another user's session is 404.
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '204': { description: Session ended. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /auth/context:
     post:
@@ -1200,9 +1349,53 @@ components:
       type: object
       required: [method, secret]
       properties:
-        method: { type: string, enum: [PASSWORD_AND_TOTP, PASSWORD_AND_OTP] }
-        secret: { type: string, writeOnly: true }
-        code: { type: string, writeOnly: true }
+        method:
+          type: string
+          enum: [PASSWORD_AND_TOTP, PASSWORD_AND_RECOVERY_CODE, PASSWORD_AND_OTP]
+          description: PASSWORD_AND_OTP (SMS or email code) is not offered yet and answers 403 TWO_FACTOR_ENROLMENT_REQUIRED.
+        secret: { type: string, writeOnly: true, description: The account password. }
+        code: { type: string, writeOnly: true, description: TOTP or recovery code, by method. }
+    PasswordResetRequest:
+      type: object
+      required: [identifier]
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 254
+          description: Verified phone (E.164) or email.
+    PasswordResetConfirmRequest:
+      type: object
+      required: [challengeId, code, newPassword]
+      properties:
+        challengeId: { $ref: '#/components/schemas/Uuid' }
+        code: { type: string, pattern: '^\d{6}$', writeOnly: true }
+        newPassword: { type: string, minLength: 8, maxLength: 128, writeOnly: true }
+    TotpEnrolment:
+      type: object
+      required: [secret, otpauthUri]
+      properties:
+        secret: { type: string, description: 'Base32 secret (RFC 4648, no padding): 160 bits, SHA-1, 6 digits, 30 s.' }
+        otpauthUri: { type: string, description: otpauth://totp URI for a QR code. }
+    RecoveryCodes:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items: { type: string }
+    SessionSummary:
+      type: object
+      required: [sessionId, contextType, createdAt, expiresAt, current]
+      properties:
+        sessionId: { $ref: '#/components/schemas/Uuid' }
+        contextType: { type: string, enum: [OWNER, STAFF, PLATFORM] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: When the session ends unless it is refreshed first. }
+        userAgent: { type: string }
+        current: { type: boolean, description: True for the session of the calling access token. }
     TokenResponse:
       type: object
       required: [accessToken, tokenType, expiresIn, context]

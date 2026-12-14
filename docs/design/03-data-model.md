@@ -47,7 +47,7 @@ This needs three connection pools (`app`, `jobs`, `xread`); report queries run o
 
 | Schema | Tables (R1 unless marked) |
 |---|---|
-| `iam` | user_account, user_contact, credential, otp_challenge, totp_secret, oauth_identity, auth_session, refresh_token, permission, role_template, role_template_permission, role_assignment, role_assignment_branch, consent_record, break_glass_grant |
+| `iam` | user_account, user_contact, credential, otp_challenge, totp_secret, login_challenge, oauth_identity, auth_session, refresh_token, permission, role_template, role_template_permission, role_assignment, role_assignment_branch, consent_record, break_glass_grant |
 | `org` | organization, organization_verification, branch, opening_hours, branch_closure, branch_policy_version, branch_public_profile, merchant_account, org_setting |
 | `staff` | employee, employment_period, employee_branch, qualification, capability, shift, unavailability, invitation |
 | `res` | resource, resource_status_period, resource_requirement, resource_reservation |
@@ -319,9 +319,10 @@ Notation: `!` = NOT NULL, `→` = FK. Common columns (§1) and `org_id` / `branc
 | user_contact | id!, user_id→!, type! (`PHONE`,`EMAIL`), value! (`citext`, E.164 for phone), verified_at, primary! | `uq_user_contact_verified (type, value) WHERE verified_at IS NOT NULL AND active` (BR-DAT-012); `ix (user_id)` |
 | credential | user_id→! PK, password_hash! (Argon2id PHC string), changed_at!, must_change! | – |
 | otp_challenge | id!, purpose! (`VERIFY_CONTACT`,`LOGIN_2FA`,`PASSWORD_RESET`,`STEP_UP`), channel!, destination_hash!, code_hash!, expires_at!, attempts!, consumed_at, ip_hash | `ix (destination_hash, created_at)` for resend cooldown (NFR-SEC-06) |
-| totp_secret | user_id→! PK, secret_enc! (bytea), key_id!, confirmed_at, recovery_codes_hash! (text[]) | – |
+| totp_secret | user_id→! PK, secret_enc! (bytea, AES-256-GCM envelope bound to the row), key_id!, confirmed_at, recovery_codes_hash! (text[], keyed hashes), last_used_step (TOTP replay guard), created_at! | `ck` recovery codes only once confirmed |
+| login_challenge | id!, user_id→!, expires_at! (5 min), attempts! (≤ 5), consumed_at, ip_hash, created_at! | `ix (user_id) WHERE consumed_at IS NULL`; the second step of a 2FA sign-in (SDS 06 §2.3); purged by J13 one day after expiry |
 | oauth_identity | id!, user_id→!, provider! (`GOOGLE`), subject! | `uq (provider, subject)` |
-| auth_session | id!, user_id→!, context_type! (`OWNER`,`STAFF`,`PLATFORM`), org_id, employee_id, branch_scope (uuid[]), amr! (text[]), step_up_at, idle_expires_at!, absolute_expires_at!, revoked_at, revoke_reason, user_agent, ip_hash | `ix (user_id) WHERE revoked_at IS NULL` |
+| auth_session | id!, user_id→!, context_type! (`OWNER`,`STAFF`,`PLATFORM`), org_id, employee_id, branch_scope (uuid[]), amr! (text[]), step_up_at, idle_expires_at!, absolute_expires_at!, revoked_at, revoke_reason (`LOGOUT`,`REFRESH_TOKEN_REUSE`,`PASSWORD_RESET`,`USER_REVOKED`), user_agent, ip_hash | `ix (user_id) WHERE revoked_at IS NULL` |
 | refresh_token | id!, session_id→!, family_id!, token_hash! (sha-256), issued_at!, used_at, expires_at! | `uq (token_hash)`; reuse of a used token revokes the family |
 | permission | code! PK (e.g. `encounter.finalize`), group!, field_class (`ADMIN_SUMMARY`,`CLINICAL`,`ALERTS`), privileged! | Seeded by migration (FR-AUTH-008) |
 | role_template | code! PK, scope_kind! (`ORG`,`BRANCH`,`PLATFORM`), privileged!, org_id (null = platform template; set for R2 custom roles) | – |

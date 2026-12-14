@@ -65,7 +65,7 @@ public class RegistrationService {
                 values (?, ?, 'PRIVACY_NOTICE', ?, ?)
                 """).params(Ids.newId(clock), userId, r.privacyNoticeVersion(), now.atOffset(ZoneOffset.UTC)).update();
         audit.record(AuditEntry.success(userId, "USER_REGISTERED", USER_ACCOUNT, userId, destination.ipHash()));
-        return otp.issue(userId, registered.phoneContactId(), destination, now);
+        return otp.issue(OtpChallenges.Purpose.VERIFY_CONTACT, userId, registered.phoneContactId(), destination, now);
     }
 
     public enum Outcome { VERIFIED, INVALID, EXPIRED, ATTEMPTS_EXCEEDED, DUPLICATE }
@@ -78,7 +78,7 @@ public class RegistrationService {
     public Outcome confirm(UUID challengeId, String code, String ip) {
         Instant now = clock.instant();
         String ipHash = otp.ipHash(ip);
-        var check = otp.check(challengeId, code, now);
+        var check = otp.check(OtpChallenges.Purpose.VERIFY_CONTACT, challengeId, code, now);
         Outcome outcome = switch (check.result()) {
             case INVALID -> Outcome.INVALID;
             case EXPIRED -> Outcome.EXPIRED;
