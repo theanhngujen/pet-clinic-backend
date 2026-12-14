@@ -114,6 +114,7 @@ class PasswordRecoveryIT extends ApiIT {
         var withNew = api.post("/auth/login", login(phone, NEW_PASSWORD));
         assertThat(withNew.status()).isEqualTo(200);
         assertThat(messages.lastSentTo(phone).orElseThrow().template()).isEqualTo("PASSWORD_CHANGED");
+        assertThat(messages.lastSentTo(phone).orElseThrow().params()).containsEntry("twoFactorRemoved", "false");
         String userId = SignedJWT.parse(withNew.json().get("accessToken").asText()).getJWTClaimsSet().getSubject();
         assertThat(SignInIT.auditActions(userId)).containsSubsequence("PASSWORD_RESET_REQUESTED", "PASSWORD_RESET");
     }

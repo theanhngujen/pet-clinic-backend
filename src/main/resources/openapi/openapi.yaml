@@ -247,7 +247,9 @@ paths:
       summary: Set a new password with the recovery code (FR-AUTH-005)
       description: |
         On success every session of the account ends (FR-AUTH-005 AC1, BR-SEC-006), the sign-in lockout
-        is cleared and the user is notified on the verified phone. Wrong codes answer like contact verification.
+        is cleared, TOTP and its recovery codes are removed (a lost or planted second factor must not outlive
+        the reset; the user enrols again) and the user is notified on the verified phone. Wrong codes answer
+        like contact verification.
       security: []
       requestBody:
         required: true
@@ -266,15 +268,24 @@ paths:
       summary: Start TOTP enrolment (FR-AUTH-006)
       description: |
         Creates a TOTP secret that stays pending until confirmed; an earlier pending secret is replaced.
+        The account password is required, so an access token alone cannot put a second factor on the account;
+        a wrong password counts towards the sign-in lockout (401 `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED`).
         409 `INVALID_STATE_TRANSITION` when TOTP is already enrolled. The secret is stored encrypted (NFR-SEC-05).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TotpEnrolmentRequest' }
       responses:
         '201':
           description: Secret to load into an authenticator app.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TotpEnrolment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /me/2fa/totp/confirm:
     post:
@@ -1355,6 +1366,11 @@ components:
           description: PASSWORD_AND_OTP (SMS or email code) is not offered yet and answers 403 TWO_FACTOR_ENROLMENT_REQUIRED.
         secret: { type: string, writeOnly: true, description: The account password. }
         code: { type: string, writeOnly: true, description: TOTP or recovery code, by method. }
+    TotpEnrolmentRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, writeOnly: true, minLength: 1, maxLength: 128, description: The account password. }
     PasswordResetRequest:
       type: object
       required: [identifier]

@@ -170,7 +170,7 @@ public class SignInService {
         if (attempt.method() == null || !twoFactor.isEnrolled(userId)) {
             return new StepUpResult.EnrolmentRequired();
         }
-        Authentication outcome = users.reauthenticate(userId, attempt.password());
+        Authentication outcome = users.reauthenticate(userId, attempt.password(), true);
         if (outcome instanceof Authentication.Authenticated) {
             outcome = users.completeSecondStep(userId, () -> twoFactor.verify(userId, attempt.method(), attempt.code()));
         }
@@ -186,6 +186,35 @@ public class SignInService {
                         return new StepUpResult.SteppedUp(grant);
                     })
                     .orElseGet(StepUpResult.SessionEnded::new);
+        };
+    }
+
+    public sealed interface EnrolmentResult {
+        record Started(TwoFactor.Enrolment enrolment) implements EnrolmentResult {
+        }
+
+        record InvalidCredentials() implements EnrolmentResult {
+        }
+
+        record Locked(Duration retryAfter) implements EnrolmentResult {
+        }
+    }
+
+    /**
+     * FR-AUTH-006, THR-12: starts TOTP enrolment after the password is given again, so an access token alone cannot
+     * put a second factor on the account and lock its owner out. A wrong password counts towards the sign-in lockout.
+     * Failures return normally so the failure count and their audit events commit; an enrolled user gets
+     * {@code INVALID_STATE_TRANSITION} from {@link TwoFactor#enrol}.
+     */
+    @Transactional
+    public EnrolmentResult startTotpEnrolment(UUID userId, String password, String ip) {
+        String ipHash = hasher.ipHash(ip);
+        return switch (users.reauthenticate(userId, password, false)) {
+            case Authentication.Refused r -> switch (refused(r, "TWO_FACTOR_ENROLMENT_FAILED", ipHash)) {
+                case Result.Locked l -> new EnrolmentResult.Locked(l.retryAfter());
+                default -> new EnrolmentResult.InvalidCredentials();
+            };
+            case Authentication.Authenticated a -> new EnrolmentResult.Started(twoFactor.enrol(userId));
         };
     }
 

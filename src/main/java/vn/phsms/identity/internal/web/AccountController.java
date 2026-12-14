@@ -8,6 +8,8 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import vn.phsms.api.AccountApi;
 import vn.phsms.api.model.ListMySessions200Response;
@@ -15,12 +17,15 @@ import vn.phsms.api.model.OtpConfirmRequest;
 import vn.phsms.api.model.RecoveryCodes;
 import vn.phsms.api.model.SessionSummary;
 import vn.phsms.api.model.TotpEnrolment;
+import vn.phsms.api.model.TotpEnrolmentRequest;
 import vn.phsms.identity.internal.session.SessionInfo;
 import vn.phsms.identity.internal.session.Sessions;
 import vn.phsms.identity.internal.session.VerifiedSession;
+import vn.phsms.identity.internal.signin.SignInService;
 import vn.phsms.identity.internal.twofactor.TwoFactor;
 import vn.phsms.shared.ForbiddenException;
 import vn.phsms.shared.NotFoundException;
+import vn.phsms.shared.UnauthenticatedException;
 
 /**
  * The caller's own account security (SDS 06 §2.4 account endpoints, any context): second factor and sessions
@@ -30,20 +35,30 @@ import vn.phsms.shared.NotFoundException;
 class AccountController implements AccountApi {
 
     private final TwoFactor twoFactor;
+    private final SignInService signIn;
     private final Sessions sessions;
     private final Clock clock;
 
-    AccountController(TwoFactor twoFactor, Sessions sessions, Clock clock) {
+    AccountController(TwoFactor twoFactor, SignInService signIn, Sessions sessions, Clock clock) {
         this.twoFactor = twoFactor;
+        this.signIn = signIn;
         this.sessions = sessions;
         this.clock = clock;
     }
 
+    /** THR-12: the password again, so an access token alone cannot plant a second factor. */
     @Override
-    public ResponseEntity<TotpEnrolment> enrolTotp() {
-        var enrolment = twoFactor.enrol(CurrentSession.get().userId());
-        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-                .body(new TotpEnrolment(enrolment.secret(), enrolment.otpauthUri()));
+    public ResponseEntity<TotpEnrolment> enrolTotp(TotpEnrolmentRequest body) {
+        String ip = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest()
+                .getRemoteAddr();
+        return switch (signIn.startTotpEnrolment(CurrentSession.get().userId(), body.getPassword(), ip)) {
+            case SignInService.EnrolmentResult.Started s -> ResponseEntity.status(HttpStatus.CREATED)
+                    .cacheControl(CacheControl.noStore())
+                    .body(new TotpEnrolment(s.enrolment().secret(), s.enrolment().otpauthUri()));
+            case SignInService.EnrolmentResult.InvalidCredentials i ->
+                    throw new UnauthenticatedException("INVALID_CREDENTIALS");
+            case SignInService.EnrolmentResult.Locked l -> throw new UnauthenticatedException("ACCOUNT_LOCKED", l.retryAfter());
+        };
     }
 
     @Override

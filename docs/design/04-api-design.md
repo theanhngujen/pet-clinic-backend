@@ -148,7 +148,7 @@ All paths are relative to `/api/v1`. "Idem" marks commands that require `Idempot
 | POST | /auth/oauth/google | Google sign-in (PKCE code exchange) | FR-AUTH-004 |
 | POST | /auth/password-resets · /auth/password-resets/confirm | Recover password | FR-AUTH-005 |
 | POST | /auth/login/2fa · /auth/step-up | Second factor at sign-in; re-authentication for sensitive actions | FR-AUTH-006 |
-| POST | /me/2fa/totp · /me/2fa/totp/confirm · /me/2fa/totp/disable | Enrol, confirm, disable TOTP (step-up to disable) | FR-AUTH-006 |
+| POST | /me/2fa/totp · /me/2fa/totp/confirm · /me/2fa/totp/disable | Enrol (password again), confirm, disable TOTP (step-up to disable) | FR-AUTH-006 |
 | POST | /auth/refresh · /auth/logout | Rotate refresh token; end session | FR-AUTH-007 |
 | GET, POST | /me/sessions · /me/sessions/{id}/revoke | List and revoke own sessions | FR-AUTH-007 |
 | GET | /permissions · /role-templates | Permission catalogue and role templates | FR-AUTH-008 |

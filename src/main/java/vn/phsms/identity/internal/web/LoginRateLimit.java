@@ -20,7 +20,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import vn.phsms.shared.web.Problems;
 
 /**
- * Sign-in, second-factor and step-up attempts per client address, each operation with its own one-minute fixed window
+ * Sign-in, second-factor, step-up and TOTP-enrolment attempts (all take a password or code) per client address,
+ * each operation with its own one-minute fixed window
  * (SDS 06 §9: 10 / min / IP, PROPOSED).
  * In process, as SDS 11 DA-03 allows for one instance. The per-identifier limit is the account lockout
  * (SDS 06 §2.1 aligns it with N). Every answer carries {@code RateLimit-*} headers (SDS 04 §4).
@@ -29,7 +30,8 @@ final class LoginRateLimit extends OncePerRequestFilter {
 
     static final Duration WINDOW = Duration.ofMinutes(1);
     private static final RequestMatcher LIMITED = new OrRequestMatcher(AuthPaths.post(AuthPaths.LOGIN),
-            AuthPaths.post(AuthPaths.LOGIN_SECOND_FACTOR), AuthPaths.post(AuthPaths.STEP_UP));
+            AuthPaths.post(AuthPaths.LOGIN_SECOND_FACTOR), AuthPaths.post(AuthPaths.STEP_UP),
+            AuthPaths.post(AuthPaths.TOTP_ENROLMENT));
     /** Above this many tracked addresses, finished windows are dropped. */
     private static final int PRUNE_ABOVE = 10_000;
 

@@ -110,6 +110,25 @@ public class TwoFactor {
     }
 
     /**
+     * FR-AUTH-005, THR-12: a password reset through a verified channel removes TOTP, pending or confirmed, with its
+     * recovery codes, so a lost authenticator or one planted with a stolen token does not outlive the reset; the user
+     * enrols again. Runs in the caller's transaction; true when a confirmed second factor was removed.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean removeForPasswordReset(UUID userId) {
+        Optional<SecondFactor> found = factors.findForUpdate(userId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        factors.delete(userId);
+        boolean confirmed = found.get().isConfirmed();
+        if (confirmed) {
+            audit.record(AuditEntry.success(userId, "TWO_FACTOR_DISABLED", USER_ACCOUNT, userId, null));
+        }
+        return confirmed;
+    }
+
+    /**
      * Checks a second factor at sign-in or step-up, in the caller's transaction. A TOTP code is accepted once; a
      * recovery code is used up. False for anything else, including a user without a confirmed second factor.
      */

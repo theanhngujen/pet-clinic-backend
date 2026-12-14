@@ -159,12 +159,13 @@ public class Users {
     }
 
     /**
-     * Step-up (BR-SEC-010): checks the password of a signed-in user with the same lockout as sign-in, so a stolen
-     * access token cannot be used to guess the password. A user that is no longer active is refused. A right password
-     * keeps the failure count; the step-up always goes on to {@link #completeSecondStep}, which clears it.
+     * Step-up (BR-SEC-010) and TOTP enrolment: checks the password of a signed-in user with the same lockout as
+     * sign-in, so a stolen access token cannot be used to guess the password or to act alone. A user that is no
+     * longer active is refused. When {@code secondStepFollows}, a right password keeps the failure count and
+     * {@link #completeSecondStep} clears it; otherwise a right password clears it as a sign-in does.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Authentication reauthenticate(UUID userId, String password) {
+    public Authentication reauthenticate(UUID userId, String password, boolean secondStepFollows) {
         Instant now = clock.instant();
         Optional<UserAccount> found = accounts.findById(userId).filter(a -> a.status() == UserAccount.Status.ACTIVE);
         if (found.isEmpty()) {
@@ -180,6 +181,10 @@ public class Users {
             NewLock lock = account.recordFailedSignIn(now).orElse(null);
             accounts.save(account, now);
             return new Authentication.Refused(userId, Refusal.INVALID_CREDENTIALS, null, lock);
+        }
+        if (!secondStepFollows) {
+            account.recordSuccessfulSignIn();
+            accounts.save(account, now);
         }
         return new Authentication.Authenticated(userId);
     }

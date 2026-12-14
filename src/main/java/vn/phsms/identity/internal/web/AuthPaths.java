@@ -15,6 +15,8 @@ final class AuthPaths {
     static final String LOGOUT = "/api/v1/auth/logout";
     static final String LOGIN_SECOND_FACTOR = "/api/v1/auth/login/2fa";
     static final String STEP_UP = "/api/v1/auth/step-up";
+    /** Takes the password again (THR-12), so it is rate limited like sign-in. */
+    static final String TOTP_ENROLMENT = "/api/v1/me/2fa/totp";
 
     /** Operations the contract declares with {@code security: []} or the refresh cookie (SDS 04 §2). */
     static final String[] PUBLIC = {

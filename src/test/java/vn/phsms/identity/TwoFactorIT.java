@@ -25,6 +25,8 @@ import vn.phsms.support.TotpCodes;
 class TwoFactorIT extends ApiIT {
 
     private static final String COOKIE = "__Secure-phsms_rt";
+    /** The enrolment request with the account password. */
+    private static final String ENROL = "{\"password\":\"" + PASSWORD + "\"}";
 
     /** An account with confirmed TOTP: its phone, secret and recovery codes. */
     private record Enrolled(String phone, String secret, List<String> recoveryCodes, Map<String, String> bearer,
@@ -36,7 +38,7 @@ class TwoFactorIT extends ApiIT {
         String phone = activeAccount();
         var signedIn = signIn(phone);
         Map<String, String> bearer = bearer(signedIn);
-        var enrolment = api.send("POST", "/me/2fa/totp", null, bearer).conformsTo("enrolTotp");
+        var enrolment = api.send("POST", "/me/2fa/totp", ENROL, bearer).conformsTo("enrolTotp");
         assertThat(enrolment.status()).isEqualTo(201);
         String secret = enrolment.json().get("secret").asText();
         var confirmed = api.send("POST", "/me/2fa/totp/confirm", codeBody(TotpCodes.at(secret, clock.instant())), bearer)
@@ -231,7 +233,7 @@ class TwoFactorIT extends ApiIT {
             account.recoveryCodes().forEach(rc -> assertThat(hashes).doesNotContain(rc));
         }
         // Not in later answers: a new enrolment is refused instead of showing the secret again.
-        var again = api.send("POST", "/me/2fa/totp", null, bearer(signedIn)).conformsTo("enrolTotp");
+        var again = api.send("POST", "/me/2fa/totp", ENROL, bearer(signedIn)).conformsTo("enrolTotp");
         assertThat(again.status()).isEqualTo(409);
         assertThat(code(again)).isEqualTo("INVALID_STATE_TRANSITION");
         assertThat(again.body()).doesNotContain(account.secret());
@@ -247,7 +249,7 @@ class TwoFactorIT extends ApiIT {
                 .conformsTo("confirmTotp");
         assertThat(nothingPending.status()).isEqualTo(409);
 
-        String secret = api.send("POST", "/me/2fa/totp", null, bearer).json().get("secret").asText();
+        String secret = api.send("POST", "/me/2fa/totp", ENROL, bearer).json().get("secret").asText();
         String right = TotpCodes.at(secret, clock.instant());
         var wrong = api.send("POST", "/me/2fa/totp/confirm", codeBody(right.equals("000000") ? "111111" : "000000"),
                 bearer).conformsTo("confirmTotp");
@@ -261,12 +263,57 @@ class TwoFactorIT extends ApiIT {
     void theOtpauthUriCarriesTheSecretAndTheAppSettings() {
         Map<String, String> bearer = bearer(signIn(activeAccount()));
 
-        JsonNode enrolment = api.send("POST", "/me/2fa/totp", null, bearer).json();
+        JsonNode enrolment = api.send("POST", "/me/2fa/totp", ENROL, bearer).json();
 
         String secret = enrolment.get("secret").asText();
         assertThat(secret).matches("[A-Z2-7]{32}");
         assertThat(enrolment.get("otpauthUri").asText()).isEqualTo("otpauth://totp/PHSMS?secret=" + secret
                 + "&issuer=PHSMS&algorithm=SHA1&digits=6&period=30");
+    }
+
+    @Test
+    @Tag("THR-12")
+    void enrolmentNeedsThePasswordSoATokenAloneCannotPlantASecondFactor() {
+        String phone = activeAccount();
+        Map<String, String> bearer = bearer(signIn(phone));
+
+        var missing = api.send("POST", "/me/2fa/totp", null, bearer).conformsTo("enrolTotp");
+        var wrong = api.send("POST", "/me/2fa/totp", "{\"password\":\"not the password\"}", bearer)
+                .conformsTo("enrolTotp");
+
+        assertThat(missing.status()).isEqualTo(400);
+        assertThat(wrong.status()).isEqualTo(401);
+        assertThat(code(wrong)).isEqualTo("INVALID_CREDENTIALS");
+        for (int i = 0; i < 4; i++) {
+            api.send("POST", "/me/2fa/totp", "{\"password\":\"wrong " + i + "\"}", bearer);
+        }
+        var locked = api.send("POST", "/me/2fa/totp", ENROL, bearer).conformsTo("enrolTotp");
+        assertThat(locked.status()).isEqualTo(401);
+        assertThat(code(locked)).isEqualTo("ACCOUNT_LOCKED");
+    }
+
+    @Test
+    @Tag("FR-AUTH-005")
+    void aPasswordResetRemovesTotpAndTellsTheUser() {
+        Enrolled account = enrolled();
+        // The OTP cooldown of the registration code applies to the same phone.
+        clock.advance(Duration.ofMinutes(1));
+        String challengeId = api.post("/auth/password-resets", "{\"identifier\":\"" + account.phone() + "\"}")
+                .json().get("challengeId").asText();
+        String newPassword = "a brand new passphrase";
+        assertThat(api.post("/auth/password-resets/confirm", """
+                {"challengeId":"%s","code":"%s","newPassword":"%s"}
+                """.formatted(challengeId, sentCode(account.phone()), newPassword).strip()).status())
+                .isEqualTo(204);
+
+        var notice = messages.lastSentTo(account.phone()).orElseThrow();
+        assertThat(notice.template()).isEqualTo("PASSWORD_CHANGED");
+        assertThat(notice.params()).containsEntry("twoFactorRemoved", "true");
+        // The planted or lost authenticator no longer stands between the owner and the account.
+        var signedIn = api.post("/auth/login", login(account.phone(), newPassword));
+        assertThat(signedIn.status()).isEqualTo(200);
+        assertThat(stepUp(bearer(signedIn), "PASSWORD_AND_TOTP", newPassword, totpNow(account)).status())
+                .isEqualTo(403);
     }
 
     @Test
@@ -383,5 +430,11 @@ class TwoFactorIT extends ApiIT {
         assertThat(last.header("RateLimit-Limit")).isEqualTo("10");
         // Each operation has its own window: sign-in from the same address still works.
         assertThat(signIn(activeAccount()).status()).isEqualTo(200);
+        // TOTP enrolment takes the password too, so it is limited the same way.
+        Api.Response enrolment = null;
+        for (int i = 0; i < 11; i++) {
+            enrolment = api.send("POST", "/me/2fa/totp", ENROL, bearer);
+        }
+        assertThat(enrolment.status()).isEqualTo(429);
     }
 }
