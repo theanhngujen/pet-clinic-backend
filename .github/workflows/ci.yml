@@ -1,0 +1,53 @@
+# CI gates. Tools run from their official container images to avoid unpinned actions.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Maven verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - run: ./mvnw -B verify
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact --exit-code 1
+
+  image:
+    name: arm64 image + Trivy
+    needs: [build, contract, secrets]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build linux/arm64 image
+        run: docker buildx build --platform linux/arm64 -t "phsms-api:${GITHUB_SHA}" --load .
+      - name: Trivy scan (fails on fixable critical/high)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image
+          --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH "phsms-api:${GITHUB_SHA}"
+      # Push to GHCR and staging deploy are added once the repository, registry and VM exist.
