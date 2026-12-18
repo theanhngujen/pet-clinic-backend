@@ -29,7 +29,7 @@ class CustomerPetController {
     @PostMapping
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     ResponseEntity<PetResponse> add(@PathVariable UUID customerId, @Valid @RequestBody PetRequest request) {
-        var pet = pets.addOfCustomer(customerId, request.details());
+        var pet = pets.addToCustomer(customerId, request.details());
         return ResponseEntity.created(PetController.locationOf(pet)).body(PetResponse.of(pet));
     }
 

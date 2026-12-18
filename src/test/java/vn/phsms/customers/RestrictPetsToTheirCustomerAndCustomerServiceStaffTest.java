@@ -1,7 +1,6 @@
 package vn.phsms.customers;
 
 import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.PETS_OF_CUSTOMER;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.requestAddOwnPet;
@@ -10,6 +9,7 @@ import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.customers.PetsApi.requestOwnPets;
 import static vn.phsms.customers.PetsApi.requestPet;
+import static vn.phsms.customers.PetsApi.requestPetsOfCustomer;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -29,8 +29,7 @@ class RestrictPetsToTheirCustomerAndCustomerServiceStaffTest extends ApiTest {
 
         // when
         var added = requestAddPetOfCustomer(notCustomerServiceStaff, customerId, dog("Lạc"));
-        var listed =
-                notCustomerServiceStaff.get().uri(PETS_OF_CUSTOMER, customerId).exchange();
+        var listed = requestPetsOfCustomer(notCustomerServiceStaff, customerId);
 
         // then
         added.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");

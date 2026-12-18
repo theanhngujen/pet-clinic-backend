@@ -1,13 +1,13 @@
 package vn.phsms.customers;
 
 import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.PETS_OF_CUSTOMER;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.customers.PetsApi.requestOwnPets;
 import static vn.phsms.customers.PetsApi.requestPet;
+import static vn.phsms.customers.PetsApi.requestPetsOfCustomer;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -57,10 +57,7 @@ class MarkPetNoLongerActiveTest extends ApiTest {
 
         // then
         response.expectStatus().isOk().expectBody().jsonPath("$.status").isEqualTo(status);
-        customerServiceStaff
-                .get()
-                .uri(PETS_OF_CUSTOMER, customerId)
-                .exchange()
+        requestPetsOfCustomer(customerServiceStaff, customerId)
                 .expectStatus()
                 .isOk()
                 .expectBody()
@@ -72,8 +69,8 @@ class MarkPetNoLongerActiveTest extends ApiTest {
     @CsvSource({"mark-deceased", "mark-no-longer-owned"})
     void customer_cannot_mark_the_pet_of_another_customer(String stateChange) {
         // given
-        var owner = signedIn(signInCustomer(uniquePhoneNumber()));
-        var petId = addOwnPet(owner, dog("Sen"));
+        var customer = signedIn(signInCustomer(uniquePhoneNumber()));
+        var petId = addOwnPet(customer, dog("Sen"));
         var anotherCustomer = signedIn(signInCustomer(uniquePhoneNumber()));
 
         // when
@@ -81,7 +78,7 @@ class MarkPetNoLongerActiveTest extends ApiTest {
 
         // then
         response.expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("pet-not-found");
-        requestPet(owner, petId)
+        requestPet(customer, petId)
                 .expectStatus()
                 .isOk()
                 .expectBody()

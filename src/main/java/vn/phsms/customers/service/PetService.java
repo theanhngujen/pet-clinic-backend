@@ -52,7 +52,7 @@ public class PetService {
 
     /** Adds a Pet to this Customer, who may have no Customer Account; fails with customer-not-found. */
     @Transactional
-    public Pet addOfCustomer(UUID customerId, PetDetails details) {
+    public Pet addToCustomer(UUID customerId, PetDetails details) {
         return add(customers.get(customerId), details);
     }
 
@@ -84,8 +84,9 @@ public class PetService {
     public Pet markDeceased(UUID id) {
         var pet = get(id);
         pet.markDeceased();
+        var marked = pets.saveAndFlush(pet);
         log.info("Marked Pet {} as deceased", pet.id());
-        return pets.saveAndFlush(pet);
+        return marked;
     }
 
     /** Marks the Pet as no longer owned by its Customer, which leaves it out of the lists of active Pets. */
@@ -93,8 +94,9 @@ public class PetService {
     public Pet markNoLongerOwned(UUID id) {
         var pet = get(id);
         pet.markNoLongerOwned();
+        var marked = pets.saveAndFlush(pet);
         log.info("Marked Pet {} as no longer owned", pet.id());
-        return pets.saveAndFlush(pet);
+        return marked;
     }
 
     private boolean reachableByCurrentActor(Pet pet) {

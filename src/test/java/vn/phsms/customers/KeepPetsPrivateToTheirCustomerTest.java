@@ -16,8 +16,8 @@ class KeepPetsPrivateToTheirCustomerTest extends ApiTest {
     @Test
     void customer_cannot_see_the_pet_of_another_customer() {
         // given
-        var owner = signedIn(signInCustomer(uniquePhoneNumber()));
-        var petId = addOwnPet(owner, dog("Đốm"));
+        var customer = signedIn(signInCustomer(uniquePhoneNumber()));
+        var petId = addOwnPet(customer, dog("Đốm"));
         var anotherCustomer = signedIn(signInCustomer(uniquePhoneNumber()));
 
         // when
@@ -36,17 +36,19 @@ class KeepPetsPrivateToTheirCustomerTest extends ApiTest {
     @Test
     void customer_cannot_edit_the_pet_of_another_customer() {
         // given
-        var owner = signedIn(signInCustomer(uniquePhoneNumber()));
-        var petId = addOwnPet(owner, dog("Mít"));
+        var customer = signedIn(signInCustomer(uniquePhoneNumber()));
+        var petId = addOwnPet(customer, dog("Mít"));
         var anotherCustomer = signedIn(signInCustomer(uniquePhoneNumber()));
 
         // when
         var response = requestEditPet(
-                anotherCustomer, petId, Map.of("name", "Taken", "species", "DOG", "version", versionOf(owner, petId)));
+                anotherCustomer,
+                petId,
+                Map.of("name", "Taken", "species", "DOG", "version", versionOf(customer, petId)));
 
         // then
         response.expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("pet-not-found");
-        requestPet(owner, petId)
+        requestPet(customer, petId)
                 .expectStatus()
                 .isOk()
                 .expectBody()

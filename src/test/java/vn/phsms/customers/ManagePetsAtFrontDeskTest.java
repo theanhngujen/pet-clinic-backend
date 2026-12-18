@@ -1,13 +1,13 @@
 package vn.phsms.customers;
 
 import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.PETS_OF_CUSTOMER;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.requestAddPetOfCustomer;
 import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.requestOwnPets;
+import static vn.phsms.customers.PetsApi.requestPetsOfCustomer;
 import static vn.phsms.customers.PetsApi.versionOf;
 
 import java.util.Map;
@@ -37,10 +37,7 @@ class ManagePetsAtFrontDeskTest extends ApiTest {
                 .isEqualTo("Na")
                 .jsonPath("$.status")
                 .isEqualTo("ACTIVE");
-        customerServiceStaff
-                .get()
-                .uri(PETS_OF_CUSTOMER, customerId)
-                .exchange()
+        requestPetsOfCustomer(customerServiceStaff, customerId)
                 .expectStatus()
                 .isOk()
                 .expectBody()

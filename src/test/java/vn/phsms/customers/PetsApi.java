@@ -53,6 +53,10 @@ final class PetsApi {
         return idOf(requestAddPetOfCustomer(customerServiceStaff, customerId, pet));
     }
 
+    static ResponseSpec requestPetsOfCustomer(RestTestClient client, UUID customerId) {
+        return client.get().uri(PETS_OF_CUSTOMER, customerId).exchange();
+    }
+
     static ResponseSpec requestOwnPets(RestTestClient customer) {
         return customer.get().uri(OWN_PETS).exchange();
     }
