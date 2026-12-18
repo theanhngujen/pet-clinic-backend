@@ -21,6 +21,15 @@ spring:
       ddl-auto: validate
 
 phsms:
+  security:
+    # Keys every password hash; at least 32 random characters.
+    hash-pepper: ${PHSMS_HASH_PEPPER}
+    # Signs access tokens: a private P-256 JWK with a kid.
+    jwt-signing-jwk: ${PHSMS_JWT_SIGNING_JWK}
+  # Creates the first Admin on startup if no Admin exists; ignored afterwards and safe to remove.
+  first-admin:
+    username: ${PHSMS_FIRST_ADMIN_USERNAME:}
+    password: ${PHSMS_FIRST_ADMIN_PASSWORD:}
   # Scheduled jobs and ShedLock use their own pool, under the jobs role.
   jobs:
     datasource:

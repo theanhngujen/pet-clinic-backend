@@ -26,7 +26,8 @@ class CorrelateRequestLogsTest extends ApiTest {
         var correlationId = "client-7f3a9c";
 
         // when
-        var response = api.post()
+        var response = asFirstAdmin()
+                .post()
                 .uri(ProbeController.PATH)
                 .header(HEADER, correlationId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -47,7 +48,8 @@ class CorrelateRequestLogsTest extends ApiTest {
         var requestWithoutCorrelationId = Map.of("name", "Milo");
 
         // when
-        var result = api.post()
+        var result = asFirstAdmin()
+                .post()
                 .uri(ProbeController.PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(requestWithoutCorrelationId)
@@ -69,7 +71,8 @@ class CorrelateRequestLogsTest extends ApiTest {
         var unsafeCorrelationId = "<script> value with spaces";
 
         // when
-        var result = api.post()
+        var result = asFirstAdmin()
+                .post()
                 .uri(ProbeController.PATH)
                 .header(HEADER, unsafeCorrelationId)
                 .contentType(MediaType.APPLICATION_JSON)

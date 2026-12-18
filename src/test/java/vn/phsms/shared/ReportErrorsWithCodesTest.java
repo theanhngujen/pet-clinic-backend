@@ -17,7 +17,7 @@ class ReportErrorsWithCodesTest extends ApiTest {
         var unknownRoute = "/api/v1/no-such-resource";
 
         // when
-        var response = api.get().uri(unknownRoute).exchange();
+        var response = asFirstAdmin().get().uri(unknownRoute).exchange();
 
         // then
         response.expectStatus()
@@ -41,7 +41,8 @@ class ReportErrorsWithCodesTest extends ApiTest {
         var requestWithBlankName = Map.of("name", " ");
 
         // when
-        var response = api.post()
+        var response = asFirstAdmin()
+                .post()
                 .uri(ProbeController.PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(requestWithBlankName)
@@ -71,7 +72,8 @@ class ReportErrorsWithCodesTest extends ApiTest {
         var ruleBrokenByThisRequest = "slot-full";
 
         // when
-        var response = api.post()
+        var response = asFirstAdmin()
+                .post()
                 .uri(ProbeController.DOMAIN_RULE_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("code", ruleBrokenByThisRequest))
@@ -99,7 +101,7 @@ class ReportErrorsWithCodesTest extends ApiTest {
         var failingEndpoint = ProbeController.FAILURE_PATH;
 
         // when
-        var response = api.post().uri(failingEndpoint).exchange();
+        var response = asFirstAdmin().post().uri(failingEndpoint).exchange();
 
         // then
         response.expectStatus()
@@ -121,7 +123,8 @@ class ReportErrorsWithCodesTest extends ApiTest {
         var malformedJson = "{\"name\":";
 
         // when
-        var response = api.post()
+        var response = asFirstAdmin()
+                .post()
                 .uri(ProbeController.PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(malformedJson)
@@ -129,5 +132,27 @@ class ReportErrorsWithCodesTest extends ApiTest {
 
         // then
         response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("malformed-request");
+    }
+
+    @Test
+    void request_rejected_before_reaching_the_api_still_returns_problem_details_with_a_code() {
+        // given
+        var pathTheFirewallRejects = "/api/v1/staff/me;jsessionid=abc";
+
+        // when
+        var response = api.get().uri(pathTheFirewallRejects).exchange();
+
+        // then
+        response.expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.status")
+                .isEqualTo(400)
+                .jsonPath("$.code")
+                .isEqualTo("invalid-request")
+                .jsonPath("$.timestamp")
+                .isNotEmpty();
     }
 }
