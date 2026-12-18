@@ -34,7 +34,7 @@ jobs:
 
   image:
     name: arm64 image + Trivy
-    needs: [build, contract, secrets]
+    needs: [build, secrets]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
