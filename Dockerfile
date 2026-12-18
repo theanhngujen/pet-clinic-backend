@@ -15,7 +15,10 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
 
 FROM eclipse-temurin:25-jre
 # Apply fixed OS security updates between base-image releases (Trivy gate).
+# Ubuntu ships the Pebble service manager outside apt, so upgrades never patch it; the JVM is the entrypoint and
+# never uses it, so it is removed.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/bin/pebble /var/lib/pebble \
  && groupadd --system phsms && useradd --system --gid phsms --no-create-home phsms
 WORKDIR /app
 COPY --from=build /src/extracted/dependencies/ ./
