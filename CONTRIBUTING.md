@@ -16,6 +16,7 @@ How code gets into this repository. Domain vocabulary is in [GLOSSARY.md](GLOSSA
 - Before pushing directly to `main`, run `.\mvnw.cmd spotless:apply` and `.\mvnw.cmd verify` locally. CI runs after the push. If `main` goes red, fixing it comes before anything else.
 - On your own branch you may `git push --force-with-lease` after a rebase. Never force-push `main`.
 - Branch commits can be messy: pull requests are squash-merged.
+- A branch may start from another unmerged branch; its pull request then targets that branch. Once the parent is squash-merged, run `git rebase --onto main <parent branch>` on the child and force-push it with lease, or its pull request shows the parent's commits again.
 - Never commit secrets such as `.env`. The gitleaks job in CI fails the build if one slips in.
 - There are no git hooks. CI is the final check.
 
@@ -70,6 +71,8 @@ Refs #14
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
+- An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice.
+- Expose an entity's `@Version` under another name, such as `savedVersion()`: Spring Data calls a method named after the field to tell new entities from saved ones.
 
 ### Tests
 
@@ -79,6 +82,7 @@ Refs #14
 - Separate each test into given, when, and then sections.
 - One PostgreSQL database serves the whole test run and is never reset. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
+- The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
 
 ### Logging
 

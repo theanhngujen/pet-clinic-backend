@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 
 /**
@@ -41,6 +43,13 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, WebRequest request) {
         return respond(ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage()), ex.code(), request);
+    }
+
+    /** Two saves of the same version raced and this one lost: the client should read the record again and retry. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<ProblemDetail> handleConcurrentModification(
+            OptimisticLockingFailureException ex, WebRequest request) {
+        return handleDomainException(new ConcurrentModificationException(), request);
     }
 
     /** Also reached from the security filter chain, whose entry point hands its exceptions to this advice. */
