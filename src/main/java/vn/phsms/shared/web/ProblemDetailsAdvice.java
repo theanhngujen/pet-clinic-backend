@@ -1,8 +1,10 @@
 package vn.phsms.shared.web;
 
 import java.net.URI;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,10 +72,55 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, WebRequest request) {
-        log.error("Unexpected error", ex);
+        logUnexpected(ex);
         var problem =
                 ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
         return respond(problem, "internal-error", request);
+    }
+
+    /**
+     * PostgreSQL quotes the values that broke a constraint, such as a phone number, in its error messages. A database
+     * error is therefore logged by its SQLState and constraint name, with the stack traces of its chain but none of
+     * their messages.
+     */
+    private static void logUnexpected(Exception ex) {
+        var sqlError = causeOfType(ex, SQLException.class);
+        if (sqlError == null) {
+            log.error("Unexpected error", ex);
+            return;
+        }
+        var violation = causeOfType(ex, ConstraintViolationException.class);
+        log.error(
+                "Unexpected database error with SQLState {} on constraint {}",
+                sqlError.getSQLState(),
+                violation == null ? null : violation.getConstraintName(),
+                withoutMessages(ex));
+    }
+
+    private static <T extends Throwable> @Nullable T causeOfType(Throwable ex, Class<T> type) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (type.isInstance(cause)) {
+                return type.cast(cause);
+            }
+        }
+        return null;
+    }
+
+    private static RedactedException withoutMessages(Throwable ex) {
+        var cause = ex.getCause();
+        var redacted = new RedactedException(ex, cause == null || cause == ex ? null : withoutMessages(cause));
+        redacted.setStackTrace(ex.getStackTrace());
+        return redacted;
+    }
+
+    /** Stands in for one exception of a chain in the log: its type and stack trace, without its message. */
+    private static final class RedactedException extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        RedactedException(Throwable original, @Nullable RedactedException cause) {
+            super(original.getClass().getName(), cause, false, true);
+        }
     }
 
     @Override

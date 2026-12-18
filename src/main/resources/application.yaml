@@ -50,6 +50,10 @@ logging:
   structured:
     format:
       console: ecs
+  level:
+    # Hibernate logs each SQL error message, which quotes the values that broke a constraint.
+    # ProblemDetailsAdvice logs unexpected database errors without them.
+    org.hibernate.orm.jdbc.error: "off"
 
 management:
   server:
