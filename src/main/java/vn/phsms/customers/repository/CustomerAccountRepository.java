@@ -8,4 +8,6 @@ import vn.phsms.customers.entity.CustomerAccount;
 public interface CustomerAccountRepository extends JpaRepository<CustomerAccount, UUID> {
 
     Optional<CustomerAccount> findByCustomerId(UUID customerId);
+
+    boolean existsByCustomerId(UUID customerId);
 }

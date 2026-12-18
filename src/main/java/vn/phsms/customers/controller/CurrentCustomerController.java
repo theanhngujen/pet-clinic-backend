@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.customers.dto.CustomerResponse;
 import vn.phsms.customers.dto.EditCustomerDetailsRequest;
+import vn.phsms.customers.entity.Customer;
 import vn.phsms.customers.service.CustomerService;
 import vn.phsms.shared.CurrentActor;
 
@@ -28,7 +29,7 @@ class CurrentCustomerController {
     @GetMapping
     @PreAuthorize("hasRole('CUSTOMER')")
     CustomerResponse currentCustomer() {
-        return CustomerResponse.of(
+        return ofSignedInCustomer(
                 customers.getByCustomerAccount(currentActor.get().id()));
     }
 
@@ -36,7 +37,12 @@ class CurrentCustomerController {
     @PutMapping
     @PreAuthorize("hasRole('CUSTOMER')")
     CustomerResponse editDetails(@Valid @RequestBody EditCustomerDetailsRequest request) {
-        return CustomerResponse.of(customers.editDetailsByCustomerAccount(
+        return ofSignedInCustomer(customers.editDetailsByCustomerAccount(
                 currentActor.get().id(), request.name(), request.email(), request.address(), request.version()));
+    }
+
+    /** A signed-in Customer acts through their Customer Account, so they have one. */
+    private static CustomerResponse ofSignedInCustomer(Customer customer) {
+        return CustomerResponse.of(customer, true);
     }
 }

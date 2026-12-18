@@ -1,22 +1,31 @@
 package vn.phsms.customers.service;
 
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.customers.entity.Customer;
 import vn.phsms.customers.entity.CustomerAccount;
+import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.repository.CustomerAccountRepository;
 import vn.phsms.customers.repository.CustomerRepository;
+import vn.phsms.shared.DomainException;
 
 @Service
 public class CustomerService {
 
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
+    private static final String DUPLICATE_PHONE = "duplicate-phone";
+    /** The unique constraint on {@code customers.customer.phone_number}. */
+    private static final String PHONE_NUMBER_CONSTRAINT = "customer_phone_number_key";
 
     private final CustomerRepository customers;
     private final CustomerAccountRepository customerAccounts;
@@ -29,14 +38,64 @@ public class CustomerService {
     }
 
     /**
-     * The Customer Account of the Customer with this verified phone number, in E.164 form. The Customer and their
+     * The Customer Account of the Customer with this verified phone number. The Customer and their
      * Customer Account are created when they do not exist yet. Fails with a data integrity violation when a concurrent
      * sign-in with the same phone number created either first; signing in again then finds them.
      */
     @Transactional
-    public CustomerAccount findOrOpenCustomerAccount(String phoneNumber) {
-        var customer = customers.findByPhoneNumber(phoneNumber).orElseGet(() -> signUp(phoneNumber));
+    public CustomerAccount findOrOpenCustomerAccount(PhoneNumber phoneNumber) {
+        var customer = customers.findByPhoneNumber(phoneNumber.e164()).orElseGet(() -> signUp(phoneNumber));
         return customerAccounts.findByCustomerId(customer.id()).orElseGet(() -> openAccount(customer));
+    }
+
+    /** Creates a Customer without a Customer Account, for someone served at the front desk. */
+    @Transactional
+    public Customer create(String name, PhoneNumber phoneNumber) {
+        if (customers.existsByPhoneNumber(phoneNumber.e164())) {
+            throw duplicatePhone(null);
+        }
+        Customer customer;
+        try {
+            customer = customers.saveAndFlush(Customer.createdAtFrontDesk(name, phoneNumber, clock.instant()));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && PHONE_NUMBER_CONSTRAINT.equals(violation.getConstraintName())) {
+                // Another request took the phone number between the check and the insert.
+                throw duplicatePhone(e);
+            }
+            throw e;
+        }
+        log.info("Created Customer {} at the front desk", customer.id());
+        return customer;
+    }
+
+    /** The phone number is left out of the message: problem details are logged and shown to staff of any Clinic. */
+    private static DomainException duplicatePhone(@Nullable Exception cause) {
+        var message = "Another Customer already has this phone number";
+        return cause == null
+                ? new DomainException(DUPLICATE_PHONE, HttpStatus.CONFLICT, message)
+                : new DomainException(DUPLICATE_PHONE, HttpStatus.CONFLICT, message, cause);
+    }
+
+    /** The Customer with this id; fails with customer-not-found when there is none. */
+    @Transactional(readOnly = true)
+    public Customer get(UUID id) {
+        return customers
+                .findById(id)
+                .orElseThrow(() -> new DomainException(
+                        "customer-not-found", HttpStatus.NOT_FOUND, "No Customer has the id " + id));
+    }
+
+    /** The Customer with this phone number, if any. */
+    @Transactional(readOnly = true)
+    public Optional<Customer> findByPhoneNumber(PhoneNumber phoneNumber) {
+        return customers.findByPhoneNumber(phoneNumber.e164());
+    }
+
+    /** Whether the Customer has signed in to the app, which opened their Customer Account. */
+    @Transactional(readOnly = true)
+    public boolean hasCustomerAccount(Customer customer) {
+        return customerAccounts.existsByCustomerId(customer.id());
     }
 
     /** The Customer whose Customer Account this is; fails as unauthenticated when the account does not exist. */
@@ -65,7 +124,7 @@ public class CustomerService {
         return edited;
     }
 
-    private Customer signUp(String phoneNumber) {
+    private Customer signUp(PhoneNumber phoneNumber) {
         var customer = customers.saveAndFlush(Customer.signedUp(phoneNumber, clock.instant()));
         log.info("Created Customer {} at sign-up", customer.id());
         return customer;
