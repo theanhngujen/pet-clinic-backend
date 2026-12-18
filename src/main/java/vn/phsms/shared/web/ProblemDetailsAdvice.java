@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -39,6 +41,22 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, WebRequest request) {
         return respond(ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage()), ex.code(), request);
+    }
+
+    /** Also reached from the security filter chain, whose entry point hands its exceptions to this advice. */
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ProblemDetail> handleUnauthenticated(AuthenticationException ex, WebRequest request) {
+        var problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED, "A valid access token is required to access this resource");
+        return respond(problem, ProblemCodes.forStatus(HttpStatus.UNAUTHORIZED), request);
+    }
+
+    /** Also reached from the security filter chain, whose access-denied handler hands its exceptions to this advice. */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException ex, WebRequest request) {
+        var problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN, "Your role does not allow access to this resource");
+        return respond(problem, ProblemCodes.forStatus(HttpStatus.FORBIDDEN), request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -82,20 +100,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         if (ex instanceof HttpMessageNotReadableException) {
             return "malformed-request";
         }
-        var status = HttpStatus.resolve(statusCode.value());
-        if (status == null) {
-            return "error";
-        }
-        return switch (status) {
-            case BAD_REQUEST -> "invalid-request";
-            case NOT_FOUND -> "not-found";
-            case METHOD_NOT_ALLOWED -> "method-not-allowed";
-            case NOT_ACCEPTABLE -> "not-acceptable";
-            case CONTENT_TOO_LARGE -> "content-too-large";
-            case UNSUPPORTED_MEDIA_TYPE -> "unsupported-media-type";
-            case SERVICE_UNAVAILABLE -> "service-unavailable";
-            default -> status.is5xxServerError() ? "internal-error" : "error";
-        };
+        return ProblemCodes.forStatus(statusCode);
     }
 
     private static List<FieldViolation> fieldErrors(BindingResult bindingResult) {
