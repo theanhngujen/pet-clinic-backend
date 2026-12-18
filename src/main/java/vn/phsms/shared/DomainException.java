@@ -19,6 +19,13 @@ public class DomainException extends RuntimeException {
         this.status = status;
     }
 
+    /** A broken rule detected through a lower-level failure, which is kept as the cause. */
+    public DomainException(String code, HttpStatus status, String message, Throwable cause) {
+        super(message, cause);
+        this.code = code;
+        this.status = status;
+    }
+
     public String code() {
         return code;
     }

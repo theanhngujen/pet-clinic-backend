@@ -18,7 +18,7 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
     @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
     void non_admin_staff_member_is_forbidden_to_create_a_clinic(String role) {
         // given
-        var staffMember = asStaffMemberWithRole(role);
+        var staffMember = asNewStaffMember(role);
 
         // when
         var response = requestCreateClinic(staffMember, uniqueClinicName());
@@ -34,7 +34,7 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
         var admin = asFirstAdmin();
         var name = uniqueClinicName();
         var clinic = createClinic(admin, name);
-        var staffMember = asStaffMemberWithRole(role);
+        var staffMember = asNewStaffMember(role);
 
         // when
         var response = requestEditClinic(staffMember, clinic.id(), uniqueClinicName(), clinic.version());
@@ -55,7 +55,7 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
         // given
         var admin = asFirstAdmin();
         var clinic = createClinic(admin, uniqueClinicName());
-        var staffMember = asStaffMemberWithRole(role);
+        var staffMember = asNewStaffMember(role);
 
         // when
         var response = requestDeactivateClinic(staffMember, clinic.id());
@@ -75,7 +75,7 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
     void non_admin_staff_member_can_read_a_clinic(String role) {
         // given
         var clinic = createClinic(asFirstAdmin(), uniqueClinicName());
-        var staffMember = asStaffMemberWithRole(role);
+        var staffMember = asNewStaffMember(role);
 
         // when
         var response = staffMember.get().uri(CLINIC, clinic.id()).exchange();

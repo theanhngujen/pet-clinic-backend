@@ -28,6 +28,6 @@ public class StaffSignIn {
                 .orElseThrow(() -> new DomainException(
                         "invalid-credentials", HttpStatus.UNAUTHORIZED, "The username or password is incorrect"));
         log.info("Staff member {} signed in", staffMember.id());
-        return accessTokens.issue(new Actor(staffMember.id(), staffMember.role()));
+        return accessTokens.issue(new Actor(staffMember.id(), staffMember.role(), staffMember.clinicId()));
     }
 }

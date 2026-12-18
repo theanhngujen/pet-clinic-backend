@@ -1,7 +1,9 @@
 package vn.phsms.staff;
 
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
+import vn.phsms.staff.entity.StaffMember;
 import vn.phsms.staff.service.StaffService;
 
 /** What other modules may ask of the staff module. */
@@ -14,9 +16,18 @@ public class StaffFacade {
         this.staff = staff;
     }
 
-    /** The staff member with this username and password, or empty when either is wrong. */
-    public Optional<AuthenticatedStaff> authenticate(String username, String password) {
-        return staff.authenticate(username, password)
-                .map(staffMember -> new AuthenticatedStaff(staffMember.id(), staffMember.role()));
+    /** The staff member with this username and password, or empty when either is wrong or they are deactivated. */
+    public Optional<ActiveStaffMember> authenticate(String username, String password) {
+        return staff.authenticate(username, password).map(StaffFacade::toActiveStaffMember);
+    }
+
+    /** The staff member with this id as they are now, or empty when there is none or they are deactivated. */
+    public Optional<ActiveStaffMember> findActive(UUID id) {
+        return staff.findById(id).filter(StaffMember::active).map(StaffFacade::toActiveStaffMember);
+    }
+
+    private static ActiveStaffMember toActiveStaffMember(StaffMember staffMember) {
+        return new ActiveStaffMember(
+                staffMember.id(), staffMember.role(), staffMember.clinicId().orElse(null));
     }
 }
