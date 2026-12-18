@@ -17,11 +17,14 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Version;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +105,28 @@ class CodeConventionsTest {
                 .check(CLASSES);
     }
 
+    /**
+     * A method name too long for its signature line makes the formatter put {@code void} on a line of its own, which
+     * still passes Spotless; test sentences are the names that grow that long.
+     */
+    @Test
+    void method_names_leave_their_signature_on_one_line() throws IOException {
+        var returnTypeAlone = Pattern.compile("^\\s*(?:(?:public|protected|private|static|final)\\s+)*void\\s*$");
+
+        List<String> brokenSignatures;
+        try (var sources = Files.walk(Path.of("src"))) {
+            brokenSignatures = sources.filter(path -> path.toString().endsWith(".java"))
+                    .flatMap(CodeConventionsTest::linesOf)
+                    .filter(line -> returnTypeAlone.matcher(line.text()).matches())
+                    .map(SourceLine::toString)
+                    .toList();
+        }
+
+        assertThat(brokenSignatures)
+                .as("CONTRIBUTING.md › Tests: shorten these test sentences so the signature fits in 120 columns")
+                .isEmpty();
+    }
+
     @Test
     void flyway_migrations_use_a_timestamp_version() throws IOException {
         var migrationName = Pattern.compile("V\\d{14}__[a-z0-9_]+\\.sql");
@@ -125,6 +150,24 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static Stream<SourceLine> linesOf(Path source) {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(source);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return IntStream.range(0, lines.size()).mapToObj(index -> new SourceLine(source, index + 1, lines.get(index)));
+    }
+
+    /** One line of a source file, shown as {@code path:line} so a failure points at it. */
+    private record SourceLine(Path path, int number, String text) {
+        @Override
+        public String toString() {
+            return path + ":" + number;
+        }
     }
 
     private static ArchCondition<JavaClass> haveNoMethodNamedAfterTheirVersionField() {
