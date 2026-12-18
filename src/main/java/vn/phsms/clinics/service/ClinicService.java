@@ -1,12 +1,14 @@
 package vn.phsms.clinics.service;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.entity.Clinic;
+import vn.phsms.clinics.entity.OpeningHours;
 import vn.phsms.clinics.repository.ClinicRepository;
 import vn.phsms.shared.DomainException;
 
@@ -42,6 +44,24 @@ public class ClinicService {
     public Clinic edit(UUID id, String name, String address, String phone, long expectedVersion) {
         var clinic = get(id);
         clinic.edit(name, address, phone, expectedVersion);
+        // Flushed now, so the returned Clinic carries its new version.
+        return clinics.saveAndFlush(clinic);
+    }
+
+    /** The Clinic with this id and its Opening Hours; fails with clinic-not-found when there is none. */
+    @Transactional(readOnly = true)
+    public Clinic getWithOpeningHours(UUID id) {
+        return clinics.findWithOpeningHoursById(id).orElseThrow(() -> clinicNotFound(id));
+    }
+
+    /**
+     * Replaces the Opening Hours of the Clinic, if {@code expectedVersion} is still its version: the given days are
+     * open, every other day of the week is closed.
+     */
+    @Transactional
+    public Clinic setOpeningHours(UUID id, Collection<OpeningHours> days, long expectedVersion) {
+        var clinic = getWithOpeningHours(id);
+        clinic.replaceOpeningHours(days, expectedVersion);
         // Flushed now, so the returned Clinic carries its new version.
         return clinics.saveAndFlush(clinic);
     }

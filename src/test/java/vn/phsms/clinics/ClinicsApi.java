@@ -1,5 +1,6 @@
 package vn.phsms.clinics;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
@@ -12,6 +13,9 @@ final class ClinicsApi {
     static final String CLINICS = "/api/v1/clinics";
     static final String CLINIC = CLINICS + "/{id}";
     static final String DEACTIVATE_CLINIC = CLINIC + "/deactivate";
+    static final String OPENING_HOURS = CLINIC + "/opening-hours";
+    static final String CLOSURE_DAYS = CLINIC + "/closure-days";
+    static final String CLOSURE_DAY = CLOSURE_DAYS + "/{date}";
 
     private ClinicsApi() {}
 
@@ -57,6 +61,51 @@ final class ClinicsApi {
         return client.post().uri(DEACTIVATE_CLINIC, clinicId).exchange();
     }
 
+    /** Hours of one day of the week, such as {@code openOn("MONDAY", "08:00", "17:30")}. */
+    static Map<String, String> openOn(String dayOfWeek, String opensAt, String closesAt) {
+        return Map.of("dayOfWeek", dayOfWeek, "opensAt", opensAt, "closesAt", closesAt);
+    }
+
+    /** Sets the Opening Hours of a Clinic to the given days; every other day of the week is closed. */
+    static ResponseSpec requestSetOpeningHours(
+            RestTestClient client, UUID clinicId, long version, List<Map<String, String>> days) {
+        return client.put()
+                .uri(OPENING_HOURS, clinicId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("days", days, "version", version))
+                .exchange();
+    }
+
+    /** Sets the Opening Hours of a Clinic and returns its new version, failing the test if they are refused. */
+    static long setOpeningHours(RestTestClient admin, UUID clinicId, long version, List<Map<String, String>> days) {
+        return requestSetOpeningHours(admin, clinicId, version, days)
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
+    static ResponseSpec requestAddClosureDay(RestTestClient client, UUID clinicId, String date) {
+        return client.post()
+                .uri(CLOSURE_DAYS, clinicId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("date", date))
+                .exchange();
+    }
+
+    /** Adds a Closure Day to a Clinic, failing the test if it is refused. */
+    static void addClosureDay(RestTestClient admin, UUID clinicId, String date) {
+        requestAddClosureDay(admin, clinicId, date).expectStatus().isCreated();
+    }
+
+    static ResponseSpec requestRemoveClosureDay(RestTestClient client, UUID clinicId, String date) {
+        return client.delete().uri(CLOSURE_DAY, clinicId, date).exchange();
+    }
+
     /** The parts of a Clinic the tests need. */
     record CreatedClinic(UUID id, long version) {}
+
+    /** The version of a Clinic a response carries. */
+    private record Versioned(long version) {}
 }

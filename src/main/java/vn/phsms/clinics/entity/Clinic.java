@@ -1,11 +1,19 @@
 package vn.phsms.clinics.entity;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -33,6 +41,11 @@ public class Clinic {
 
     private Instant createdAt;
 
+    /** At most one per day of the week; a day without Opening Hours is closed. */
+    @ElementCollection
+    @CollectionTable(schema = "clinics", name = "opening_hours", joinColumns = @JoinColumn(name = "clinic_id"))
+    private Set<OpeningHours> openingHours = new HashSet<>();
+
     protected Clinic() {
         // For JPA.
     }
@@ -56,12 +69,39 @@ public class Clinic {
      * came first and this one fails with concurrent-modification.
      */
     public void edit(String name, String address, String phone, long expectedVersion) {
-        if (version == null || version != expectedVersion) {
-            throw new ConcurrentModificationException();
-        }
+        requireVersion(expectedVersion);
         this.name = name;
         this.address = address;
         this.phone = phone;
+    }
+
+    /**
+     * Replaces the Opening Hours of every day of the week: the given days are open, every other day is closed. Fails
+     * with duplicate-day-of-week when a day is given twice. Like an edit, it fails with concurrent-modification unless
+     * the Admin read the version that is stored.
+     */
+    public void replaceOpeningHours(Collection<OpeningHours> days, long expectedVersion) {
+        requireVersion(expectedVersion);
+        var distinctDays = days.stream().map(OpeningHours::dayOfWeek).distinct().count();
+        if (distinctDays != days.size()) {
+            throw new DomainException(
+                    "duplicate-day-of-week", HttpStatus.BAD_REQUEST, "Each day of the week may have one Opening Hours");
+        }
+        openingHours.clear();
+        openingHours.addAll(days);
+    }
+
+    /** The Opening Hours of the days the Clinic is open, from Monday to Sunday. */
+    public List<OpeningHours> openingHours() {
+        return openingHours.stream()
+                .sorted(Comparator.comparing(OpeningHours::dayOfWeek))
+                .toList();
+    }
+
+    private void requireVersion(long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
     }
 
     /** Stops the Clinic accepting Appointments; it keeps its history. Deactivating it again changes nothing. */
