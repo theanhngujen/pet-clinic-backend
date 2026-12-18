@@ -81,6 +81,7 @@ Refs #14
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `rejects_booking_when_time_slot_is_full`.
 - Separate each test into given, when, and then sections.
+- Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests.
 - One PostgreSQL database serves the whole test run and is never reset. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
 - To run one test class from PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. Its result is in `target/surefire-reports/<package>.<test class>.txt`.
