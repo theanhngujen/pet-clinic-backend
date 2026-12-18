@@ -4,22 +4,22 @@ Backend REST API of the Pet Health System: one Spring Boot application (Java 25,
 
 ## Project structure
 
-Each module is one top-level package and owns one PostgreSQL schema (ADR 0004). Other modules may use only its facade and public DTOs in the module's root package; its sub-packages are internal. `shared`, `auth` and `staff` exist so far; the other modules below are planned and arrive with their features.
+Each module is one top-level package and owns one PostgreSQL schema (ADR 0004). Other modules may use only its facade and public DTOs in the module's root package; its sub-packages are internal. A module's package appears with the first feature that needs it.
 
 ```text
 src/main/java/vn/phsms/
 ├── PhsmsApplication.java
 ├── shared/          # problem details, correlation ids, clock, jobs pool and ShedLock, current actor
 ├── auth/            # sign-in, access tokens, security configuration
-├── clinics/         # (planned) Clinics, Opening Hours, Closure Days, Slot Capacity
+├── clinics/         # Clinics, Opening Hours, Closure Days, Slot Capacity
 ├── staff/           # Admins, Veterinarians, Customer Service Staff, the first Admin
-├── customers/       # (planned) Customers, Customer Accounts, Pets
-├── catalog/         # (planned) Service Categories, Services, Weight Tiers, Medicines, Vaccines
-├── scheduling/      # (planned) Time Slots, Appointments, the No-Show job
-├── visits/          # (planned) Visits, Medical Records, Prescriptions, Vaccinations
-├── billing/         # (planned) Invoices, payments, Refunds, PayOS
-├── notifications/   # (planned) devices, reminder jobs, push delivery
-└── reporting/       # (planned) read-only Admin reports
+├── customers/       # Customers, Customer Accounts, Pets
+├── catalog/         # Service Categories, Services, Weight Tiers, Medicines, Vaccines
+├── scheduling/      # Time Slots, Appointments, the No-Show job
+├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations
+├── billing/         # Invoices, payments, Refunds, PayOS
+├── notifications/   # devices, reminder jobs, push delivery
+└── reporting/       # read-only Admin reports
 src/main/resources/
 ├── application.yaml
 └── db/migration/    # Flyway migrations, run by the owner role

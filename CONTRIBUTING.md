@@ -54,6 +54,7 @@ Refs #14
 - Spotless with Palantir Java Format: 4-space indent, 120-column lines. `verify` fails on unformatted code. `spotless:apply` fixes it.
 - `.editorconfig` keeps IDEs consistent with the formatter.
 - The compiler runs with `-Xlint:all -Werror`, so every warning fails the build.
+- PMD fails `verify` on the rules in `config/pmd/ruleset.xml`, such as an exception thrown from a `catch` block without the caught one as its cause. Suppress a finding only with `@SuppressWarnings("PMD.<Rule>")` and a comment giving the reason.
 - The Spring Modulith verification test fails the build when a module reaches into another module's internals or modules form a cycle (ADR 0004).
 
 ### Naming
@@ -71,7 +72,7 @@ Refs #14
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
-- An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice.
+- An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
 - Expose an entity's `@Version` under another name, such as `savedVersion()`: Spring Data calls a method named after the field to tell new entities from saved ones.
 
 ### Tests
@@ -82,6 +83,7 @@ Refs #14
 - Separate each test into given, when, and then sections.
 - One PostgreSQL database serves the whole test run and is never reset. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
+- To run one test class from PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. Its result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
 
 ### Logging

@@ -27,7 +27,7 @@ A Customer's login to the mobile app, linked to the Customer through a verified 
 _Avoid_: User, profile
 
 **Admin**:
-Staff who manage chain-wide configuration: services, prices, staff, and Clinics.
+Staff who manage chain-wide configuration: services, prices, staff, and Clinics. Belongs to no Clinic.
 _Avoid_: Manager, superuser
 
 **Veterinarian**:
