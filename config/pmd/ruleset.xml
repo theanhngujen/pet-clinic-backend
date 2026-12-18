@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PMD rules that check CONTRIBUTING.md mechanically. Add a rule here only for a convention a reviewer would otherwise have to catch. -->
+<ruleset name="phsms"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>CONTRIBUTING.md › Java: never swallow exceptions.</description>
+
+    <!-- An exception thrown from a catch block keeps the caught one as its cause. -->
+    <rule ref="category/java/bestpractices.xml/PreserveStackTrace"/>
+</ruleset>
