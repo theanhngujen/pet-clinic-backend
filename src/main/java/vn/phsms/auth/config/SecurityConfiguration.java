@@ -57,7 +57,8 @@ class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailsSecurityHandler problemDetails) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, ProblemDetailsSecurityHandler problemDetails, ActorAuthenticationConverter actors) {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
@@ -71,7 +72,7 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(problemDetails).accessDeniedHandler(problemDetails))
                 .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(ActorAuthentication::of))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(actors))
                         .authenticationEntryPoint(problemDetails)
                         .accessDeniedHandler(problemDetails));
         return http.build();

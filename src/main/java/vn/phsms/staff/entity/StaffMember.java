@@ -8,10 +8,14 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Role;
 
 /** An Admin, Veterinarian or Customer Service Staff member who signs in with a username and password. */
@@ -34,6 +38,8 @@ public class StaffMember {
 
     private @Nullable UUID clinicId;
 
+    private boolean active;
+
     private Instant createdAt;
 
     protected StaffMember() {
@@ -46,6 +52,7 @@ public class StaffMember {
         this.passwordHash = passwordHash;
         this.role = role;
         this.clinicId = clinicId;
+        this.active = true;
         this.createdAt = createdAt;
     }
 
@@ -54,9 +61,56 @@ public class StaffMember {
         return new StaffMember(username, passwordEncoder.encode(password), Role.ADMIN, null, now);
     }
 
+    /** A new Veterinarian or Customer Service Staff member, who belongs to exactly one Clinic. */
+    public static StaffMember inClinic(
+            String username, String password, Role role, UUID clinicId, PasswordEncoder passwordEncoder, Instant now) {
+        if (role != Role.VETERINARIAN && role != Role.CUSTOMER_SERVICE_STAFF) {
+            throw new DomainException(
+                    "role-not-assignable",
+                    HttpStatus.BAD_REQUEST,
+                    "A staff member of a Clinic is a Veterinarian or Customer Service Staff, not " + role);
+        }
+        return new StaffMember(username, passwordEncoder.encode(password), role, clinicId, now);
+    }
+
     /** Usernames are compared without surrounding spaces and without regard to case. */
     public static String normalizeUsername(String username) {
         return username.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Moves a Veterinarian or Customer Service Staff member to another Clinic, provided the Admin read the version that
+     * is stored; otherwise another change came first and this one fails with concurrent-modification.
+     */
+    public void moveTo(UUID clinicId, long expectedVersion) {
+        requireStaffOfAClinic();
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
+        this.clinicId = clinicId;
+    }
+
+    /**
+     * Stops a Veterinarian or Customer Service Staff member signing in or acting with a token they already hold. They
+     * stay on record. Deactivating them again changes nothing.
+     */
+    public void deactivate() {
+        requireStaffOfAClinic();
+        this.active = false;
+    }
+
+    /** Replaces the password of a Veterinarian or Customer Service Staff member; the old one stops working. */
+    public void resetPassword(String newPassword, PasswordEncoder passwordEncoder) {
+        requireStaffOfAClinic();
+        this.passwordHash = passwordEncoder.encode(newPassword);
+    }
+
+    /** Admins belong to no Clinic and are not managed like the staff of one. */
+    private void requireStaffOfAClinic() {
+        if (role == Role.ADMIN) {
+            throw new DomainException(
+                    "staff-member-is-admin", HttpStatus.CONFLICT, "Admins are not managed as staff of a Clinic");
+        }
     }
 
     public boolean passwordMatches(String password, PasswordEncoder passwordEncoder) {
@@ -77,5 +131,15 @@ public class StaffMember {
 
     public Optional<UUID> clinicId() {
         return Optional.ofNullable(clinicId);
+    }
+
+    /** False once the staff member is deactivated: they can no longer sign in. */
+    public boolean active() {
+        return active;
+    }
+
+    /** The optimistic-lock version, which grows with every change. */
+    public long savedVersion() {
+        return Objects.requireNonNull(version, "A staff member has a version once they are saved");
     }
 }

@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.shared.Actor;
+import vn.phsms.shared.CurrentActor;
 import vn.phsms.shared.DomainException;
 
 /**
@@ -25,8 +27,15 @@ public class ProbeController {
     public static final String DOMAIN_RULE_PATH = "/test/probe/domain-rule";
     public static final String FAILURE_PATH = "/test/probe/failure";
     public static final String CUSTOMERS_ONLY_PATH = "/test/probe/customers-only";
+    public static final String CURRENT_ACTOR_PATH = "/test/probe/current-actor";
     public static final String FAILURE_MESSAGE = "secret internal detail";
     public static final String LOG_MESSAGE = "Probe request handled";
+
+    private final CurrentActor currentActor;
+
+    ProbeController(CurrentActor currentActor) {
+        this.currentActor = currentActor;
+    }
 
     record ProbeRequest(@NotBlank String name) {}
 
@@ -50,6 +59,12 @@ public class ProbeController {
     @PreAuthorize("hasRole('CUSTOMER')")
     void customersOnly() {
         // Reached only with the right role.
+    }
+
+    /** The actor of the request as the services that check scope read it. */
+    @GetMapping(CURRENT_ACTOR_PATH)
+    Actor currentActor() {
+        return currentActor.get();
     }
 
     @PostMapping(FAILURE_PATH)

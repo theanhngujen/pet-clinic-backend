@@ -3,13 +3,16 @@ package vn.phsms.shared;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Who is making the current request: a staff member's or Customer Account's id, and their role. Read it through
- * {@link CurrentActor}.
+ * Who is making the current request: a staff member's or Customer Account's id, their role, and the Clinic a
+ * Veterinarian or Customer Service Staff member belongs to ({@code clinicId} is null for Admins and Customers). The
+ * Clinic is read again on every request, so a staff member who is moved acts for the new Clinic at once. Read it
+ * through {@link CurrentActor}.
  */
-public record Actor(UUID id, Role role) implements Serializable {
+public record Actor(UUID id, Role role, @Nullable UUID clinicId) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 }

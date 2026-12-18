@@ -8,7 +8,9 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
 
 /** One physical location of the chain. A deactivated Clinic stays readable but accepts no Appointments. */
 @Entity
@@ -65,6 +67,14 @@ public class Clinic {
     /** Stops the Clinic accepting Appointments; it keeps its history. Deactivating it again changes nothing. */
     public void deactivate() {
         this.active = false;
+    }
+
+    /** Fails with clinic-deactivated unless the Clinic is active, so nothing new is assigned to a deactivated one. */
+    public void requireActive() {
+        if (!active) {
+            throw new DomainException(
+                    "clinic-deactivated", HttpStatus.CONFLICT, "The Clinic " + id + " is deactivated");
+        }
     }
 
     public UUID id() {
