@@ -1,10 +1,20 @@
 package vn.phsms.support;
 
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.ECDSASigner;
 import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.text.ParseException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Date;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -111,6 +121,29 @@ public abstract class ApiTest {
     /** Signs in as the first Admin and returns a client that sends the Admin's access token on every request. */
     protected RestTestClient asFirstAdmin() {
         return signedIn(signIn(FIRST_ADMIN_USERNAME, FIRST_ADMIN_PASSWORD));
+    }
+
+    /**
+     * Returns a client signed in as a staff member with the given role, such as {@code VETERINARIAN}, who exists only
+     * in the access token: it is signed with the application's key exactly as sign-in would sign it. Use it to check
+     * role rules until staff accounts can be created through the API.
+     */
+    protected RestTestClient asStaffMemberWithRole(String role) {
+        var now = clock.instant();
+        var claims = new JWTClaimsSet.Builder()
+                .issuer("phsms")
+                .subject(UUID.randomUUID().toString())
+                .claim("role", role)
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                .build();
+        var token = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.ES256).build(), claims);
+        try {
+            token.sign(new ECDSASigner(ECKey.parse(SIGNING_JWK)));
+        } catch (JOSEException | ParseException e) {
+            throw new IllegalStateException("Cannot sign the test access token", e);
+        }
+        return signedIn(token.serialize());
     }
 
     /** Returns a client that sends the given access token on every request. */
