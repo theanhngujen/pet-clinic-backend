@@ -1,0 +1,8 @@
+# Bank transfers go through PayOS only; refunds happen outside the system
+
+The only Payment Methods are cash and bank transfer, and every bank transfer is a PayOS payment confirmed by its webhook, whether the Customer scans the QR at the front desk or pays in the app. There is no deposit at booking. Refunds are recorded on the Invoice with a reason and method, but the money is returned outside the system rather than through the PayOS API, which keeps the integration to creating payment links and receiving confirmations.
+
+## Consequences
+
+- An Invoice is settled by exactly one Payment Method; split payments are not supported.
+- A paid Invoice is immutable, so corrections after payment are a Refund plus a new Invoice.

@@ -1,0 +1,86 @@
+# Contributing
+
+How code gets into this repository. Domain vocabulary is in [GLOSSARY.md](GLOSSARY.md) and architecture decisions are in [docs/adr/](docs/adr/).
+
+## Branches and pushing
+
+`main` must always build green.
+
+| Change | Where it goes |
+|---|---|
+| `feat`, `fix` | A branch and a pull request |
+| `refactor`, `perf` that touch `src/main` | A branch and a pull request |
+| `docs`, `chore`, `test`, `ci`, `build`, and `refactor` outside `src/main` | Pushed directly to `main` |
+
+- Name branches `<type>/<short-description>`, for example `feat/book-appointment` or `fix/invoice-total`. Don't put the issue number in the branch name.
+- Before pushing directly to `main`, run `.\mvnw.cmd spotless:apply` and `.\mvnw.cmd verify` locally. CI runs after the push. If `main` goes red, fixing it comes before anything else.
+- On your own branch you may `git push --force-with-lease` after a rebase. Never force-push `main`.
+- Branch commits can be messy: pull requests are squash-merged.
+- Never commit secrets such as `.env`. The gitleaks job in CI fails the build if one slips in.
+- There are no git hooks. CI is the final check.
+
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/), in English:
+
+```text
+<type>(<scope>): <imperative summary, at most 72 characters>
+
+<optional body>
+
+Refs #14
+```
+
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`.
+- Scope is the module name (`auth`, `clinics`, `staff`, `customers`, `catalog`, `scheduling`, `visits`, `billing`, `notifications`, `reporting`). Leave it out for cross-cutting changes.
+- End the message with `Refs #N`, or `Closes #N` when the commit finishes the issue.
+- Example: `feat(scheduling): reject booking when time slot is full`.
+- Don't add a `Co-Authored-By: Claude` trailer.
+
+## Pull requests
+
+- Only squash merge is enabled. The pull request title becomes the commit on `main`, so it must follow the commit message format.
+- Branches are deleted automatically after merge.
+- Write the description in the `/pr` skill's format: the smallest visual that shows the change, before and after evidence that it works, and whether the change is easy or hard to reverse.
+- Include `Closes #N` so the issue closes on merge.
+- Don't add a "Generated with Claude Code" line.
+- No review approval is required while the project has one developer.
+
+## Code conventions
+
+### Formatting and static checks
+
+- Spotless with Palantir Java Format: 4-space indent, 120-column lines. `verify` fails on unformatted code. `spotless:apply` fixes it.
+- `.editorconfig` keeps IDEs consistent with the formatter.
+- The compiler runs with `-Xlint:all -Werror`, so every warning fails the build.
+- The Spring Modulith verification test fails the build when a module reaches into another module's internals or modules form a cycle (ADR 0004).
+
+### Naming
+
+- Classes and variables use the English terms in GLOSSARY.md, for example `Appointment`, `Visit`, `CustomerServiceStaff`. Never use a term listed under _Avoid_.
+- REST paths are lowercase, plural, kebab-case, under `/api/v1`, for example `/api/v1/service-categories`.
+- JSON fields are camelCase.
+- Database identifiers are snake_case. Table names are singular, inside the owning module's schema, for example `scheduling.appointment`.
+- Flyway migrations use a timestamp version, for example `V20261218093000__create_appointment.sql`, so parallel branches never collide.
+
+### Java
+
+- No Lombok. DTOs are Java records, mapped by hand.
+- JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
+- Use constructor injection with `final` fields. Never use field `@Autowired`.
+- A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
+- Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
+
+### Tests
+
+- Test through the REST API against PostgreSQL in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
+- Name test classes after a behaviour, for example `BookAppointmentTest`.
+- Name test methods as snake_case sentences in glossary terms, for example `rejects_booking_when_time_slot_is_full`.
+- Separate each test into given, when, and then sections.
+- No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
+
+### Logging
+
+- Use SLF4J. Production logs are JSON.
+- Never log phone numbers, tokens, passwords, Medical Record content, or payment data. Log ids instead.
+- Every request carries a correlation id that appears on each of its log lines.

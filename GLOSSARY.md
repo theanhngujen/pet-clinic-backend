@@ -1,0 +1,155 @@
+# Pet Health System
+
+Management system for a single chain of veterinary clinics serving dogs and cats only: vaccination, medical treatment, surgery, pet export services, and grooming.
+
+## Clinic chain
+
+**Clinic**:
+One physical location of the chain where pets are examined and served. The chain itself is not a concept, because there is only one.
+_Avoid_: Branch, organization, location
+
+**Opening Hours**:
+The hours a Clinic accepts Appointments on each day of the week.
+_Avoid_: Schedule, working hours
+
+**Closure Day**:
+A date on which a Clinic accepts no Appointments, such as a public holiday.
+_Avoid_: Holiday, day off
+
+## People
+
+**Customer**:
+The owner of one or more Pets, identified by phone number and shared across all Clinics. A Customer can exist without a Customer Account.
+_Avoid_: Owner, client, user
+
+**Customer Account**:
+A Customer's login to the mobile app, linked to the Customer through a verified phone number.
+_Avoid_: User, profile
+
+**Admin**:
+Staff who manage chain-wide configuration: services, prices, staff, and Clinics.
+_Avoid_: Manager, superuser
+
+**Veterinarian**:
+Staff allowed to examine, diagnose, prescribe, vaccinate, and operate. Belongs to exactly one Clinic.
+_Avoid_: Doctor, vet staff
+
+**Customer Service Staff**:
+Staff who handle Customers at the front desk (Appointments, check-in, payment) and who perform grooming Services. Belongs to exactly one Clinic.
+_Avoid_: Receptionist, groomer, CS
+
+## Pets
+
+**Pet**:
+A dog or a cat that belongs to exactly one Customer. No other species are served.
+_Avoid_: Animal, patient
+
+## Appointments and visits
+
+**Time Slot**:
+A 30-minute period within a Clinic's Opening Hours; the unit of booking.
+_Avoid_: Shift, period
+
+**Slot Capacity**:
+The maximum number of Appointments of one Service Category that a Clinic accepts in one Time Slot.
+_Avoid_: Quota, limit
+
+**Appointment**:
+A promise to bring a Pet to a Clinic in a Time Slot for a Service Category. Its states are Booked, CheckedIn, Completed, Cancelled, and NoShow.
+_Avoid_: Booking, reservation
+
+**No-Show**:
+An Appointment still Booked 30 minutes after its Time Slot started.
+_Avoid_: Missed appointment, absence
+
+**Visit**:
+One occasion on which a Pet is actually present at a Clinic. It starts at Appointment check-in, or directly for a walk-in or an Emergency Visit.
+_Avoid_: Encounter, session, consultation
+
+**Emergency Visit**:
+A Visit created by Customer Service Staff at any time, including outside Opening Hours, that uses no Slot Capacity.
+_Avoid_: Urgent appointment, walk-in
+
+## Services and pricing
+
+**Service Category**:
+A broad group a Customer picks when booking, such as medical treatment, vaccination, or grooming.
+_Avoid_: Department, service type
+
+**Service**:
+A specific priced item in the chain-wide price list, belonging to one Service Category.
+_Avoid_: Product, item
+
+**Weight Tier**:
+A range of Pet weight that sets the price of a grooming Service.
+_Avoid_: Size, size class
+
+## Treatment
+
+**Medical Record**:
+The clinical record of a Visit: weight, symptoms, diagnosis, treatment plan, and Prescription. It cannot be changed once the Visit is completed.
+_Avoid_: Chart, case file
+
+**Addendum**:
+A timestamped note a Veterinarian adds to a locked Medical Record; the only way to correct one.
+_Avoid_: Edit, correction
+
+**Internal Note**:
+The part of a Medical Record that only staff can see.
+_Avoid_: Private note, remark
+
+**Medicine**:
+An item in the priced medicine catalog, dispensed to a Pet at a Clinic.
+_Avoid_: Drug, product
+
+**Prescription**:
+The list of Medicines and dosages a Veterinarian prescribes in a Visit.
+_Avoid_: Order, script
+
+**Vaccine**:
+A vaccine type in the catalog, for one species, with a default interval to the next dose.
+_Avoid_: Shot type
+
+**Vaccination**:
+The administration of one Vaccine to one Pet during a Visit, with its Next Due Date.
+_Avoid_: Injection, shot
+
+**Next Due Date**:
+The date a Pet needs its next dose, confirmed by a Veterinarian and defaulted from the Vaccine.
+_Avoid_: Reminder date
+
+**Vaccination Record**:
+All Vaccinations of one Pet over time.
+_Avoid_: Vaccine history, vaccine book
+
+## Payment
+
+**Invoice**:
+A request for payment covering every Service and Medicine of exactly one Visit, settled with exactly one Payment Method. It cannot be changed once paid.
+_Avoid_: Bill, receipt, order
+
+**Payment Method**:
+Either cash or bank transfer; bank transfers always go through PayOS.
+_Avoid_: Card payment, e-wallet
+
+**Manual Discount**:
+A reduction on an Invoice entered by Customer Service Staff, always with a reason. There are no automatic promotions.
+_Avoid_: Promotion, voucher, coupon
+
+**Refund**:
+The record that money for a paid Invoice was returned, with a reason and the method used. The money itself moves outside the system.
+_Avoid_: Cancellation, void
+
+## Export and surgery (phase 2)
+
+**Microchip**:
+A permanent 15-digit ISO identifier implanted in a Pet through a Service in a Visit.
+_Avoid_: Chip ID, tag
+
+**Health Certificate**:
+A document with an expiry date, issued by a Veterinarian in a Visit, stating a Pet is fit for export.
+_Avoid_: Health paper, export paper
+
+**Anesthesia Consent**:
+A Customer's acceptance of anesthesia risk before a surgical Service.
+_Avoid_: Waiver, agreement

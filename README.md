@@ -9,7 +9,7 @@ src/main/java/vn/phsms/
 ├── PhsmsApplication.java
 ├── auth/
 │   └── controller/
-├── organization/
+├── clinics/
 │   └── controller/
 └── staff/
 src/main/resources/application.yaml
