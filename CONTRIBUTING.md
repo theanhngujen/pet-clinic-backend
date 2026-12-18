@@ -16,7 +16,7 @@ How code gets into this repository. Domain vocabulary is in [GLOSSARY.md](GLOSSA
 - Before pushing directly to `main`, run `.\mvnw.cmd spotless:apply` and `.\mvnw.cmd verify` locally. CI runs after the push. If `main` goes red, fixing it comes before anything else.
 - On your own branch you may `git push --force-with-lease` after a rebase. Never force-push `main`.
 - Branch commits can be messy: pull requests are squash-merged.
-- A branch may start from another unmerged branch; its pull request then targets that branch. Once the parent is squash-merged, run `git rebase --onto main <parent branch>` on the child and force-push it with lease, or its pull request shows the parent's commits again.
+- A branch may start from another unmerged branch; its pull request then targets that branch. Once the parent is squash-merged, GitHub retargets the child to `main` and reports add/add conflicts on every file the child changed. Merge `main` into the child and resolve each such conflict to the child's version, which already contains the parent's. Rebasing with `git rebase --onto main <parent branch>` and force-pushing with lease also works when you do it by hand.
 - Never commit secrets such as `.env`. The gitleaks job in CI fails the build if one slips in.
 - There are no git hooks. CI is the final check.
 
@@ -90,4 +90,5 @@ Refs #14
 
 - Use SLF4J. Production logs are JSON.
 - Never log phone numbers, tokens, passwords, Medical Record content, or payment data. Log ids instead.
+- Database errors quote the values that broke a constraint, such as `Key (phone_number)=(+84…)`. Map an expected violation to a domain exception by its constraint name, and keep its message and the values out of logs and problem details.
 - Every request carries a correlation id that appears on each of its log lines.
