@@ -1,0 +1,133 @@
+package vn.phsms.customers.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import vn.phsms.shared.ConcurrentModificationException;
+
+/** A dog or a cat that belongs to exactly one Customer, for good: a Pet never moves to another Customer. */
+@Entity
+@Table(schema = "customers", name = "pet")
+public class Pet {
+
+    @Id
+    private UUID id;
+
+    @Version
+    private @Nullable Long version;
+
+    private UUID customerId;
+
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    private Species species;
+
+    private @Nullable String breed;
+
+    @Enumerated(EnumType.STRING)
+    private @Nullable Sex sex;
+
+    private @Nullable LocalDate dateOfBirth;
+
+    @Enumerated(EnumType.STRING)
+    private PetStatus status;
+
+    private Instant createdAt;
+
+    protected Pet() {
+        // For JPA.
+    }
+
+    private Pet(UUID customerId, PetDetails details, Instant createdAt) {
+        this.id = UUID.randomUUID();
+        this.customerId = customerId;
+        this.status = PetStatus.ACTIVE;
+        this.createdAt = createdAt;
+        apply(details);
+    }
+
+    /** A new, active Pet of this Customer. */
+    public static Pet of(Customer customer, PetDetails details, Instant now) {
+        return new Pet(customer.id(), details, now);
+    }
+
+    /**
+     * Replaces the Pet's details, provided the edit is based on the version that is stored; otherwise another change
+     * came first and this one fails with concurrent-modification. A detail left out is cleared.
+     */
+    public void edit(PetDetails details, long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
+        apply(details);
+    }
+
+    /** The Pet died: it stays on record for its history but is no longer served. */
+    public void markDeceased() {
+        this.status = PetStatus.DECEASED;
+    }
+
+    /** The Customer gave the Pet away or lost it: it stays on record for its history but is no longer served. */
+    public void markNoLongerOwned() {
+        this.status = PetStatus.NO_LONGER_OWNED;
+    }
+
+    private void apply(PetDetails details) {
+        this.name = details.name().strip();
+        this.species = details.species();
+        this.breed = strippedOrNull(details.breed());
+        this.sex = details.sex();
+        this.dateOfBirth = details.dateOfBirth();
+    }
+
+    private static @Nullable String strippedOrNull(@Nullable String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public UUID customerId() {
+        return customerId;
+    }
+
+    public String name() {
+        return name;
+    }
+
+    public Species species() {
+        return species;
+    }
+
+    public Optional<String> breed() {
+        return Optional.ofNullable(breed);
+    }
+
+    public Optional<Sex> sex() {
+        return Optional.ofNullable(sex);
+    }
+
+    public Optional<LocalDate> dateOfBirth() {
+        return Optional.ofNullable(dateOfBirth);
+    }
+
+    public PetStatus status() {
+        return status;
+    }
+
+    /** The optimistic-lock version, which grows with every change. */
+    public long savedVersion() {
+        return Objects.requireNonNull(version, "A Pet has a version once it is saved");
+    }
+}
