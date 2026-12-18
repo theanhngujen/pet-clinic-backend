@@ -6,6 +6,8 @@ import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -81,7 +83,8 @@ public abstract class ApiTest {
                 "PHSMS_DB_APP_PASSWORD", APP_PASSWORD,
                 "PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD,
                 "PHSMS_HASH_PEPPER", HASH_PEPPER,
-                "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK);
+                "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK,
+                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test");
     }
 
     protected RestTestClient api;
@@ -188,6 +191,40 @@ public abstract class ApiTest {
                 .uri("/api/v1/auth/staff/sign-in")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("username", username, "password", password))
+                .exchange();
+    }
+
+    /**
+     * A Vietnamese mobile number in E.164 form, as Firebase gives it, that no other test uses: the test database is
+     * shared and never reset, and a phone number belongs to at most one Customer.
+     */
+    protected static String uniquePhoneNumber() {
+        return "+849" + String.format("%08d", NEXT_PHONE_NUMBER.getAndIncrement());
+    }
+
+    /** Counts up from a random start, so phone numbers never repeat within a test run and rarely across runs. */
+    private static final AtomicInteger NEXT_PHONE_NUMBER =
+            new AtomicInteger(ThreadLocalRandom.current().nextInt(90_000_000));
+
+    /**
+     * Signs in as the Customer with this phone number, as the mobile app does after Firebase verified it, and returns
+     * the access token, failing the test if sign-in is refused.
+     */
+    protected String signInCustomer(String phoneNumber) {
+        return requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber))
+                .expectStatus()
+                .isOk()
+                .returnResult(AccessToken.class)
+                .getResponseBody()
+                .accessToken();
+    }
+
+    /** Sends a Customer sign-in request with this Firebase ID token and returns its response, whatever it is. */
+    protected ResponseSpec requestCustomerSignIn(String firebaseIdToken) {
+        return api.post()
+                .uri("/api/v1/auth/customers/sign-in")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("idToken", firebaseIdToken))
                 .exchange();
     }
 

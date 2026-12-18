@@ -23,6 +23,7 @@ class ApiTestConfiguration {
     }
 
     @Bean
+    @Primary
     FakeFirebaseTokenVerifier fakeFirebaseTokenVerifier() {
         return new FakeFirebaseTokenVerifier();
     }
