@@ -26,6 +26,9 @@ phsms:
     hash-pepper: ${PHSMS_HASH_PEPPER}
     # Signs access tokens: a private P-256 JWK with a kid.
     jwt-signing-jwk: ${PHSMS_JWT_SIGNING_JWK}
+  firebase:
+    # The Firebase project whose Phone Auth ID tokens Customers sign in with.
+    project-id: ${PHSMS_FIREBASE_PROJECT_ID}
   # Creates the first Admin on startup if no Admin exists; ignored afterwards and safe to remove.
   first-admin:
     username: ${PHSMS_FIRST_ADMIN_USERNAME:}

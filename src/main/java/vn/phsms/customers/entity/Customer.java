@@ -1,0 +1,100 @@
+package vn.phsms.customers.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import vn.phsms.shared.ConcurrentModificationException;
+
+/**
+ * The owner of one or more Pets, identified by phone number and shared by every Clinic. The phone number never changes
+ * here: it is the Customer's identity (ADR 0001).
+ */
+@Entity
+@Table(schema = "customers", name = "customer")
+public class Customer {
+
+    @Id
+    private UUID id;
+
+    @Version
+    private @Nullable Long version;
+
+    private @Nullable String name;
+
+    private String phoneNumber;
+
+    private @Nullable String email;
+
+    private @Nullable String address;
+
+    private Instant createdAt;
+
+    protected Customer() {
+        // For JPA.
+    }
+
+    private Customer(@Nullable String name, String phoneNumber, Instant createdAt) {
+        this.id = UUID.randomUUID();
+        this.name = name;
+        this.phoneNumber = phoneNumber;
+        this.createdAt = createdAt;
+    }
+
+    /**
+     * A Customer who signed up in the app before any Clinic served them: known only by their verified phone number, in
+     * E.164 form, until they give their name.
+     */
+    public static Customer signedUp(String phoneNumber, Instant now) {
+        return new Customer(null, phoneNumber, now);
+    }
+
+    /**
+     * Replaces the Customer's name and contact details, provided the edit is based on the version that is stored;
+     * otherwise another change came first and this one fails with concurrent-modification. A blank contact detail is
+     * cleared. The phone number never changes here.
+     */
+    public void editDetails(String name, @Nullable String email, @Nullable String address, long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
+        this.name = name.strip();
+        this.email = strippedOrNull(email);
+        this.address = strippedOrNull(address);
+    }
+
+    private static @Nullable String strippedOrNull(@Nullable String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public Optional<String> name() {
+        return Optional.ofNullable(name);
+    }
+
+    /** The phone number in E.164 form, such as {@code +84901234567}. */
+    public String phoneNumber() {
+        return phoneNumber;
+    }
+
+    public Optional<String> email() {
+        return Optional.ofNullable(email);
+    }
+
+    public Optional<String> address() {
+        return Optional.ofNullable(address);
+    }
+
+    /** The optimistic-lock version, which grows with every change. */
+    public long savedVersion() {
+        return Objects.requireNonNull(version, "A Customer has a version once they are saved");
+    }
+}
