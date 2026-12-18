@@ -2,10 +2,12 @@ package vn.phsms;
 
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -13,6 +15,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Version;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,6 +57,18 @@ class CodeConventionsTest {
                 .should()
                 .notBePublic()
                 .because("CONTRIBUTING.md › Java: state changes go through business methods")
+                .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    @Test
+    void jpa_entities_have_no_method_named_after_their_version_field() {
+        classes()
+                .that()
+                .areAnnotatedWith(Entity.class)
+                .should(haveNoMethodNamedAfterTheirVersionField())
+                .because("CONTRIBUTING.md › Java: Spring Data calls a method named after the @Version field"
+                        + " to tell new entities from saved ones")
                 .allowEmptyShould(true)
                 .check(CLASSES);
     }
@@ -110,6 +125,25 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static ArchCondition<JavaClass> haveNoMethodNamedAfterTheirVersionField() {
+        return new ArchCondition<>("have no method named after their @Version field") {
+            @Override
+            public void check(JavaClass entity, ConditionEvents events) {
+                for (var field : entity.getFields()) {
+                    if (!field.isAnnotatedWith(Version.class)) {
+                        continue;
+                    }
+                    for (var method : entity.getMethods()) {
+                        if (method.getName().equals(field.getName())) {
+                            events.add(SimpleConditionEvent.violated(
+                                    method, method.getFullName() + " is named after the @Version field"));
+                        }
+                    }
+                }
+            }
+        };
     }
 
     private static ArchCondition<JavaMethod> beMappedUnder(String prefix) {
