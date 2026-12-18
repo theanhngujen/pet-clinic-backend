@@ -1,14 +1,21 @@
 package vn.phsms.support;
 
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
@@ -18,7 +25,9 @@ import vn.phsms.support.fakes.FakePushSender;
 /**
  * Base for every behaviour test: boots the running application against PostgreSQL in Testcontainers and drives it
  * only over HTTP through {@link #api}. The database is initialised by the real roles script, so Flyway runs as the
- * owner role and the application connects as the app and jobs roles, exactly as in production.
+ * owner role and the application connects as the app and jobs roles, exactly as in production. Every test context
+ * starts with the same first-Admin configuration, so the first Admin is {@link #FIRST_ADMIN_USERNAME} whichever
+ * context starts first.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @AutoConfigureRestTestClient
@@ -28,9 +37,14 @@ public abstract class ApiTest {
     /** The instant the fake clock starts at in every test: 09:00 in Vietnam on a Monday. */
     protected static final Instant DEFAULT_NOW = Instant.parse("2026-06-01T02:00:00Z");
 
+    protected static final String FIRST_ADMIN_USERNAME = "first-admin";
+    protected static final String FIRST_ADMIN_PASSWORD = "first-admin-test-password";
+
     private static final String OWNER_PASSWORD = "owner-test-password";
     private static final String APP_PASSWORD = "app-test-password";
     private static final String JOBS_PASSWORD = "jobs-test-password";
+    private static final String HASH_PEPPER = "hash-pepper-for-tests-only-0123456789";
+    private static final String SIGNING_JWK = newSigningJwk();
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresImage.NAME)
             .withDatabaseName("phsms")
@@ -47,11 +61,26 @@ public abstract class ApiTest {
     }
 
     @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) {
-        registry.add("PHSMS_DB_URL", POSTGRES::getJdbcUrl);
-        registry.add("PHSMS_DB_OWNER_PASSWORD", () -> OWNER_PASSWORD);
-        registry.add("PHSMS_DB_APP_PASSWORD", () -> APP_PASSWORD);
-        registry.add("PHSMS_DB_JOBS_PASSWORD", () -> JOBS_PASSWORD);
+    static void environment(DynamicPropertyRegistry registry) {
+        environmentOfEveryInstance().forEach((name, value) -> registry.add(name, () -> value));
+        registry.add("PHSMS_FIRST_ADMIN_USERNAME", () -> FIRST_ADMIN_USERNAME);
+        registry.add("PHSMS_FIRST_ADMIN_PASSWORD", () -> FIRST_ADMIN_PASSWORD);
+    }
+
+    /** Starts another instance of the application on the same database, as if the application were restarted. */
+    protected static AnotherInstance startAnotherInstance(Map<String, String> settings) {
+        return AnotherInstance.start(environmentOfEveryInstance(), settings);
+    }
+
+    /** The environment every instance of the application needs, whatever its first-Admin configuration. */
+    private static Map<String, String> environmentOfEveryInstance() {
+        return Map.of(
+                "PHSMS_DB_URL", POSTGRES.getJdbcUrl(),
+                "PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD,
+                "PHSMS_DB_APP_PASSWORD", APP_PASSWORD,
+                "PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD,
+                "PHSMS_HASH_PEPPER", HASH_PEPPER,
+                "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK);
     }
 
     protected RestTestClient api;
@@ -77,5 +106,47 @@ public abstract class ApiTest {
         payOs.reset();
         firebaseTokenVerifier.reset();
         pushSender.reset();
+    }
+
+    /** Signs in as the first Admin and returns a client that sends the Admin's access token on every request. */
+    protected RestTestClient asFirstAdmin() {
+        return signedIn(signIn(FIRST_ADMIN_USERNAME, FIRST_ADMIN_PASSWORD));
+    }
+
+    /** Returns a client that sends the given access token on every request. */
+    protected RestTestClient signedIn(String accessToken) {
+        return api.mutate()
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .build();
+    }
+
+    /** Signs in a staff member and returns their access token, failing the test if sign-in is refused. */
+    protected String signIn(String username, String password) {
+        return requestSignIn(api, username, password)
+                .expectStatus()
+                .isOk()
+                .returnResult(AccessToken.class)
+                .getResponseBody()
+                .accessToken();
+    }
+
+    /** Sends a staff sign-in request to the given instance and returns its response, whatever it is. */
+    protected static ResponseSpec requestSignIn(RestTestClient instance, String username, String password) {
+        return instance.post()
+                .uri("/api/v1/auth/staff/sign-in")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("username", username, "password", password))
+                .exchange();
+    }
+
+    /** The part of a sign-in response the helpers need. */
+    private record AccessToken(String accessToken) {}
+
+    private static String newSigningJwk() {
+        try {
+            return new ECKeyGenerator(Curve.P_256).keyID("test").generate().toJSONString();
+        } catch (JOSEException e) {
+            throw new IllegalStateException("Cannot generate the test signing key", e);
+        }
     }
 }

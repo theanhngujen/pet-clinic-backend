@@ -13,6 +13,11 @@ services:
       PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
       PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?set in .env}
       PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?set in .env}
+      PHSMS_HASH_PEPPER: ${PHSMS_HASH_PEPPER:?set in .env}
+      PHSMS_JWT_SIGNING_JWK: ${PHSMS_JWT_SIGNING_JWK:?set in .env}
+      # Optional: creates the first Admin on startup if none exists.
+      PHSMS_FIRST_ADMIN_USERNAME: ${PHSMS_FIRST_ADMIN_USERNAME:-}
+      PHSMS_FIRST_ADMIN_PASSWORD: ${PHSMS_FIRST_ADMIN_PASSWORD:-}
     ports:
       - "8080:8080"
       - "127.0.0.1:8081:8081"

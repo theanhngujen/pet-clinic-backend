@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +24,7 @@ public class ProbeController {
     public static final String PATH = "/test/probe";
     public static final String DOMAIN_RULE_PATH = "/test/probe/domain-rule";
     public static final String FAILURE_PATH = "/test/probe/failure";
+    public static final String CUSTOMERS_ONLY_PATH = "/test/probe/customers-only";
     public static final String FAILURE_MESSAGE = "secret internal detail";
     public static final String LOG_MESSAGE = "Probe request handled";
 
@@ -40,6 +43,13 @@ public class ProbeController {
     @PostMapping(DOMAIN_RULE_PATH)
     void breakDomainRule(@RequestBody BrokenRule rule) {
         throw new DomainException(rule.code(), HttpStatus.CONFLICT, "The rule " + rule.code() + " was broken");
+    }
+
+    /** An endpoint only Customers may call, for checking how a wrong role is refused. */
+    @GetMapping(CUSTOMERS_ONLY_PATH)
+    @PreAuthorize("hasRole('CUSTOMER')")
+    void customersOnly() {
+        // Reached only with the right role.
     }
 
     @PostMapping(FAILURE_PATH)
