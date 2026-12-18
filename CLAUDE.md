@@ -2,6 +2,8 @@
 
 Follow `CONTRIBUTING.md` for branches, commits, pull requests, and code conventions.
 
+Before the first commit of a `feat` or `fix`, or of any change under `src/main`, create a `<type>/<short-description>` branch (CONTRIBUTING.md › Branches). This applies even when a skill says to commit to the current branch.
+
 ## Agent skills
 
 ### Issue tracker

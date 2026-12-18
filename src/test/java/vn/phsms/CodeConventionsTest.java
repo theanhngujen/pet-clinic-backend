@@ -1,0 +1,140 @@
+package vn.phsms;
+
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Entity;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.support.PostgresImage;
+
+/** Checks the mechanical rules of CONTRIBUTING.md, so they never depend on a reviewer noticing. */
+class CodeConventionsTest {
+
+    private static final String API_PREFIX = "/api/v1";
+    private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("vn.phsms");
+
+    @Test
+    void no_field_uses_autowired_injection() {
+        noFields()
+                .should()
+                .beAnnotatedWith(Autowired.class)
+                .because("CONTRIBUTING.md › Java: use constructor injection with final fields")
+                .check(CLASSES);
+    }
+
+    @Test
+    void jpa_entities_have_no_public_setters() {
+        methods()
+                .that()
+                .areDeclaredInClassesThat()
+                .areAnnotatedWith(Entity.class)
+                .and()
+                .haveNameMatching("set[A-Z].*")
+                .should()
+                .notBePublic()
+                .because("CONTRIBUTING.md › Java: state changes go through business methods")
+                .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    @Test
+    void rest_endpoints_are_mapped_under_the_api_prefix() {
+        methods()
+                .that()
+                .areDeclaredInClassesThat()
+                .areAnnotatedWith(RestController.class)
+                .and()
+                .areDeclaredInClassesThat()
+                .resideOutsideOfPackage("vn.phsms.support..")
+                .and(annotatedWith(RequestMapping.class).or(metaAnnotatedWith(RequestMapping.class)))
+                .should(beMappedUnder(API_PREFIX))
+                .because("CONTRIBUTING.md › Naming: REST paths are under " + API_PREFIX)
+                .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    @Test
+    void test_methods_are_named_as_snake_case_sentences() {
+        methods()
+                .that()
+                .areAnnotatedWith(Test.class)
+                .or()
+                .areAnnotatedWith(ParameterizedTest.class)
+                .should()
+                .haveNameMatching("[a-z0-9]+(_[a-z0-9]+)+")
+                .because("CONTRIBUTING.md › Tests: name test methods as snake_case sentences")
+                .check(CLASSES);
+    }
+
+    @Test
+    void flyway_migrations_use_a_timestamp_version() throws IOException {
+        var migrationName = Pattern.compile("V\\d{14}__[a-z0-9_]+\\.sql");
+
+        var migrations = new PathMatchingResourcePatternResolver().getResources("classpath*:db/migration/*");
+
+        assertThat(migrations).isNotEmpty();
+        assertThat(migrations)
+                .allSatisfy(migration -> assertThat(migration.getFilename())
+                        .as("CONTRIBUTING.md › Naming: Flyway migrations use a timestamp version")
+                        .matches(migrationName));
+    }
+
+    @Test
+    void tests_run_against_the_postgres_image_of_docker_compose() throws IOException {
+        var postgresService = Pattern.compile("(?m)^  postgres:\\R(?:    .*\\R)*?    image: (\\S+)");
+
+        var matcher = postgresService.matcher(Files.readString(Path.of("docker-compose.yml")));
+
+        assertThat(matcher.find())
+                .as("docker-compose.yml has a postgres service with an image")
+                .isTrue();
+        assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static ArchCondition<JavaMethod> beMappedUnder(String prefix) {
+        return new ArchCondition<>("be mapped under " + prefix) {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                var classMapping = AnnotatedElementUtils.findMergedAnnotation(
+                        method.getOwner().reflect(), RequestMapping.class);
+                var methodMapping = AnnotatedElementUtils.findMergedAnnotation(method.reflect(), RequestMapping.class);
+                for (var classPath : pathsOf(classMapping)) {
+                    for (var methodPath : pathsOf(methodMapping)) {
+                        var path = classPath + methodPath;
+                        var underPrefix = path.equals(prefix) || path.startsWith(prefix + "/");
+                        events.add(new SimpleConditionEvent(
+                                method, underPrefix, method.getFullName() + " is mapped to " + path));
+                    }
+                }
+            }
+        };
+    }
+
+    private static Iterable<String> pathsOf(RequestMapping mapping) {
+        if (mapping == null || mapping.path().length == 0) {
+            return List.of("");
+        }
+        return Arrays.asList(mapping.path());
+    }
+}

@@ -1,0 +1,109 @@
+package vn.phsms.shared.web;
+
+import java.net.URI;
+import java.time.Clock;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import vn.phsms.shared.DomainException;
+
+/**
+ * The one place that turns exceptions into the shared problem-details response. Every response carries a
+ * machine-readable {@code code} that clients map to a localized message: a {@link DomainException}'s own code, or a
+ * generic code for failures of the HTTP layer.
+ */
+@RestControllerAdvice
+class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ProblemDetailsAdvice.class);
+
+    private final Clock clock;
+
+    ProblemDetailsAdvice(Clock clock) {
+        this.clock = clock;
+    }
+
+    @ExceptionHandler(DomainException.class)
+    ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, WebRequest request) {
+        return respond(ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage()), ex.code(), request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, WebRequest request) {
+        log.error("Unexpected error", ex);
+        var problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+        return respond(problem, "internal-error", request);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        var response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
+        if (response != null && response.getBody() instanceof ProblemDetail problem) {
+            if (ex instanceof BindingResult bindingResult) {
+                problem.setProperty("errors", fieldErrors(bindingResult));
+            }
+            complete(problem, codeFor(ex, statusCode), request);
+        }
+        return response;
+    }
+
+    private ResponseEntity<ProblemDetail> respond(ProblemDetail problem, String code, WebRequest request) {
+        complete(problem, code, request);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
+    }
+
+    private void complete(ProblemDetail problem, String code, WebRequest request) {
+        problem.setProperty("code", code);
+        problem.setProperty("timestamp", clock.instant());
+        if (problem.getInstance() == null && request instanceof ServletWebRequest servletRequest) {
+            problem.setInstance(URI.create(servletRequest.getRequest().getRequestURI()));
+        }
+    }
+
+    private static String codeFor(Exception ex, HttpStatusCode statusCode) {
+        if (ex instanceof BindingResult) {
+            return "validation-failed";
+        }
+        if (ex instanceof HttpMessageNotReadableException) {
+            return "malformed-request";
+        }
+        var status = HttpStatus.resolve(statusCode.value());
+        if (status == null) {
+            return "error";
+        }
+        return switch (status) {
+            case BAD_REQUEST -> "invalid-request";
+            case NOT_FOUND -> "not-found";
+            case METHOD_NOT_ALLOWED -> "method-not-allowed";
+            case NOT_ACCEPTABLE -> "not-acceptable";
+            case CONTENT_TOO_LARGE -> "content-too-large";
+            case UNSUPPORTED_MEDIA_TYPE -> "unsupported-media-type";
+            case SERVICE_UNAVAILABLE -> "service-unavailable";
+            default -> status.is5xxServerError() ? "internal-error" : "error";
+        };
+    }
+
+    private static List<FieldViolation> fieldErrors(BindingResult bindingResult) {
+        return bindingResult.getFieldErrors().stream()
+                .map(error -> new FieldViolation(error.getField(), String.valueOf(error.getDefaultMessage())))
+                .toList();
+    }
+
+    /** One invalid field of a request, in the {@code errors} property of a validation-failed problem. */
+    record FieldViolation(String field, String message) {}
+}

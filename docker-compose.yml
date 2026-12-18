@@ -1,7 +1,55 @@
+# Local stack: the API, PostgreSQL and MinIO. Values come from .env (copy .env.example).
 services:
   api:
     build: .
     image: phsms-api:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      PHSMS_DB_URL: jdbc:postgresql://postgres:5432/phsms
+      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
+      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?set in .env}
+      PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?set in .env}
     ports:
       - "8080:8080"
       - "127.0.0.1:8081:8081"
+
+  # The roles script runs once, when the data volume is first initialised.
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: phsms
+      POSTGRES_PASSWORD: ${PHSMS_DB_SUPERUSER_PASSWORD:?set in .env}
+      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
+      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?set in .env}
+      PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?set in .env}
+    volumes:
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${PHSMS_DB_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d phsms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    # MinIO no longer publishes community images; Chainguard maintains a free build.
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${PHSMS_MINIO_ROOT_USER:?set in .env}
+      MINIO_ROOT_PASSWORD: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+
+volumes:
+  postgres-data:
+  minio-data:

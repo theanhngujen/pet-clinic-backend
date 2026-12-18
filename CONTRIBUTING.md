@@ -57,7 +57,7 @@ Refs #14
 
 ### Naming
 
-- Classes and variables use the English terms in GLOSSARY.md, for example `Appointment`, `Visit`, `CustomerServiceStaff`. Never use a term listed under _Avoid_.
+- Classes and variables use the English terms in GLOSSARY.md, for example `Appointment`, `Visit`, `CustomerServiceStaff`. Never use a term listed under _Avoid_ as a name for that entry's concept; the same word may name another concept, as "edit" does for an unpaid Invoice.
 - REST paths are lowercase, plural, kebab-case, under `/api/v1`, for example `/api/v1/service-categories`.
 - JSON fields are camelCase.
 - Database identifiers are snake_case. Table names are singular, inside the owning module's schema, for example `scheduling.appointment`.

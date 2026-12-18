@@ -1,12 +1,43 @@
 spring:
   application:
     name: phsms-api
+  main:
+    banner-mode: off
   threads:
     virtual:
       enabled: true
+  # The application pool: business data through Spring Data JPA.
+  datasource:
+    url: ${PHSMS_DB_URL:jdbc:postgresql://localhost:5432/phsms}
+    username: phsms_app
+    password: ${PHSMS_DB_APP_PASSWORD}
+  # Migrations run as the owner role, the only role allowed to change the schema.
+  flyway:
+    user: phsms_owner
+    password: ${PHSMS_DB_OWNER_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+phsms:
+  # Scheduled jobs and ShedLock use their own pool, under the jobs role.
+  jobs:
+    datasource:
+      url: ${spring.datasource.url}
+      username: phsms_jobs
+      password: ${PHSMS_DB_JOBS_PASSWORD}
+      hikari:
+        pool-name: jobs
+        maximum-pool-size: 3
 
 server:
   port: 8080
+
+logging:
+  structured:
+    format:
+      console: ecs
 
 management:
   server:

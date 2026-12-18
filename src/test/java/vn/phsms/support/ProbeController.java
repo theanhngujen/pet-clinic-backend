@@ -1,0 +1,49 @@
+package vn.phsms.support;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.shared.DomainException;
+
+/**
+ * A test-only endpoint that exercises the shared web infrastructure (validation, problem details, logging) before any
+ * module has endpoints of its own. It exists only on the test classpath.
+ */
+@RestController
+public class ProbeController {
+
+    private static final Logger log = LoggerFactory.getLogger(ProbeController.class);
+
+    public static final String PATH = "/test/probe";
+    public static final String DOMAIN_RULE_PATH = "/test/probe/domain-rule";
+    public static final String FAILURE_PATH = "/test/probe/failure";
+    public static final String FAILURE_MESSAGE = "secret internal detail";
+    public static final String LOG_MESSAGE = "Probe request handled";
+
+    record ProbeRequest(@NotBlank String name) {}
+
+    record ProbeResponse(String name) {}
+
+    record BrokenRule(String code) {}
+
+    @PostMapping(PATH)
+    ProbeResponse probe(@Valid @RequestBody ProbeRequest request) {
+        log.info(LOG_MESSAGE);
+        return new ProbeResponse(request.name());
+    }
+
+    @PostMapping(DOMAIN_RULE_PATH)
+    void breakDomainRule(@RequestBody BrokenRule rule) {
+        throw new DomainException(rule.code(), HttpStatus.CONFLICT, "The rule " + rule.code() + " was broken");
+    }
+
+    @PostMapping(FAILURE_PATH)
+    void fail() {
+        throw new IllegalStateException(FAILURE_MESSAGE);
+    }
+}
