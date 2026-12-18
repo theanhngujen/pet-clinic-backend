@@ -39,19 +39,27 @@ public class Customer {
         // For JPA.
     }
 
-    private Customer(@Nullable String name, String phoneNumber, Instant createdAt) {
+    private Customer(@Nullable String name, PhoneNumber phoneNumber, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.name = name;
-        this.phoneNumber = phoneNumber;
+        this.phoneNumber = phoneNumber.e164();
         this.createdAt = createdAt;
     }
 
     /**
-     * A Customer who signed up in the app before any Clinic served them: known only by their verified phone number, in
-     * E.164 form, until they give their name.
+     * A Customer who signed up in the app before any Clinic served them: known only by their verified phone number
+     * until they give their name.
      */
-    public static Customer signedUp(String phoneNumber, Instant now) {
+    public static Customer signedUp(PhoneNumber phoneNumber, Instant now) {
         return new Customer(null, phoneNumber, now);
+    }
+
+    /**
+     * A Customer whom Customer Service Staff serve at the front desk without the app: a name and a phone number. A
+     * Customer Account attaches to them when they later sign in with that number.
+     */
+    public static Customer createdAtFrontDesk(String name, PhoneNumber phoneNumber, Instant now) {
+        return new Customer(name.strip(), phoneNumber, now);
     }
 
     /**
@@ -80,9 +88,8 @@ public class Customer {
         return Optional.ofNullable(name);
     }
 
-    /** The phone number in E.164 form, such as {@code +84901234567}. */
-    public String phoneNumber() {
-        return phoneNumber;
+    public PhoneNumber phoneNumber() {
+        return new PhoneNumber(phoneNumber);
     }
 
     public Optional<String> email() {
