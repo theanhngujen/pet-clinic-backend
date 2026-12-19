@@ -41,7 +41,7 @@ _Avoid_: Receptionist, groomer, CS
 ## Pets
 
 **Pet**:
-A dog or a cat that belongs to exactly one Customer. No other species are served.
+A dog or a cat that belongs to exactly one Customer. No other species are served. A Pet that has died or that its Customer no longer owns stays on record for its history but is no longer active: it cannot be booked and gets no reminders.
 _Avoid_: Animal, patient
 
 ## Appointments and visits
