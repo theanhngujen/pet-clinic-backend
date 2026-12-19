@@ -10,7 +10,6 @@ import static vn.phsms.staff.StaffApi.requestResetStaffPassword;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 class RestrictStaffManagementToAdminsTest extends ApiTest {
@@ -98,9 +97,5 @@ class RestrictStaffManagementToAdminsTest extends ApiTest {
         requestSignIn(api, colleague.username(), colleague.password())
                 .expectStatus()
                 .isOk();
-    }
-
-    private static void expectForbidden(ResponseSpec response) {
-        response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 }

@@ -14,7 +14,6 @@ import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 class RestrictOpeningHoursAndClosureDaysToAdminsTest extends ApiTest {
@@ -105,9 +104,5 @@ class RestrictOpeningHoursAndClosureDaysToAdminsTest extends ApiTest {
                 .jsonPath("$.days[0].dayOfWeek")
                 .isEqualTo("MONDAY");
         closureDays.expectStatus().isOk().expectBody().jsonPath("$[0].date").isEqualTo("2027-01-01");
-    }
-
-    private static void expectForbidden(ResponseSpec response) {
-        response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 }

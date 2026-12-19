@@ -168,6 +168,21 @@ public abstract class ApiTest {
                 .id();
     }
 
+    /** Creates a uniquely named Service Category as the first Admin and returns its id, failing the test if refused. */
+    protected UUID createUniqueServiceCategory() {
+        return asFirstAdmin()
+                .post()
+                .uri("/api/v1/service-categories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("name", "Service Category " + UUID.randomUUID()))
+                .exchange()
+                .expectStatus()
+                .isCreated()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
     /** Returns a client that sends the given access token on every request. */
     protected RestTestClient signedIn(String accessToken) {
         return api.mutate()
@@ -226,6 +241,11 @@ public abstract class ApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("idToken", firebaseIdToken))
                 .exchange();
+    }
+
+    /** Fails the test unless the request was refused because of the role of the person who sent it. */
+    protected static void expectForbidden(ResponseSpec response) {
+        response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 
     /** The part of a sign-in response the helpers need. */

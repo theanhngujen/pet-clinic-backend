@@ -14,4 +14,8 @@ public interface ClinicRepository extends JpaRepository<Clinic, UUID> {
     /** The Clinic with its Opening Hours loaded, so they stay readable once the transaction ends. */
     @EntityGraph(attributePaths = "openingHours")
     Optional<Clinic> findWithOpeningHoursById(UUID id);
+
+    /** The Clinic with its Slot Capacities loaded, so they stay readable once the transaction ends. */
+    @EntityGraph(attributePaths = "slotCapacities")
+    Optional<Clinic> findWithSlotCapacitiesById(UUID id);
 }
