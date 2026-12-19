@@ -17,6 +17,8 @@ final class ClinicsApi {
     static final String CLOSURE_DAYS = CLINIC + "/closure-days";
     static final String CLOSURE_DAY = CLOSURE_DAYS + "/{date}";
 
+    static final String SLOT_CAPACITIES = CLINIC + "/slot-capacities";
+
     private ClinicsApi() {}
 
     /** A uniquely named Clinic, since the test database is shared and never reset. */
@@ -101,6 +103,44 @@ final class ClinicsApi {
 
     static ResponseSpec requestRemoveClosureDay(RestTestClient client, UUID clinicId, String date) {
         return client.delete().uri(CLOSURE_DAY, clinicId, date).exchange();
+    }
+
+    /** The Slot Capacity of one Service Category, such as {@code capacityOf(grooming, 2)}. */
+    static Map<String, Object> capacityOf(UUID serviceCategoryId, int capacity) {
+        return Map.of("serviceCategoryId", serviceCategoryId, "capacity", capacity);
+    }
+
+    /** Sets the Slot Capacity of the given Service Categories at a Clinic; every other one cannot be booked there. */
+    static ResponseSpec requestSetSlotCapacities(
+            RestTestClient client, UUID clinicId, long version, List<Map<String, Object>> slotCapacities) {
+        return client.put()
+                .uri(SLOT_CAPACITIES, clinicId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("slotCapacities", slotCapacities, "version", version))
+                .exchange();
+    }
+
+    /** Sets the Slot Capacities of a Clinic and returns its new version, failing the test if they are refused. */
+    static long setSlotCapacities(
+            RestTestClient admin, UUID clinicId, long version, List<Map<String, Object>> slotCapacities) {
+        return requestSetSlotCapacities(admin, clinicId, version, slotCapacities)
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
+    /** Fails the test unless the Clinic has this Slot Capacity for the Service Category. */
+    static void expectSlotCapacity(RestTestClient staff, UUID clinicId, UUID serviceCategoryId, int capacity) {
+        staff.get()
+                .uri(SLOT_CAPACITIES, clinicId)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.slotCapacities[?(@.serviceCategoryId == '" + serviceCategoryId + "')].capacity")
+                .isEqualTo(List.of(capacity));
     }
 
     /** The parts of a Clinic the tests need. */

@@ -46,6 +46,11 @@ public class Clinic {
     @CollectionTable(schema = "clinics", name = "opening_hours", joinColumns = @JoinColumn(name = "clinic_id"))
     private Set<OpeningHours> openingHours = new HashSet<>();
 
+    /** At most one per Service Category; a Service Category without one cannot be booked at the Clinic. */
+    @ElementCollection
+    @CollectionTable(schema = "clinics", name = "slot_capacity", joinColumns = @JoinColumn(name = "clinic_id"))
+    private Set<SlotCapacity> slotCapacities = new HashSet<>();
+
     protected Clinic() {
         // For JPA.
     }
@@ -95,6 +100,34 @@ public class Clinic {
     public List<OpeningHours> openingHours() {
         return openingHours.stream()
                 .sorted(Comparator.comparing(OpeningHours::dayOfWeek))
+                .toList();
+    }
+
+    /**
+     * Replaces the Slot Capacity of every Service Category: the ones left out cannot be booked at the Clinic. Fails
+     * with duplicate-service-category when a Service Category is given twice. Like an edit, it fails with
+     * concurrent-modification unless the Admin read the version that is stored.
+     */
+    public void replaceSlotCapacities(Collection<SlotCapacity> capacities, long expectedVersion) {
+        requireVersion(expectedVersion);
+        var distinctCategories = capacities.stream()
+                .map(SlotCapacity::serviceCategoryId)
+                .distinct()
+                .count();
+        if (distinctCategories != capacities.size()) {
+            throw new DomainException(
+                    "duplicate-service-category",
+                    HttpStatus.BAD_REQUEST,
+                    "Each Service Category may have one Slot Capacity");
+        }
+        slotCapacities.clear();
+        slotCapacities.addAll(capacities);
+    }
+
+    /** The Slot Capacities that are set, in a stable order. */
+    public List<SlotCapacity> slotCapacities() {
+        return slotCapacities.stream()
+                .sorted(Comparator.comparing(SlotCapacity::serviceCategoryId))
                 .toList();
     }
 

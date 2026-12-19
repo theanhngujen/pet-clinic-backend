@@ -9,7 +9,6 @@ import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 class RestrictClinicChangesToAdminsTest extends ApiTest {
@@ -82,9 +81,5 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
 
         // then
         response.expectStatus().isOk();
-    }
-
-    private static void expectForbidden(ResponseSpec response) {
-        response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 }

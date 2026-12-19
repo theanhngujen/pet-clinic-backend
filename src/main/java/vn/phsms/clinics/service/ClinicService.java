@@ -7,8 +7,10 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.clinics.entity.Clinic;
 import vn.phsms.clinics.entity.OpeningHours;
+import vn.phsms.clinics.entity.SlotCapacity;
 import vn.phsms.clinics.repository.ClinicRepository;
 import vn.phsms.shared.DomainException;
 
@@ -16,10 +18,12 @@ import vn.phsms.shared.DomainException;
 public class ClinicService {
 
     private final ClinicRepository clinics;
+    private final CatalogFacade catalog;
     private final Clock clock;
 
-    ClinicService(ClinicRepository clinics, Clock clock) {
+    ClinicService(ClinicRepository clinics, CatalogFacade catalog, Clock clock) {
         this.clinics = clinics;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
@@ -62,6 +66,26 @@ public class ClinicService {
     public Clinic setOpeningHours(UUID id, Collection<OpeningHours> days, long expectedVersion) {
         var clinic = getWithOpeningHours(id);
         clinic.replaceOpeningHours(days, expectedVersion);
+        // Flushed now, so the returned Clinic carries its new version.
+        return clinics.saveAndFlush(clinic);
+    }
+
+    /** The Clinic with this id and its Slot Capacities; fails with clinic-not-found when there is none. */
+    @Transactional(readOnly = true)
+    public Clinic getWithSlotCapacities(UUID id) {
+        return clinics.findWithSlotCapacitiesById(id).orElseThrow(() -> clinicNotFound(id));
+    }
+
+    /**
+     * Replaces the Slot Capacities of the Clinic, if {@code expectedVersion} is still its version: every Service
+     * Category left out cannot be booked there. Fails with service-category-not-found when one does not exist.
+     */
+    @Transactional
+    public Clinic setSlotCapacities(UUID id, Collection<SlotCapacity> capacities, long expectedVersion) {
+        var clinic = getWithSlotCapacities(id);
+        catalog.requireServiceCategories(
+                capacities.stream().map(SlotCapacity::serviceCategoryId).toList());
+        clinic.replaceSlotCapacities(capacities, expectedVersion);
         // Flushed now, so the returned Clinic carries its new version.
         return clinics.saveAndFlush(clinic);
     }
