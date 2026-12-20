@@ -1,0 +1,50 @@
+package vn.phsms.visits.controller;
+
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.shared.CurrentActor;
+import vn.phsms.visits.dto.StartVisitRequest;
+import vn.phsms.visits.dto.VisitResponse;
+import vn.phsms.visits.service.VisitService;
+
+/** The Visits of one Clinic, as its own staff reach them. */
+@RestController
+@RequestMapping("/api/v1/clinics/{id}/visits")
+class ClinicVisitController {
+
+    private final VisitService visits;
+    private final CurrentActor currentActor;
+
+    ClinicVisitController(VisitService visits, CurrentActor currentActor) {
+        this.visits = visits;
+        this.currentActor = currentActor;
+    }
+
+    /** Starts a walk-in or an Emergency Visit; the check-in of an Appointment starts every other Visit. */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
+    VisitResponse start(@PathVariable UUID id, @Valid @RequestBody StartVisitRequest request) {
+        return VisitResponse.of(visits.startWithoutAppointment(
+                currentActor.get(), id, request.petId(), request.veterinarianId(), request.emergency()));
+    }
+
+    /** The Pets that are still at the Clinic: its open Visits, earliest started first. */
+    @GetMapping("/open")
+    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    List<VisitResponse> open(@PathVariable UUID id) {
+        return visits.openAtClinic(currentActor.get(), id).stream()
+                .map(VisitResponse::of)
+                .toList();
+    }
+}

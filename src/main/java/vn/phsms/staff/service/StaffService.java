@@ -1,9 +1,12 @@
 package vn.phsms.staff.service;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.ClinicsFacade;
+import vn.phsms.shared.Actor;
 import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Role;
@@ -91,6 +95,34 @@ public class StaffService {
     @Transactional(readOnly = true)
     public StaffMember get(UUID id) {
         return staffMembers.findById(id).orElseThrow(() -> staffMemberNotFound(id));
+    }
+
+    /**
+     * The active Veterinarians of this staff member's Clinic, ordered by username. Fails with not-your-clinic when the
+     * Clinic is another one.
+     */
+    @Transactional(readOnly = true)
+    public List<StaffMember> activeVeterinariansOf(Actor staffMember, UUID clinicId) {
+        staffMember.requireClinic(clinicId);
+        return staffMembers.findByClinicIdAndRoleAndActiveTrueOrderByUsernameAsc(clinicId, Role.VETERINARIAN);
+    }
+
+    /** Fails with veterinarian-not-found unless this is an active Veterinarian of this Clinic. */
+    @Transactional(readOnly = true)
+    public void requireVeterinarianOf(UUID clinicId, UUID id) {
+        staffMembers
+                .findById(id)
+                .filter(found -> found.isActiveVeterinarianOf(clinicId))
+                .orElseThrow(() -> new DomainException(
+                        "veterinarian-not-found",
+                        HttpStatus.NOT_FOUND,
+                        "No active Veterinarian of the Clinic " + clinicId + " has the id " + id));
+    }
+
+    /** The username of each of these staff members by their id. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> usernamesOf(Collection<UUID> ids) {
+        return staffMembers.findAllById(ids).stream().collect(Collectors.toMap(StaffMember::id, StaffMember::username));
     }
 
     /** Moves a staff member to another active Clinic, if {@code expectedVersion} is still their version. */

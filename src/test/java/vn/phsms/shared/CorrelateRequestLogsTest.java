@@ -1,9 +1,20 @@
 package vn.phsms.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.PetsApi.addPetOfCustomer;
+import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
+import static vn.phsms.scheduling.SchedulingApi.bookAtFrontDesk;
+import static vn.phsms.scheduling.SchedulingApi.checkIn;
+import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
+import static vn.phsms.visits.VisitsApi.completeVisit;
+import static vn.phsms.visits.VisitsApi.recordWeight;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -82,6 +93,31 @@ class CorrelateRequestLogsTest extends ApiTest {
 
         // then
         assertThat(result.getResponseHeaders().getFirst(HEADER)).isNotBlank().isNotEqualTo(unsafeCorrelationId);
+    }
+
+    /** The Appointment is completed on another thread, after the response to the request that completed its Visit. */
+    @Test
+    void request_correlation_id_appears_on_the_log_lines_of_the_events_it_publishes(CapturedOutput output) {
+        // given
+        var grooming = createUniqueServiceCategory();
+        var clinicId = createBookableClinic(asFirstAdmin(), grooming, 1, TUESDAY_MORNING);
+        var staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+        var petId = addPetOfCustomer(
+                staffMember, createCustomer(staffMember, "Nguyễn Thị Hoa", uniquePhoneNumber()), dog("Vàng"));
+        var appointmentId = bookAtFrontDesk(staffMember, clinicId, petId, grooming, "2026-06-02T08:00");
+        var veterinarian = createStaffMember("VETERINARIAN", clinicId);
+        var visitId = checkIn(staffMember, appointmentId, veterinarian.id());
+        recordWeight(staffMember, visitId, 4.35);
+        var correlationId = "client-" + UUID.randomUUID();
+
+        // when
+        completeVisit(staffMember.mutate().defaultHeader(HEADER, correlationId).build(), visitId);
+
+        // then
+        await().untilAsserted(() -> assertThat(logLinesWithMessage(output, "Completed Appointment " + appointmentId))
+                .singleElement()
+                .satisfies(line ->
+                        assertThat(line.path("correlationId").asString()).isEqualTo(correlationId)));
     }
 
     private static List<JsonNode> logLinesWithMessage(CapturedOutput output, String message) {

@@ -4,6 +4,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 
 /**
  * Who is making the current request: a staff member's or Customer Account's id, their role, and the Clinic a
@@ -15,4 +16,14 @@ public record Actor(UUID id, Role role, @Nullable UUID clinicId) implements Seri
 
     @Serial
     private static final long serialVersionUID = 2L;
+
+    /** Fails with not-your-clinic unless this is a staff member of that Clinic. */
+    public void requireClinic(UUID requiredClinicId) {
+        if (!requiredClinicId.equals(clinicId)) {
+            throw new DomainException(
+                    "not-your-clinic",
+                    HttpStatus.FORBIDDEN,
+                    "Only the staff of the Clinic " + requiredClinicId + " can reach its records");
+        }
+    }
 }

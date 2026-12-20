@@ -117,6 +117,11 @@ public class StaffMember {
         return passwordEncoder.matches(password, passwordHash);
     }
 
+    /** Whether a Visit at this Clinic can be assigned to them. */
+    public boolean isActiveVeterinarianOf(UUID clinicId) {
+        return active && role == Role.VETERINARIAN && clinicId.equals(this.clinicId);
+    }
+
     public UUID id() {
         return id;
     }

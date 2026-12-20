@@ -1,5 +1,7 @@
 package vn.phsms.staff;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,19 @@ public class StaffFacade {
     /** The staff member with this id as they are now, or empty when there is none or they are deactivated. */
     public Optional<ActiveStaffMember> findActive(UUID id) {
         return staff.findById(id).filter(StaffMember::active).map(StaffFacade::toActiveStaffMember);
+    }
+
+    /**
+     * Checks that this is an active Veterinarian of this Clinic. Fails with veterinarian-not-found otherwise, also for a
+     * Veterinarian of another Clinic.
+     */
+    public void requireVeterinarianOf(UUID clinicId, UUID staffMemberId) {
+        staff.requireVeterinarianOf(clinicId, staffMemberId);
+    }
+
+    /** The username of each of these staff members by their id, active or not. */
+    public Map<UUID, String> usernames(Collection<UUID> staffMemberIds) {
+        return staff.usernamesOf(staffMemberIds);
     }
 
     private static ActiveStaffMember toActiveStaffMember(StaffMember staffMember) {

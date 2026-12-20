@@ -160,7 +160,8 @@ public abstract class ApiTest {
         return createStaffMember(role, createUniqueClinic());
     }
 
-    private NewStaffMember createStaffMember(String role, UUID clinicId) {
+    /** Creates a staff member with the given role of this Clinic as the first Admin, failing the test if it is refused. */
+    protected NewStaffMember createStaffMember(String role, UUID clinicId) {
         var username = "staff-" + UUID.randomUUID();
         var password = "password-" + UUID.randomUUID();
         var created = asFirstAdmin()

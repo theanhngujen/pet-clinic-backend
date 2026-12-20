@@ -1,5 +1,6 @@
 package vn.phsms.scheduling;
 
+import static org.awaitility.Awaitility.await;
 import static vn.phsms.clinics.ClinicsApi.capacityOf;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.openOn;
@@ -25,15 +26,16 @@ public final class SchedulingApi {
 
     static final String TIME_SLOTS = "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}";
     static final String OWN_APPOINTMENTS = "/api/v1/customers/me/appointments";
+    static final String APPOINTMENT = "/api/v1/appointments/{id}";
     static final String CLINIC_APPOINTMENTS = "/api/v1/clinics/{id}/appointments";
 
     /** Opening Hours with two Time Slots, at 08:00 and 08:30, every Tuesday. */
-    static final List<Map<String, String>> TUESDAY_MORNING = List.of(openOn("TUESDAY", "08:00", "09:00"));
+    public static final List<Map<String, String>> TUESDAY_MORNING = List.of(openOn("TUESDAY", "08:00", "09:00"));
 
     private SchedulingApi() {}
 
     /** Creates a Clinic with these Opening Hours and this Slot Capacity for one Service Category. */
-    static UUID createBookableClinic(
+    public static UUID createBookableClinic(
             RestTestClient admin, UUID serviceCategoryId, int capacity, List<Map<String, String>> openingHours) {
         var clinic = createClinic(admin, uniqueClinicName());
         var version = setOpeningHours(admin, clinic.id(), clinic.version(), openingHours);
@@ -97,7 +99,7 @@ public final class SchedulingApi {
     }
 
     /** Books an Appointment at the front desk and returns its id, failing the test if it is refused. */
-    static UUID bookAtFrontDesk(
+    public static UUID bookAtFrontDesk(
             RestTestClient staffMember, UUID clinicId, UUID petId, UUID serviceCategoryId, String startsAt) {
         return requestBookAtFrontDesk(staffMember, clinicId, petId, serviceCategoryId, startsAt)
                 .expectStatus()
@@ -115,6 +117,17 @@ public final class SchedulingApi {
                 .exchange();
     }
 
+    /** Waits until the daily schedule shows the Appointment in this state, failing the test if it never does. */
+    public static void awaitAppointmentState(
+            RestTestClient staffMember, UUID clinicId, String date, UUID appointmentId, String state) {
+        await().untilAsserted(() -> requestDailySchedule(staffMember, clinicId, date)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[*].appointments[?(@.id == '" + appointmentId + "')].state")
+                .isEqualTo(List.of(state)));
+    }
+
     /** Cancels an Appointment for this reason as the signed-in Customer Service Staff member. */
     static ResponseSpec requestCancelAppointment(RestTestClient staffMember, UUID appointmentId, String reason) {
         return requestCancelAppointment(staffMember, appointmentId, Map.of("reason", reason));
@@ -124,10 +137,34 @@ public final class SchedulingApi {
             RestTestClient staffMember, UUID appointmentId, Map<String, String> cancellation) {
         return staffMember
                 .post()
-                .uri("/api/v1/appointments/{id}/cancel", appointmentId)
+                .uri(APPOINTMENT + "/cancel", appointmentId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(cancellation)
                 .exchange();
+    }
+
+    /** Checks in an Appointment and assigns this Veterinarian to the Visit it starts. */
+    static ResponseSpec requestCheckIn(RestTestClient staffMember, UUID appointmentId, UUID veterinarianId) {
+        return requestCheckIn(staffMember, appointmentId, Map.of("veterinarianId", veterinarianId));
+    }
+
+    static ResponseSpec requestCheckIn(RestTestClient staffMember, UUID appointmentId, Map<String, Object> checkIn) {
+        return staffMember
+                .post()
+                .uri(APPOINTMENT + "/check-in", appointmentId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(checkIn)
+                .exchange();
+    }
+
+    /** Checks in an Appointment and returns the id of the Visit it starts, failing the test if it is refused. */
+    public static UUID checkIn(RestTestClient staffMember, UUID appointmentId, UUID veterinarianId) {
+        return requestCheckIn(staffMember, appointmentId, veterinarianId)
+                .expectStatus()
+                .isOk()
+                .returnResult(StartedVisit.class)
+                .getResponseBody()
+                .visitId();
     }
 
     /** The state of the Appointment a response carries, or the error code when the request was refused. */
@@ -156,7 +193,7 @@ public final class SchedulingApi {
     }
 
     /** Fails the test unless the 08:00 and 08:30 Time Slots of Tuesday 2 June 2026 are offered with these capacities. */
-    static void expectRemainingCapacities(
+    public static void expectRemainingCapacities(
             RestTestClient client, UUID clinicId, UUID serviceCategoryId, int atEight, int atHalfPastEight) {
         requestTimeSlots(client, clinicId, "2026-06-02", serviceCategoryId)
                 .expectStatus()
@@ -179,6 +216,9 @@ public final class SchedulingApi {
 
     /** The state of an Appointment, or the error code of a refusal. */
     private record StateOrCode(String state, String code) {}
+
+    /** The id of the Visit a check-in started. */
+    private record StartedVisit(UUID visitId) {}
 
     /** The id of an Appointment. */
     private record Identified(UUID id) {}

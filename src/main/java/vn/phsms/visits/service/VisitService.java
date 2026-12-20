@@ -1,0 +1,139 @@
+package vn.phsms.visits.service;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.customers.CustomersFacade;
+import vn.phsms.shared.Actor;
+import vn.phsms.shared.DomainException;
+import vn.phsms.staff.StaffFacade;
+import vn.phsms.visits.VisitCompleted;
+import vn.phsms.visits.entity.Visit;
+import vn.phsms.visits.entity.VisitState;
+import vn.phsms.visits.repository.VisitRepository;
+
+/** Visits, as the staff of their Clinic reach them. */
+@Service
+public class VisitService {
+
+    private static final Logger log = LoggerFactory.getLogger(VisitService.class);
+
+    private final VisitRepository visits;
+    private final CustomersFacade customers;
+    private final StaffFacade staff;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    VisitService(
+            VisitRepository visits,
+            CustomersFacade customers,
+            StaffFacade staff,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.visits = visits;
+        this.customers = customers;
+        this.staff = staff;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * Starts a walk-in or an Emergency Visit at this staff member's Clinic for a Pet of any Customer, whatever the
+     * Opening Hours. Fails with not-your-clinic when the Clinic is another one, with pet-not-found, pet-not-active, and
+     * with veterinarian-not-found unless the Veterinarian works at the Clinic.
+     */
+    @Transactional
+    public NamedVisit startWithoutAppointment(
+            Actor staffMember, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        staffMember.requireClinic(clinicId);
+        var customerId = customers.customerOfActivePet(petId);
+        staff.requireVeterinarianOf(clinicId, veterinarianId);
+        var visit = visits.saveAndFlush(
+                Visit.withoutAppointment(customerId, petId, clinicId, veterinarianId, emergency, clock.instant()));
+        log.info("Staff member {} started Visit {} without an Appointment", staffMember.id(), visit.id());
+        return withNames(List.of(visit)).getFirst();
+    }
+
+    /**
+     * Starts the Visit of an Appointment that is checked in at this Clinic, for its Pet. Fails with pet-not-found,
+     * pet-not-active, and with veterinarian-not-found unless the Veterinarian works at the Clinic.
+     */
+    @Transactional
+    public Visit startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
+        var customerId = customers.customerOfActivePet(petId);
+        staff.requireVeterinarianOf(clinicId, veterinarianId);
+        var visit = visits.save(
+                Visit.atCheckIn(appointmentId, customerId, petId, clinicId, veterinarianId, clock.instant()));
+        log.info("The check-in of Appointment {} started Visit {}", appointmentId, visit.id());
+        return visit;
+    }
+
+    /**
+     * Records the weight of the Pet at a Visit of this staff member's Clinic, if {@code expectedVersion} is still the
+     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, and with
+     * visit-not-open once it is completed.
+     */
+    @Transactional
+    public NamedVisit recordWeight(Actor staffMember, UUID id, BigDecimal weightKg, long expectedVersion) {
+        var visit = getAtClinicOf(staffMember, id);
+        visit.recordWeight(weightKg, expectedVersion);
+        // Flushed now, so the returned Visit carries its new version.
+        var recorded = visits.saveAndFlush(visit);
+        log.info("Staff member {} recorded the weight at Visit {}", staffMember.id(), id);
+        return withNames(List.of(recorded)).getFirst();
+    }
+
+    /**
+     * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found when there is none or it is at another
+     * Clinic, with visit-not-open when it is completed already, and with weight-not-recorded.
+     */
+    @Transactional
+    public NamedVisit complete(Actor staffMember, UUID id) {
+        var visit = getAtClinicOf(staffMember, id);
+        visit.complete(clock.instant());
+        var completed = visits.saveAndFlush(visit);
+        events.publishEvent(new VisitCompleted(id, completed.appointmentId().orElse(null)));
+        log.info("Staff member {} completed Visit {}", staffMember.id(), id);
+        return withNames(List.of(completed)).getFirst();
+    }
+
+    /**
+     * The open Visits of this staff member's Clinic, earliest started first. Fails with not-your-clinic when the Clinic
+     * is another one.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedVisit> openAtClinic(Actor staffMember, UUID clinicId) {
+        staffMember.requireClinic(clinicId);
+        return withNames(visits.findByClinicIdAndStateOrderByStartedAtAscIdAsc(clinicId, VisitState.OPEN));
+    }
+
+    /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */
+    private Visit getAtClinicOf(Actor staffMember, UUID id) {
+        return visits.findById(id)
+                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+                .orElseThrow(() ->
+                        new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
+    }
+
+    private List<NamedVisit> withNames(List<Visit> found) {
+        var customerNames =
+                customers.customerNames(found.stream().map(Visit::customerId).toList());
+        var petNames = customers.petNames(found.stream().map(Visit::petId).toList());
+        var usernames =
+                staff.usernames(found.stream().map(Visit::veterinarianId).toList());
+        return found.stream()
+                .map(visit -> new NamedVisit(
+                        visit,
+                        customerNames.get(visit.customerId()),
+                        petNames.get(visit.petId()),
+                        usernames.get(visit.veterinarianId())))
+                .toList();
+    }
+}
