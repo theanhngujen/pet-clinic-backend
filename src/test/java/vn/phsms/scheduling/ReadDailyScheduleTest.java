@@ -3,6 +3,7 @@ package vn.phsms.scheduling;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
 import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.CustomersApi.currentCustomerId;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
@@ -114,7 +115,7 @@ class ReadDailyScheduleTest extends ApiTest {
     void customer_who_has_not_given_a_name_is_shown_by_their_id() {
         // given
         var customer = signedInAs("CUSTOMER");
-        var namelessId = idOfCurrentCustomer(customer);
+        var namelessId = currentCustomerId(customer);
         bookAppointment(customer, addOwnPet(customer, dog("Mướp")), clinicId, grooming, "2026-06-02T08:00");
 
         // when
@@ -186,17 +187,6 @@ class ReadDailyScheduleTest extends ApiTest {
         expectForbidden(response);
     }
 
-    private static UUID idOfCurrentCustomer(RestTestClient customer) {
-        return customer.get()
-                .uri("/api/v1/customers/me")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .returnResult(Identified.class)
-                .getResponseBody()
-                .id();
-    }
-
     /** An Appointment without a note of the Customer every test starts with, as the schedule shows it. */
     private String bookedAppointment(UUID id, String startsAt, UUID bookedPetId, String petName) {
         return """
@@ -207,7 +197,4 @@ class ReadDailyScheduleTest extends ApiTest {
                 }
                 """.formatted(id, startsAt, customerId, bookedPetId, petName, grooming, groomingName);
     }
-
-    /** The id of a Customer. */
-    private record Identified(UUID id) {}
 }

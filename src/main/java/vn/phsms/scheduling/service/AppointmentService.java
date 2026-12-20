@@ -27,7 +27,8 @@ import vn.phsms.shared.DomainException;
 
 /**
  * Appointments, as their Customer and the staff of their Clinic reach them. Another Customer's or another Clinic's
- * Appointment is not found for them, so they cannot even learn that it exists.
+ * Appointment is not found for them. Only booking hints at one at another Clinic: pet-already-booked applies at every
+ * Clinic.
  */
 @Service
 public class AppointmentService {
@@ -84,13 +85,13 @@ public class AppointmentService {
     @Transactional
     public NamedAppointment bookAtClinic(
             Actor staffMember,
-            UUID clinicId,
             UUID petId,
+            UUID clinicId,
             UUID serviceCategoryId,
             TimeSlot timeSlot,
             @Nullable String note) {
         requireOwnClinic(staffMember, clinicId);
-        var customerId = customers.customerBookedAtFrontDeskFor(petId);
+        var customerId = customers.customerOfActivePet(petId);
         var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
         log.info("Staff member {} booked Appointment {}", staffMember.id(), appointment.id());
         return withNames(List.of(appointment)).getFirst();

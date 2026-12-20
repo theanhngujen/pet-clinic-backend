@@ -41,8 +41,8 @@ class ClinicAppointmentController {
     ClinicAppointmentResponse book(@PathVariable UUID id, @Valid @RequestBody BookAppointmentAtClinicRequest request) {
         return ClinicAppointmentResponse.of(appointments.bookAtClinic(
                 currentActor.get(),
-                id,
                 request.petId(),
+                id,
                 request.serviceCategoryId(),
                 new TimeSlot(request.startsAt()),
                 request.note()));

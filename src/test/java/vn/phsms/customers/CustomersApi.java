@@ -33,6 +33,18 @@ public final class CustomersApi {
                 .id();
     }
 
+    /** The id of the signed-in Customer, failing the test if they cannot read it. */
+    public static UUID currentCustomerId(RestTestClient customer) {
+        return customer.get()
+                .uri(CURRENT_CUSTOMER)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
     static ResponseSpec requestFindCustomers(RestTestClient client, String phoneNumber) {
         return client.get()
                 .uri(uri -> uri.path(CUSTOMERS)

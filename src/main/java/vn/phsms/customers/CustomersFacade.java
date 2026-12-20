@@ -58,10 +58,11 @@ public class CustomersFacade {
     }
 
     /**
-     * The id of the Customer of this Pet, for whom Customer Service Staff book: it fails with pet-not-found when there is
-     * no such Pet, and with pet-not-active when the Pet is deceased or no longer owned.
+     * The id of the Customer of this Pet, whoever they are: it fails with pet-not-found when there is no such Pet, and
+     * with pet-not-active when the Pet is deceased or no longer owned. Only for staff: a Customer reaches no Pet but
+     * their own.
      */
-    public UUID customerBookedAtFrontDeskFor(UUID petId) {
+    public UUID customerOfActivePet(UUID petId) {
         var pet = pets.get(petId);
         pet.requireActive();
         return pet.customerId();
