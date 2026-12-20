@@ -19,10 +19,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  # Dates in paths and queries are always yyyy-mm-dd; otherwise the client's language decides what 02/06/26 means.
-  mvc:
-    format:
-      date: iso
 
 phsms:
   security:

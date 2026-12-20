@@ -4,6 +4,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +56,10 @@ public class ProbeController {
     record TypedInput(
             @Nullable Integer number,
             @Nullable Boolean flag,
-            @Nullable String text) {}
+            @Nullable String text,
+            @Nullable LocalDate date,
+            @Nullable LocalTime time,
+            @Nullable LocalDateTime dateTime) {}
 
     record BrokenRule(String code) {}
 

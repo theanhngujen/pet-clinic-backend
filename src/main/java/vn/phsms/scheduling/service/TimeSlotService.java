@@ -56,7 +56,6 @@ public class TimeSlotService {
                 .filter(timeSlot -> whyNotOffered(timeSlot, day, now).isEmpty())
                 .toList();
         if (timeSlots.isEmpty()) {
-            // Also keeps dates too far ahead for a database timestamp out of the query.
             return List.of();
         }
         var placesTaken = slotUsages

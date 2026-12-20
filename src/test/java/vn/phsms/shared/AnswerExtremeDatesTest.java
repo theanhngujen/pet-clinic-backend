@@ -1,0 +1,221 @@
+package vn.phsms.shared;
+
+import static java.util.stream.Collectors.toSet;
+import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.catalog.CatalogApi.createServiceCategory;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.clinics.ClinicsApi.addClosureDay;
+import static vn.phsms.clinics.ClinicsApi.capacityOf;
+import static vn.phsms.clinics.ClinicsApi.createClinic;
+import static vn.phsms.clinics.ClinicsApi.openOn;
+import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
+import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
+import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
+import static vn.phsms.customers.PetsApi.addOwnPet;
+import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.customers.PetsApi.requestEditPet;
+import static vn.phsms.customers.PetsApi.versionOf;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Function;
+import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import vn.phsms.support.ApiTest;
+
+/**
+ * Java holds dates far beyond the ones PostgreSQL can store, so an endpoint that hands such a date to the database
+ * fails. An endpoint that starts taking a date must be added to {@link #requestsTakingADate}.
+ */
+class AnswerExtremeDatesTest extends ApiTest {
+
+    @Test
+    void every_endpoint_that_takes_a_date_is_checked_with_a_request_that_works() {
+        // given
+        var requests = requestsTakingADate();
+
+        // when
+        var documented = documentedEndpointsTakingADate();
+
+        // then
+        assertThat(requests.stream().map(DateRequest::endpoint).collect(toSet()))
+                .isEqualTo(documented);
+        var softly = new SoftAssertions();
+        for (var request : requests) {
+            softly.assertThat(statusOf(request, request.acceptedDate()))
+                    .as(request.endpoint())
+                    .isBetween(200, 299);
+        }
+        softly.assertAll();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0000-01-01", "9999-12-31", "+300000-01-01", "+999999999-12-31", "-999999999-01-01"})
+    void extreme_date_never_makes_an_endpoint_fail(String date) {
+        // given
+        var requests = requestsTakingADate();
+
+        // when
+        var softly = new SoftAssertions();
+        for (var request : requests) {
+            // then
+            softly.assertThat(statusOf(request, date)).as(request.endpoint()).isLessThan(500);
+        }
+        softly.assertAll();
+    }
+
+    /** One request for every endpoint that takes a date or a date with a time, with all its other values valid. */
+    private List<DateRequest> requestsTakingADate() {
+        var admin = asFirstAdmin();
+        var serviceCategoryId =
+                createServiceCategory(admin, uniqueServiceCategoryName()).id();
+        var clinic = createClinic(admin, uniqueClinicName());
+        var version =
+                setOpeningHours(admin, clinic.id(), clinic.version(), List.of(openOn("TUESDAY", "08:00", "09:00")));
+        setSlotCapacities(admin, clinic.id(), version, List.of(capacityOf(serviceCategoryId, 1)));
+        addClosureDay(admin, clinic.id(), "2026-06-03");
+        var customer = signedInAs("CUSTOMER");
+        var petId = addOwnPet(customer, dog("Vàng"));
+        var petVersion = versionOf(customer, petId);
+        return List.of(
+                new DateRequest(
+                        "GET /api/v1/clinics/{id}/time-slots",
+                        "2026-06-02",
+                        date -> customer.get()
+                                .uri(
+                                        "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}",
+                                        clinic.id(),
+                                        date,
+                                        serviceCategoryId)
+                                .exchange()),
+                new DateRequest(
+                        "POST /api/v1/clinics/{id}/closure-days",
+                        "2026-06-04",
+                        date -> post(admin, "/api/v1/clinics/" + clinic.id() + "/closure-days", Map.of("date", date))),
+                new DateRequest(
+                        "DELETE /api/v1/clinics/{id}/closure-days/{date}",
+                        "2026-06-03",
+                        date -> admin.delete()
+                                .uri("/api/v1/clinics/{id}/closure-days/{date}", clinic.id(), date)
+                                .exchange()),
+                new DateRequest(
+                        "POST /api/v1/customers/me/pets",
+                        "2023-04-15",
+                        date -> post(customer, "/api/v1/customers/me/pets", petBornOn(date))),
+                new DateRequest("POST /api/v1/customers/{customerId}/pets", "2023-04-15", date -> {
+                    var staff = signedInAs("CUSTOMER_SERVICE_STAFF");
+                    return post(staff, "/api/v1/customers/" + createCustomer(staff) + "/pets", petBornOn(date));
+                }),
+                new DateRequest(
+                        "PUT /api/v1/pets/{id}",
+                        "2023-04-15",
+                        date -> requestEditPet(
+                                customer,
+                                petId,
+                                Map.of("name", "Vàng", "species", "DOG", "dateOfBirth", date, "version", petVersion))),
+                new DateRequest(
+                        "POST /api/v1/customers/me/appointments",
+                        "2026-06-02",
+                        date -> post(
+                                customer,
+                                "/api/v1/customers/me/appointments",
+                                Map.of(
+                                        "petId",
+                                        petId,
+                                        "clinicId",
+                                        clinic.id(),
+                                        "serviceCategoryId",
+                                        serviceCategoryId,
+                                        "startsAt",
+                                        date + "T08:30"))));
+    }
+
+    private static Map<String, Object> petBornOn(String date) {
+        return Map.of("name", "Vàng", "species", "DOG", "dateOfBirth", date);
+    }
+
+    private static UUID createCustomer(RestTestClient staff) {
+        return post(staff, "/api/v1/customers", Map.of("name", "Nguyễn An", "phoneNumber", uniquePhoneNumber()))
+                .expectStatus()
+                .isCreated()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
+    private static ResponseSpec post(RestTestClient client, String path, Map<String, Object> body) {
+        return client.post()
+                .uri(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange();
+    }
+
+    private static int statusOf(DateRequest request, String date) {
+        return request.send().apply(date).returnResult().getStatus().value();
+    }
+
+    /** The endpoints of the API, such as {@code GET /api/v1/clinics}, with a date in their parameters or body. */
+    private Set<String> documentedEndpointsTakingADate() {
+        var documentation = JsonMapper.shared()
+                .readTree(api.get()
+                        .uri("/v3/api-docs")
+                        .exchange()
+                        .expectStatus()
+                        .isOk()
+                        .returnResult(String.class)
+                        .getResponseBody());
+        var endpoints = new TreeSet<String>();
+        for (var path : documentation.get("paths").properties()) {
+            if (!path.getKey().startsWith("/api/v1/")) {
+                continue;
+            }
+            for (var operation : path.getValue().properties()) {
+                var seen = new HashSet<String>();
+                if (hasDate(operation.getValue().path("parameters"), documentation, seen)
+                        || hasDate(operation.getValue().path("requestBody"), documentation, seen)) {
+                    endpoints.add(operation.getKey().toUpperCase(Locale.ROOT) + " " + path.getKey());
+                }
+            }
+        }
+        return endpoints;
+    }
+
+    /** Whether a date or a date with a time is described anywhere in this part, or in a schema it refers to. */
+    private static boolean hasDate(JsonNode part, JsonNode documentation, Set<String> seenReferences) {
+        var format = part.path("format").asString("");
+        if (format.equals("date") || format.equals("date-time")) {
+            return true;
+        }
+        var reference = part.path("$ref").asString("");
+        if (!reference.isEmpty()
+                && seenReferences.add(reference)
+                && hasDate(documentation.at(reference.substring("#".length())), documentation, seenReferences)) {
+            return true;
+        }
+        for (var child : part) {
+            if (hasDate(child, documentation, seenReferences)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A request for one endpoint that answers 2xx for {@code acceptedDate}. */
+    private record DateRequest(String endpoint, String acceptedDate, Function<String, ResponseSpec> send) {}
+
+    /** The id of a created record. */
+    private record Identified(UUID id) {}
+}

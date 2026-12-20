@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +20,7 @@ import vn.phsms.customers.CustomersFacade;
 import vn.phsms.scheduling.entity.Appointment;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.AppointmentRepository;
+import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 
 /** Appointments, as their Customer reaches them: only their own. */
@@ -29,7 +29,8 @@ public class AppointmentService {
 
     private static final Logger log = LoggerFactory.getLogger(AppointmentService.class);
     /** The unique index that allows a Pet one Booked or CheckedIn Appointment per Time Slot. */
-    private static final String PET_TIME_SLOT_CONSTRAINT = "appointment_pet_id_starts_at_key";
+    private static final DatabaseConstraint PET_TIME_SLOT_CONSTRAINT =
+            new DatabaseConstraint("appointment_pet_id_starts_at_key");
 
     /** How many past Appointments a page holds. */
     private static final int PAGE_SIZE = 20;
@@ -97,8 +98,7 @@ public class AppointmentService {
             // Flushed now, so the database refuses the second of two Appointments booked at once for the same Pet.
             return appointments.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException e) {
-            if (e.getCause() instanceof ConstraintViolationException violation
-                    && PET_TIME_SLOT_CONSTRAINT.equals(violation.getConstraintName())) {
+            if (PET_TIME_SLOT_CONSTRAINT.isViolatedBy(e)) {
                 throw new DomainException(
                         "pet-already-booked",
                         HttpStatus.CONFLICT,

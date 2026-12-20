@@ -4,6 +4,7 @@ import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predica
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +49,18 @@ class CodeConventionsTest {
                 .should()
                 .beAnnotatedWith(Autowired.class)
                 .because("CONTRIBUTING.md › Java: use constructor injection with final fields")
+                .check(CLASSES);
+    }
+
+    @Test
+    void only_the_shared_module_reads_the_constraint_a_database_error_names() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage("vn.phsms.shared..")
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName("org.hibernate.exception.ConstraintViolationException")
+                .because("CONTRIBUTING.md › Logging: recognise an expected violation with DatabaseConstraint")
                 .check(CLASSES);
     }
 

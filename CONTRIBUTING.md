@@ -35,7 +35,7 @@ Refs #14
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`.
 - Scope is the module name (`auth`, `clinics`, `staff`, `customers`, `catalog`, `scheduling`, `visits`, `billing`, `notifications`, `reporting`). Leave it out for cross-cutting changes.
 - End the message with `Refs #N`, or `Closes #N` when the commit finishes the issue.
-- Example: `feat(scheduling): reject booking when time slot is full`.
+- Example: `feat(scheduling): refuse an Appointment when its Time Slot is full`.
 - Don't add a `Co-Authored-By: Claude` trailer.
 
 ## Pull requests
@@ -80,7 +80,7 @@ Refs #14
 
 - Test through the REST API against PostgreSQL in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
-- Name test methods as snake_case sentences in glossary terms, for example `rejects_booking_when_time_slot_is_full`.
+- Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.
 - Separate each test into given, when, and then sections.
 - Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests.
 - One PostgreSQL database serves the whole test run and is never reset. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
@@ -92,5 +92,5 @@ Refs #14
 
 - Use SLF4J. Production logs are JSON.
 - Never log phone numbers, tokens, passwords, Medical Record content, or payment data. Log ids instead.
-- Database errors quote the values that broke a constraint, such as `Key (phone_number)=(+84…)`. Map an expected violation to a domain exception by its constraint name, and keep its message and the values out of logs and problem details.
+- Database errors quote the values that broke a constraint, such as `Key (phone_number)=(+84…)`. Recognise an expected violation with `DatabaseConstraint` and map it to a domain exception, and keep its message and the values out of logs and problem details.
 - Every request carries a correlation id that appears on each of its log lines.
