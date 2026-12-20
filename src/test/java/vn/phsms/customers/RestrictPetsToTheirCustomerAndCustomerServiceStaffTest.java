@@ -15,7 +15,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
 class RestrictPetsToTheirCustomerAndCustomerServiceStaffTest extends ApiTest {
@@ -87,13 +86,5 @@ class RestrictPetsToTheirCustomerAndCustomerServiceStaffTest extends ApiTest {
 
         // then
         response.expectStatus().isUnauthorized();
-    }
-
-    private RestTestClient signedInAs(String role) {
-        return switch (role) {
-            case "ADMIN" -> asFirstAdmin();
-            case "CUSTOMER" -> signedIn(signInCustomer(uniquePhoneNumber()));
-            default -> asNewStaffMember(role);
-        };
     }
 }

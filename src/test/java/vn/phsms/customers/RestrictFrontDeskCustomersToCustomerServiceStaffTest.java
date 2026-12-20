@@ -7,7 +7,6 @@ import static vn.phsms.customers.CustomersApi.requestFindCustomers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
 class RestrictFrontDeskCustomersToCustomerServiceStaffTest extends ApiTest {
@@ -65,13 +64,5 @@ class RestrictFrontDeskCustomersToCustomerServiceStaffTest extends ApiTest {
 
         // then
         response.expectStatus().isUnauthorized();
-    }
-
-    private RestTestClient signedInAs(String role) {
-        return switch (role) {
-            case "ADMIN" -> asFirstAdmin();
-            case "CUSTOMER" -> signedIn(signInCustomer(uniquePhoneNumber()));
-            default -> asNewStaffMember(role);
-        };
     }
 }

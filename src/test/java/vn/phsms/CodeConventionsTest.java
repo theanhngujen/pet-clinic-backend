@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -105,6 +107,25 @@ class CodeConventionsTest {
                 .check(CLASSES);
     }
 
+    /** A helper that a second test needs belongs in {@code ApiTest} or the module's {@code <Module>Api}. */
+    @Test
+    void no_two_test_classes_declare_the_same_private_helper() {
+        var helpersBySignature = CLASSES.stream()
+                .filter(testClass -> testClass.getSimpleName().endsWith("Test"))
+                .flatMap(testClass -> testClass.getMethods().stream())
+                .filter(method -> method.getModifiers().contains(JavaModifier.PRIVATE))
+                .filter(method -> !method.getModifiers().contains(JavaModifier.SYNTHETIC))
+                .collect(Collectors.groupingBy(
+                        CodeConventionsTest::signatureOf,
+                        Collectors.mapping(method -> method.getOwner().getSimpleName(), Collectors.toSet())));
+
+        helpersBySignature.values().removeIf(owners -> owners.size() == 1);
+
+        assertThat(helpersBySignature)
+                .as("CONTRIBUTING.md › Tests: move these helpers to ApiTest or the module's <Module>Api")
+                .isEmpty();
+    }
+
     /**
      * A method name too long for its signature line makes the formatter put {@code void} on a line of its own, which
      * still passes Spotless; test sentences are the names that grow that long.
@@ -150,6 +171,13 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static String signatureOf(JavaMethod method) {
+        return method.getName()
+                + method.getRawParameterTypes().stream()
+                        .map(JavaClass::getSimpleName)
+                        .collect(Collectors.joining(", ", "(", ")"));
     }
 
     private static Stream<SourceLine> linesOf(Path source) {

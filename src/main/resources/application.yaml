@@ -19,10 +19,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  # A fraction sent for a whole number is refused, not cut off: -0.5 must not become 0.
-  jackson:
-    deserialization:
-      accept-float-as-int: false
   # Dates in paths and queries are always yyyy-mm-dd; otherwise the client's language decides what 02/06/26 means.
   mvc:
     format:

@@ -32,7 +32,7 @@ Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work. Otherwise list its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. Report each open blocker before starting the work: the ticket builds on what its blockers add.
+Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work. Otherwise list its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. Report each open blocker before starting the work: the ticket builds on what its blockers add. Then trace each acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. Report every criterion with a missing link before starting the work.
 
 ## Wayfinding operations
 

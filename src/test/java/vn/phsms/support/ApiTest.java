@@ -127,11 +127,15 @@ public abstract class ApiTest {
     }
 
     /**
-     * Returns a client signed in as a new person with the given role: {@code CUSTOMER}, or a staff member as for
-     * {@link #asNewStaffMember}.
+     * Returns a client signed in with the given role: the first Admin for {@code ADMIN}, otherwise a new
+     * {@code CUSTOMER} or a new staff member as for {@link #asNewStaffMember}.
      */
-    protected RestTestClient asNew(String role) {
-        return "CUSTOMER".equals(role) ? signedIn(signInCustomer(uniquePhoneNumber())) : asNewStaffMember(role);
+    protected RestTestClient signedInAs(String role) {
+        return switch (role) {
+            case "ADMIN" -> asFirstAdmin();
+            case "CUSTOMER" -> signedIn(signInCustomer(uniquePhoneNumber()));
+            default -> asNewStaffMember(role);
+        };
     }
 
     /**
