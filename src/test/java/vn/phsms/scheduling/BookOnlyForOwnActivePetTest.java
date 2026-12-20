@@ -6,7 +6,6 @@ import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
-import static vn.phsms.scheduling.SchedulingApi.expectRefused;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 
 import java.util.UUID;

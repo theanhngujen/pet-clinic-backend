@@ -9,7 +9,6 @@ import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
-import static vn.phsms.scheduling.SchedulingApi.expectRefused;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 
 import java.time.DayOfWeek;

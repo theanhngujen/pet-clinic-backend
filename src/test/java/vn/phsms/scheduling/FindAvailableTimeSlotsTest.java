@@ -159,6 +159,20 @@ class FindAvailableTimeSlotsTest extends ApiTest {
     }
 
     @Test
+    void date_far_beyond_what_the_database_can_store_as_a_time_offers_no_time_slots() {
+        // given
+        var admin = asFirstAdmin();
+        var grooming = createUniqueServiceCategory();
+        var clinicId = createBookableClinic(admin, grooming, 2, EVERY_DAY);
+
+        // when
+        var response = requestTimeSlots(admin, clinicId, "+300000-01-01", grooming);
+
+        // then
+        expectNoTimeSlots(response);
+    }
+
+    @Test
     void today_is_the_date_in_vietnam_even_while_it_is_still_yesterday_in_utc() {
         // given
         var admin = asFirstAdmin();

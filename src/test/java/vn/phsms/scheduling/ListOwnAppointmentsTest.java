@@ -3,6 +3,7 @@ package vn.phsms.scheduling;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.requestRenameServiceCategory;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.clinics.ClinicsApi.addClosureDay;
 import static vn.phsms.clinics.ClinicsApi.capacityOf;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.openOn;
@@ -18,7 +19,7 @@ import static vn.phsms.scheduling.SchedulingApi.OWN_APPOINTMENTS;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
-import static vn.phsms.scheduling.SchedulingApi.expectRefused;
+import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -149,6 +150,50 @@ class ListOwnAppointmentsTest extends ApiTest {
                 .isEqualTo(newClinicName)
                 .jsonPath("$[0].serviceCategoryName")
                 .isEqualTo(newCategoryName);
+    }
+
+    @Test
+    void appointment_stays_booked_when_an_admin_closes_the_clinic_or_lowers_its_slot_capacity_later() {
+        // given
+        var admin = asFirstAdmin();
+        var grooming = createUniqueServiceCategory();
+        var clinic = createClinic(admin, uniqueClinicName());
+        var opened = setOpeningHours(admin, clinic.id(), clinic.version(), TUESDAY_MORNING);
+        var version = setSlotCapacities(admin, clinic.id(), opened, List.of(capacityOf(grooming, 1)));
+        var customer = signedInAs("CUSTOMER");
+        var petId = addOwnPet(customer, dog("Vàng"));
+        requestBookAppointment(
+                        customer,
+                        Map.of(
+                                "petId",
+                                petId,
+                                "clinicId",
+                                clinic.id(),
+                                "serviceCategoryId",
+                                grooming,
+                                "startsAt",
+                                "2026-06-02T08:00",
+                                "note",
+                                "Sợ kim tiêm"))
+                .expectStatus()
+                .isCreated();
+
+        // when
+        addClosureDay(admin, clinic.id(), "2026-06-02");
+        var shortened = setOpeningHours(admin, clinic.id(), version, List.of(openOn("TUESDAY", "08:30", "09:00")));
+        setSlotCapacities(admin, clinic.id(), shortened, List.of(capacityOf(grooming, 0)));
+
+        // then
+        requestUpcoming(customer)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[0].startsAt")
+                .isEqualTo("2026-06-02T08:00")
+                .jsonPath("$[0].state")
+                .isEqualTo("BOOKED")
+                .jsonPath("$[0].note")
+                .isEqualTo("Sợ kim tiêm");
     }
 
     @Test

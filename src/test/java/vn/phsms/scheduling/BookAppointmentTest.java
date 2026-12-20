@@ -1,10 +1,11 @@
 package vn.phsms.scheduling;
 
+import static vn.phsms.catalog.CatalogApi.createServiceCategory;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
-import static vn.phsms.scheduling.SchedulingApi.expectRefused;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
 
@@ -22,7 +23,8 @@ class BookAppointmentTest extends ApiTest {
     void booking_an_available_time_slot_answers_the_booked_appointment_and_takes_one_place() {
         // given
         var admin = asFirstAdmin();
-        var vaccination = createUniqueServiceCategory();
+        var categoryName = uniqueServiceCategoryName();
+        var vaccination = createServiceCategory(admin, categoryName).id();
         var clinicId = createBookableClinic(admin, vaccination, 3, TUESDAY_MORNING);
         var customer = signedInAs("CUSTOMER");
         var petId = addOwnPet(customer, dog("Vàng"));
@@ -56,7 +58,9 @@ class BookAppointmentTest extends ApiTest {
                 .jsonPath("$.clinicId")
                 .isEqualTo(clinicId.toString())
                 .jsonPath("$.serviceCategoryId")
-                .isEqualTo(vaccination.toString());
+                .isEqualTo(vaccination.toString())
+                .jsonPath("$.serviceCategoryName")
+                .isEqualTo(categoryName);
         requestTimeSlots(customer, clinicId, "2026-06-02", vaccination)
                 .expectStatus()
                 .isOk()

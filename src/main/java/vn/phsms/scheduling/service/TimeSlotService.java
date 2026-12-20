@@ -51,6 +51,14 @@ public class TimeSlotService {
             return List.of();
         }
         var now = LocalDateTime.now(clock);
+        var timeSlots = day.openingHours().stream()
+                .flatMap(hours -> timeSlotsWithin(date, hours))
+                .filter(timeSlot -> whyNotOffered(timeSlot, day, now).isEmpty())
+                .toList();
+        if (timeSlots.isEmpty()) {
+            // Also keeps dates too far ahead for a database timestamp out of the query.
+            return List.of();
+        }
         var placesTaken = slotUsages
                 .findStartingWithin(
                         clinicId,
@@ -59,9 +67,7 @@ public class TimeSlotService {
                         date.plusDays(1).atStartOfDay())
                 .stream()
                 .collect(Collectors.toMap(SlotUsage::timeSlot, SlotUsage::placesTaken));
-        return day.openingHours().stream()
-                .flatMap(hours -> timeSlotsWithin(date, hours))
-                .filter(timeSlot -> whyNotOffered(timeSlot, day, now).isEmpty())
+        return timeSlots.stream()
                 .map(timeSlot ->
                         new OfferedTimeSlot(timeSlot, remainingCapacity(day, placesTaken.getOrDefault(timeSlot, 0))))
                 .toList();

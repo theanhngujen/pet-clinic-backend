@@ -50,11 +50,11 @@ final class SchedulingApi {
                         "startsAt", startsAt));
     }
 
-    static ResponseSpec requestBookAppointment(RestTestClient customer, Map<String, Object> booking) {
+    static ResponseSpec requestBookAppointment(RestTestClient customer, Map<String, Object> appointment) {
         return customer.post()
                 .uri(OWN_APPOINTMENTS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(booking)
+                .body(appointment)
                 .exchange();
     }
 
@@ -67,15 +67,6 @@ final class SchedulingApi {
                 .returnResult(Identified.class)
                 .getResponseBody()
                 .id();
-    }
-
-    /** Fails the test unless the request was refused with this status and error code. */
-    static void expectRefused(ResponseSpec response, int status, String code) {
-        response.expectStatus()
-                .isEqualTo(status)
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo(code);
     }
 
     /** The id of an Appointment. */
