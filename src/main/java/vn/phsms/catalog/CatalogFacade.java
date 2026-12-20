@@ -22,4 +22,12 @@ public class CatalogFacade {
     public void requireServiceCategories(Collection<UUID> serviceCategoryIds) {
         categories.requireAll(serviceCategoryIds);
     }
+
+    /**
+     * Whether this Service Category can still be booked: false once it is deactivated. Fails with
+     * service-category-not-found when there is no such Service Category.
+     */
+    public boolean isServiceCategoryActive(UUID serviceCategoryId) {
+        return categories.get(serviceCategoryId).active();
+    }
 }

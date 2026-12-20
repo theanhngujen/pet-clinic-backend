@@ -6,8 +6,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the catalog endpoints that several tests share. */
-final class CatalogApi {
+/** Requests to the catalog endpoints that several tests share, also those of modules that build on the catalog. */
+public final class CatalogApi {
 
     static final String SERVICE_CATEGORIES = "/api/v1/service-categories";
     static final String SERVICE_CATEGORY = SERVICE_CATEGORIES + "/{id}";
@@ -46,7 +46,7 @@ final class CatalogApi {
                 .exchange();
     }
 
-    static ResponseSpec requestDeactivateServiceCategory(RestTestClient client, UUID id) {
+    public static ResponseSpec requestDeactivateServiceCategory(RestTestClient client, UUID id) {
         return client.post().uri(DEACTIVATE_SERVICE_CATEGORY, id).exchange();
     }
 
