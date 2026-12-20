@@ -1,8 +1,11 @@
 package vn.phsms.customers.service;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -48,6 +51,24 @@ public class PetService {
     @Transactional(readOnly = true)
     public List<Pet> listOwn(UUID customerAccountId) {
         return activePetsOf(customers.getByCustomerAccount(customerAccountId));
+    }
+
+    /**
+     * The Pet with this id of the Customer of this Customer Account, active or not; fails with pet-not-found when there
+     * is none or it is another Customer's.
+     */
+    @Transactional(readOnly = true)
+    public Pet getOwn(UUID customerAccountId, UUID id) {
+        var customer = customers.getByCustomerAccount(customerAccountId);
+        return pets.findById(id)
+                .filter(pet -> pet.customerId().equals(customer.id()))
+                .orElseThrow(() -> petNotFound(id));
+    }
+
+    /** The name of each of these Pets by its id, whoever their Customer is. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOf(Collection<UUID> ids) {
+        return pets.findAllById(ids).stream().collect(Collectors.toMap(Pet::id, Pet::name));
     }
 
     /** Adds a Pet to this Customer, who may have no Customer Account; fails with customer-not-found. */

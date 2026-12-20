@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,13 @@ public class ServiceCategoryService {
     @Transactional(readOnly = true)
     public ServiceCategory get(UUID id) {
         return categories.findById(id).orElseThrow(() -> notFound(id));
+    }
+
+    /** The name of each of these Service Categories by its id. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOf(Collection<UUID> ids) {
+        return categories.findAllById(ids).stream()
+                .collect(Collectors.toMap(ServiceCategory::id, ServiceCategory::name));
     }
 
     /** Fails with service-category-not-found unless every one of these Service Categories exists. */

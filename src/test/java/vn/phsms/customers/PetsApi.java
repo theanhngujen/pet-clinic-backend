@@ -6,8 +6,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the Pet endpoints that several tests share. */
-final class PetsApi {
+/** Requests to the Pet endpoints that several tests share, also those of modules that build on Pets. */
+public final class PetsApi {
 
     static final String OWN_PETS = "/api/v1/customers/me/pets";
     static final String PETS_OF_CUSTOMER = "/api/v1/customers/{customerId}/pets";
@@ -16,7 +16,7 @@ final class PetsApi {
     private PetsApi() {}
 
     /** A Pet as a Customer adds it in the app: a dog with every detail given. */
-    static Map<String, Object> dog(String name) {
+    public static Map<String, Object> dog(String name) {
         return Map.of(
                 "name", name,
                 "species", "DOG",
@@ -34,7 +34,7 @@ final class PetsApi {
     }
 
     /** Adds a Pet as the signed-in Customer and returns its id, failing the test if it is refused. */
-    static UUID addOwnPet(RestTestClient customer, Map<String, Object> pet) {
+    public static UUID addOwnPet(RestTestClient customer, Map<String, Object> pet) {
         return idOf(requestAddOwnPet(customer, pet));
     }
 
@@ -65,7 +65,7 @@ final class PetsApi {
         return client.get().uri(PET, petId).exchange();
     }
 
-    static ResponseSpec requestEditPet(RestTestClient client, UUID petId, Map<String, Object> edit) {
+    public static ResponseSpec requestEditPet(RestTestClient client, UUID petId, Map<String, Object> edit) {
         return client.put()
                 .uri(PET, petId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -74,12 +74,12 @@ final class PetsApi {
     }
 
     /** Sends a state change such as {@code mark-deceased} for the Pet and returns its response, whatever it is. */
-    static ResponseSpec requestMarkPet(RestTestClient client, UUID petId, String stateChange) {
+    public static ResponseSpec requestMarkPet(RestTestClient client, UUID petId, String stateChange) {
         return client.post().uri(PET + "/" + stateChange, petId).exchange();
     }
 
     /** The version of the Pet as the client reads it, failing the test if it cannot. */
-    static long versionOf(RestTestClient client, UUID petId) {
+    public static long versionOf(RestTestClient client, UUID petId) {
         return requestPet(client, petId)
                 .expectStatus()
                 .isOk()

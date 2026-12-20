@@ -10,7 +10,7 @@ import vn.phsms.support.ApiTest;
 class DenyCustomersStaffEndpointsTest extends ApiTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/staff/me", "/api/v1/staff", "/api/v1/clinics"})
+    @ValueSource(strings = {"/api/v1/staff/me", "/api/v1/staff"})
     void customer_is_denied_reading_staff_and_admin_endpoints(String path) {
         // given
         var customer = signedIn(signInCustomer(uniquePhoneNumber()));

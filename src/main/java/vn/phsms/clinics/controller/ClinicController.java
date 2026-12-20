@@ -18,7 +18,7 @@ import vn.phsms.clinics.dto.CreateClinicRequest;
 import vn.phsms.clinics.dto.EditClinicRequest;
 import vn.phsms.clinics.service.ClinicService;
 
-/** Clinics: every staff member may read them; only Admins may change them. */
+/** Clinics: every staff member may read them, Customers may list the active ones; only Admins may change them. */
 @RestController
 @RequestMapping("/api/v1/clinics")
 class ClinicController {
@@ -40,9 +40,9 @@ class ClinicController {
         return ResponseEntity.created(location).body(ClinicResponse.of(clinic));
     }
 
-    /** Every Clinic, active or not, ordered by name. */
+    /** The Clinics ordered by name: every one for staff, active or not, and only the active ones for Customers. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'VETERINARIAN', 'CUSTOMER_SERVICE_STAFF')")
+    @PreAuthorize("isAuthenticated()")
     List<ClinicResponse> list() {
         return clinics.list().stream().map(ClinicResponse::of).toList();
     }

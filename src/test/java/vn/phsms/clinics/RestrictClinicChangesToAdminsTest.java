@@ -14,29 +14,29 @@ import vn.phsms.support.ApiTest;
 class RestrictClinicChangesToAdminsTest extends ApiTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
-    void non_admin_staff_member_is_forbidden_to_create_a_clinic(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_create_a_clinic(String role) {
         // given
-        var staffMember = asNewStaffMember(role);
+        var nonAdmin = signedInAs(role);
 
         // when
-        var response = requestCreateClinic(staffMember, uniqueClinicName());
+        var response = requestCreateClinic(nonAdmin, uniqueClinicName());
 
         // then
         expectForbidden(response);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
-    void non_admin_staff_member_is_forbidden_to_edit_a_clinic_which_stays_unchanged(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_edit_a_clinic_which_stays_unchanged(String role) {
         // given
         var admin = asFirstAdmin();
         var name = uniqueClinicName();
         var clinic = createClinic(admin, name);
-        var staffMember = asNewStaffMember(role);
+        var nonAdmin = signedInAs(role);
 
         // when
-        var response = requestEditClinic(staffMember, clinic.id(), uniqueClinicName(), clinic.version());
+        var response = requestEditClinic(nonAdmin, clinic.id(), uniqueClinicName(), clinic.version());
 
         // then
         expectForbidden(response);
@@ -49,15 +49,15 @@ class RestrictClinicChangesToAdminsTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
-    void non_admin_staff_member_is_forbidden_to_deactivate_a_clinic_which_stays_active(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_deactivate_a_clinic_which_stays_active(String role) {
         // given
         var admin = asFirstAdmin();
         var clinic = createClinic(admin, uniqueClinicName());
-        var staffMember = asNewStaffMember(role);
+        var nonAdmin = signedInAs(role);
 
         // when
-        var response = requestDeactivateClinic(staffMember, clinic.id());
+        var response = requestDeactivateClinic(nonAdmin, clinic.id());
 
         // then
         expectForbidden(response);
