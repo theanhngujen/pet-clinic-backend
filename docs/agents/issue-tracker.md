@@ -34,6 +34,10 @@ Create a GitHub issue.
 
 Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work. Otherwise list its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. Report each open blocker before starting the work: the ticket builds on what its blockers add. Then trace each acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. Report every criterion with a missing link before starting the work.
 
+## When the work leaves something for another open ticket
+
+Add it to that ticket's acceptance criteria before opening the pull request, naming the endpoint or field it builds on.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
