@@ -9,6 +9,7 @@ import static vn.phsms.scheduling.SchedulingApi.atOnce;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
 import static vn.phsms.scheduling.SchedulingApi.expectRemainingCapacities;
+import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.requestCancelOwnAppointment;
 import static vn.phsms.scheduling.SchedulingApi.stateOrCodeOf;
 
@@ -54,8 +55,23 @@ class CancelOwnAppointmentTest extends ApiTest {
                 .jsonPath("$[0].state")
                 .isEqualTo("CANCELLED");
         expectRemainingCapacities(customer, clinicId, grooming, 1, 1);
-        // The place can be taken again, also by the same Pet.
-        bookAppointment(customer, petId, clinicId, grooming, "2026-06-02T08:00");
+    }
+
+    @Test
+    void pet_can_be_booked_again_in_the_time_slot_of_its_cancelled_appointment() {
+        // given
+        var grooming = createUniqueServiceCategory();
+        var clinicId = createBookableClinic(asFirstAdmin(), grooming, 1, TUESDAY_MORNING);
+        var customer = signedInAs("CUSTOMER");
+        var petId = addOwnPet(customer, dog("Vàng"));
+        var appointmentId = bookAppointment(customer, petId, clinicId, grooming, "2026-06-02T08:00");
+        requestCancelOwnAppointment(customer, appointmentId).expectStatus().isOk();
+
+        // when
+        var response = requestBookAppointment(customer, petId, clinicId, grooming, "2026-06-02T08:00");
+
+        // then
+        response.expectStatus().isCreated().expectBody().jsonPath("$.state").isEqualTo("BOOKED");
     }
 
     @Test
@@ -110,19 +126,19 @@ class CancelOwnAppointmentTest extends ApiTest {
         // given
         var grooming = createUniqueServiceCategory();
         var clinicId = createBookableClinic(asFirstAdmin(), grooming, 1, TUESDAY_MORNING);
-        var owner = signedInAs("CUSTOMER");
+        var customer = signedInAs("CUSTOMER");
         var appointmentId =
-                bookAppointment(owner, addOwnPet(owner, dog("Vàng")), clinicId, grooming, "2026-06-02T08:00");
-        var another = signedInAs("CUSTOMER");
+                bookAppointment(customer, addOwnPet(customer, dog("Vàng")), clinicId, grooming, "2026-06-02T08:00");
+        var anotherCustomer = signedInAs("CUSTOMER");
 
         // when
-        var response = requestCancelOwnAppointment(another, appointmentId);
-        var unknown = requestCancelOwnAppointment(another, UUID.randomUUID());
+        var response = requestCancelOwnAppointment(anotherCustomer, appointmentId);
+        var unknown = requestCancelOwnAppointment(anotherCustomer, UUID.randomUUID());
 
         // then
         expectRefused(response, 404, "appointment-not-found");
         expectRefused(unknown, 404, "appointment-not-found");
-        expectRemainingCapacities(owner, clinicId, grooming, 0, 1);
+        expectRemainingCapacities(customer, clinicId, grooming, 0, 1);
     }
 
     @Test
