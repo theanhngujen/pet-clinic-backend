@@ -49,7 +49,7 @@ public final class PetsApi {
     }
 
     /** Adds a Pet to a Customer as Customer Service Staff and returns its id, failing the test if it is refused. */
-    static UUID addPetOfCustomer(RestTestClient customerServiceStaff, UUID customerId, Map<String, Object> pet) {
+    public static UUID addPetOfCustomer(RestTestClient customerServiceStaff, UUID customerId, Map<String, Object> pet) {
         return idOf(requestAddPetOfCustomer(customerServiceStaff, customerId, pet));
     }
 

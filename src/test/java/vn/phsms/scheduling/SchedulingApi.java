@@ -25,6 +25,7 @@ final class SchedulingApi {
 
     static final String TIME_SLOTS = "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}";
     static final String OWN_APPOINTMENTS = "/api/v1/customers/me/appointments";
+    static final String CLINIC_APPOINTMENTS = "/api/v1/clinics/{id}/appointments";
 
     /** Opening Hours with two Time Slots, at 08:00 and 08:30, every Tuesday. */
     static final List<Map<String, String>> TUESDAY_MORNING = List.of(openOn("TUESDAY", "08:00", "09:00"));
@@ -73,6 +74,44 @@ final class SchedulingApi {
                 .returnResult(Identified.class)
                 .getResponseBody()
                 .id();
+    }
+
+    /** Books an Appointment without a note as the signed-in Customer Service Staff member, at this Clinic. */
+    static ResponseSpec requestBookAtFrontDesk(
+            RestTestClient staffMember, UUID clinicId, UUID petId, UUID serviceCategoryId, String startsAt) {
+        return requestBookAtFrontDesk(
+                staffMember,
+                clinicId,
+                Map.of("petId", petId, "serviceCategoryId", serviceCategoryId, "startsAt", startsAt));
+    }
+
+    static ResponseSpec requestBookAtFrontDesk(
+            RestTestClient staffMember, UUID clinicId, Map<String, Object> appointment) {
+        return staffMember
+                .post()
+                .uri(CLINIC_APPOINTMENTS, clinicId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(appointment)
+                .exchange();
+    }
+
+    /** Books an Appointment at the front desk and returns its id, failing the test if it is refused. */
+    static UUID bookAtFrontDesk(
+            RestTestClient staffMember, UUID clinicId, UUID petId, UUID serviceCategoryId, String startsAt) {
+        return requestBookAtFrontDesk(staffMember, clinicId, petId, serviceCategoryId, startsAt)
+                .expectStatus()
+                .isCreated()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
+    /** Reads the Appointments of a Clinic for this date, grouped by Time Slot. */
+    static ResponseSpec requestDailySchedule(RestTestClient staffMember, UUID clinicId, String date) {
+        return staffMember
+                .get()
+                .uri(CLINIC_APPOINTMENTS + "?date={date}", clinicId, date)
+                .exchange();
     }
 
     /** Cancels an Appointment for this reason as the signed-in Customer Service Staff member. */
