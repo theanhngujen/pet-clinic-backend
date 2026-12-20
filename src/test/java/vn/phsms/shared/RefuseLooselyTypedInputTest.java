@@ -16,12 +16,14 @@ class RefuseLooselyTypedInputTest extends ApiTest {
     void input_of_the_right_types_is_accepted() {
         // when
         var response = send("2026-06-02", """
-                {"number": 2, "flag": true, "text": "bring the vaccination book"}
+                {"number": 2, "flag": true, "text": "bring the vaccination book",
+                 "date": "2026-06-02", "time": "08:30", "dateTime": "2026-06-02T08:30"}
                 """);
 
         // then
         response.expectStatus().isOk().expectBody().json("""
-                        {"number": 2, "flag": true, "text": "bring the vaccination book"}
+                        {"number": 2, "flag": true, "text": "bring the vaccination book",
+                         "date": "2026-06-02", "time": "08:30:00", "dateTime": "2026-06-02T08:30:00"}
                         """);
     }
 
@@ -47,8 +49,31 @@ class RefuseLooselyTypedInputTest extends ApiTest {
         response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("malformed-request");
     }
 
+    /** Read loosely, each of these would become a local date or time up to a day away from the one the client meant. */
     @ParameterizedTest
-    @ValueSource(strings = {"02/06/26", "02.06.26", "2026-6-2", "2026-06-31"})
+    @ValueSource(
+            strings = {
+                "{\"date\": \"2026-06-02T23:00:00Z\"}",
+                "{\"date\": \"2026-06-02T23:00:00\"}",
+                "{\"date\": \"2026-06-31\"}",
+                "{\"date\": 20000}",
+                "{\"date\": \"+12026-06-02\"}",
+                "{\"time\": \"08:30Z\"}",
+                "{\"dateTime\": \"2026-06-02T08:30:00Z\"}",
+                "{\"dateTime\": \"2026-06-02T08:30:00+07:00\"}",
+                "{\"dateTime\": \"2026-06-02\"}",
+                "{\"dateTime\": \"+12026-06-02T08:30\"}"
+            })
+    void date_or_time_in_the_body_that_is_not_written_as_a_local_one_is_refused(String body) {
+        // when
+        var response = send("2026-06-02", body);
+
+        // then
+        response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("malformed-request");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"02/06/26", "02.06.26", "2026-6-2", "2026-06-31", "+12026-06-02", "-2026-06-02"})
     void date_that_is_not_a_real_date_written_as_year_month_day_is_refused(String date) {
         // when
         var response = send(date, "{}");
