@@ -26,7 +26,7 @@ public final class ClinicsApi {
         return "Clinic " + UUID.randomUUID();
     }
 
-    static ResponseSpec requestCreateClinic(RestTestClient client, String name) {
+    public static ResponseSpec requestCreateClinic(RestTestClient client, String name) {
         return client.post()
                 .uri(CLINICS)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -89,7 +89,7 @@ public final class ClinicsApi {
                 .version();
     }
 
-    static ResponseSpec requestAddClosureDay(RestTestClient client, UUID clinicId, String date) {
+    public static ResponseSpec requestAddClosureDay(RestTestClient client, UUID clinicId, String date) {
         return client.post()
                 .uri(CLOSURE_DAYS, clinicId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -102,7 +102,7 @@ public final class ClinicsApi {
         requestAddClosureDay(admin, clinicId, date).expectStatus().isCreated();
     }
 
-    static ResponseSpec requestRemoveClosureDay(RestTestClient client, UUID clinicId, String date) {
+    public static ResponseSpec requestRemoveClosureDay(RestTestClient client, UUID clinicId, String date) {
         return client.delete().uri(CLOSURE_DAY, clinicId, date).exchange();
     }
 

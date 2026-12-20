@@ -1,5 +1,7 @@
 package vn.phsms.staff;
 
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
+
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import vn.phsms.support.ApiTest;
@@ -12,7 +14,7 @@ class CreateFirstAdminTest extends ApiTest {
         var admin = asFirstAdmin();
 
         // when
-        var response = admin.get().uri("/api/v1/staff/me").exchange();
+        var response = admin.get().uri(CURRENT_STAFF_MEMBER).exchange();
 
         // then
         response.expectStatus()

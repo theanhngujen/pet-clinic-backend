@@ -14,10 +14,10 @@ class ReportErrorsWithCodesTest extends ApiTest {
     @Test
     void unknown_route_returns_problem_details_with_not_found_code() {
         // given
-        var unknownRoute = "/api/v1/no-such-resource";
+        var admin = asFirstAdmin();
 
         // when
-        var response = asFirstAdmin().get().uri(unknownRoute).exchange();
+        var response = admin.get().uri(UNKNOWN_ROUTE).exchange();
 
         // then
         response.expectStatus()
@@ -32,7 +32,7 @@ class ReportErrorsWithCodesTest extends ApiTest {
                 .jsonPath("$.code")
                 .isEqualTo("not-found")
                 .jsonPath("$.instance")
-                .isEqualTo(unknownRoute);
+                .isEqualTo(UNKNOWN_ROUTE);
     }
 
     @Test

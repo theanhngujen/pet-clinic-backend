@@ -11,7 +11,7 @@ public final class CustomersApi {
 
     static final String CUSTOMERS = "/api/v1/customers";
     static final String CUSTOMER = CUSTOMERS + "/{id}";
-    static final String CURRENT_CUSTOMER = CUSTOMERS + "/me";
+    public static final String CURRENT_CUSTOMER = CUSTOMERS + "/me";
 
     private CustomersApi() {}
 

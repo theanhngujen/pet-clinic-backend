@@ -1,14 +1,13 @@
 package vn.phsms.staff;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
 
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import vn.phsms.support.ApiTest;
 
 class FetchCurrentStaffMemberTest extends ApiTest {
-
-    private static final String CURRENT_STAFF_MEMBER = "/api/v1/staff/me";
 
     @Test
     void signed_in_admin_fetches_themselves_with_role_and_no_clinic() {

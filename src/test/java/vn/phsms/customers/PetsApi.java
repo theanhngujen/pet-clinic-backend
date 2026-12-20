@@ -25,7 +25,7 @@ public final class PetsApi {
                 "dateOfBirth", "2023-04-15");
     }
 
-    static ResponseSpec requestAddOwnPet(RestTestClient customer, Map<String, Object> pet) {
+    public static ResponseSpec requestAddOwnPet(RestTestClient customer, Map<String, Object> pet) {
         return customer.post()
                 .uri(OWN_PETS)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -38,7 +38,7 @@ public final class PetsApi {
         return idOf(requestAddOwnPet(customer, pet));
     }
 
-    static ResponseSpec requestAddPetOfCustomer(
+    public static ResponseSpec requestAddPetOfCustomer(
             RestTestClient customerServiceStaff, UUID customerId, Map<String, Object> pet) {
         return customerServiceStaff
                 .post()

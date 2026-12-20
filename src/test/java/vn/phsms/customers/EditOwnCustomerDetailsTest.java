@@ -1,5 +1,7 @@
 package vn.phsms.customers;
 
+import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
+
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -9,8 +11,6 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 class EditOwnCustomerDetailsTest extends ApiTest {
-
-    private static final String CURRENT_CUSTOMER = "/api/v1/customers/me";
 
     @Test
     void customer_edits_their_name_and_contact_details_and_sees_them() {

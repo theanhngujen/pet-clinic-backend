@@ -1,6 +1,7 @@
 package vn.phsms.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -21,8 +22,6 @@ import vn.phsms.support.ApiTest;
 import vn.phsms.support.ProbeController;
 
 class RejectUnauthorizedRequestsTest extends ApiTest {
-
-    private static final String CURRENT_STAFF_MEMBER = "/api/v1/staff/me";
 
     @Test
     void request_without_access_token_is_rejected_as_unauthenticated() {

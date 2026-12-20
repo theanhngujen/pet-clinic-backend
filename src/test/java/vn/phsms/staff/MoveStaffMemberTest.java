@@ -1,5 +1,6 @@
 package vn.phsms.staff;
 
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
 import static vn.phsms.staff.StaffApi.requestMoveStaffMember;
 
@@ -54,11 +55,7 @@ class MoveStaffMemberTest extends ApiTest {
         var admin = asFirstAdmin();
         var staffMember = createStaffMember("VETERINARIAN");
         var deactivatedClinicId = createUniqueClinic();
-        admin.post()
-                .uri("/api/v1/clinics/{id}/deactivate", deactivatedClinicId)
-                .exchange()
-                .expectStatus()
-                .isOk();
+        requestDeactivateClinic(admin, deactivatedClinicId).expectStatus().isOk();
 
         // when
         var response = requestMoveStaffMember(admin, staffMember.id(), deactivatedClinicId, staffMember.version());

@@ -8,13 +8,22 @@ import static vn.phsms.clinics.ClinicsApi.addClosureDay;
 import static vn.phsms.clinics.ClinicsApi.capacityOf;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.openOn;
+import static vn.phsms.clinics.ClinicsApi.requestAddClosureDay;
+import static vn.phsms.clinics.ClinicsApi.requestRemoveClosureDay;
 import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
 import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
+import static vn.phsms.customers.CustomersApi.createCustomer;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.customers.PetsApi.requestAddOwnPet;
+import static vn.phsms.customers.PetsApi.requestAddPetOfCustomer;
 import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.versionOf;
+import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
+import static vn.phsms.scheduling.SchedulingApi.requestBookAtFrontDesk;
+import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
+import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
 
 import java.util.HashSet;
 import java.util.List;
@@ -22,14 +31,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.UUID;
 import java.util.function.Function;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -96,30 +102,23 @@ class AnswerExtremeDatesTest extends ApiTest {
                 new DateRequest(
                         "GET /api/v1/clinics/{id}/time-slots",
                         "2026-06-02",
-                        date -> customer.get()
-                                .uri(
-                                        "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}",
-                                        clinic.id(),
-                                        date,
-                                        serviceCategoryId)
-                                .exchange()),
+                        date -> requestTimeSlots(customer, clinic.id(), date, serviceCategoryId)),
                 new DateRequest(
                         "POST /api/v1/clinics/{id}/closure-days",
                         "2026-06-04",
-                        date -> post(admin, "/api/v1/clinics/" + clinic.id() + "/closure-days", Map.of("date", date))),
+                        date -> requestAddClosureDay(admin, clinic.id(), date)),
                 new DateRequest(
                         "DELETE /api/v1/clinics/{id}/closure-days/{date}",
                         "2026-06-03",
-                        date -> admin.delete()
-                                .uri("/api/v1/clinics/{id}/closure-days/{date}", clinic.id(), date)
-                                .exchange()),
+                        date -> requestRemoveClosureDay(admin, clinic.id(), date)),
                 new DateRequest(
                         "POST /api/v1/customers/me/pets",
                         "2023-04-15",
-                        date -> post(customer, "/api/v1/customers/me/pets", petBornOn(date))),
+                        date -> requestAddOwnPet(customer, petBornOn(date))),
                 new DateRequest("POST /api/v1/customers/{customerId}/pets", "2023-04-15", date -> {
                     var staff = signedInAs("CUSTOMER_SERVICE_STAFF");
-                    return post(staff, "/api/v1/customers/" + createCustomer(staff) + "/pets", petBornOn(date));
+                    var customerId = createCustomer(staff, "Nguyễn An", uniquePhoneNumber());
+                    return requestAddPetOfCustomer(staff, customerId, petBornOn(date));
                 }),
                 new DateRequest(
                         "PUT /api/v1/pets/{id}",
@@ -131,56 +130,26 @@ class AnswerExtremeDatesTest extends ApiTest {
                 new DateRequest(
                         "POST /api/v1/customers/me/appointments",
                         "2026-06-02",
-                        date -> post(
-                                customer,
-                                "/api/v1/customers/me/appointments",
-                                Map.of(
-                                        "petId",
-                                        petId,
-                                        "clinicId",
-                                        clinic.id(),
-                                        "serviceCategoryId",
-                                        serviceCategoryId,
-                                        "startsAt",
-                                        date + "T08:30"))),
-                new DateRequest("POST /api/v1/clinics/{id}/appointments", "2026-06-02", date -> {
-                    var staff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id());
-                    return post(
-                            staff,
-                            "/api/v1/clinics/" + clinic.id() + "/appointments",
-                            Map.of(
-                                    "petId", petId,
-                                    "serviceCategoryId", serviceCategoryId,
-                                    "startsAt", date + "T08:00"));
-                }),
+                        date -> requestBookAppointment(
+                                customer, petId, clinic.id(), serviceCategoryId, date + "T08:30")),
+                new DateRequest(
+                        "POST /api/v1/clinics/{id}/appointments",
+                        "2026-06-02",
+                        date -> requestBookAtFrontDesk(
+                                asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id()),
+                                clinic.id(),
+                                petId,
+                                serviceCategoryId,
+                                date + "T08:00")),
                 new DateRequest(
                         "GET /api/v1/clinics/{id}/appointments",
                         "2026-06-02",
-                        date -> asNewStaffMember("VETERINARIAN", clinic.id())
-                                .get()
-                                .uri("/api/v1/clinics/{id}/appointments?date={date}", clinic.id(), date)
-                                .exchange()));
+                        date -> requestDailySchedule(
+                                asNewStaffMember("VETERINARIAN", clinic.id()), clinic.id(), date)));
     }
 
     private static Map<String, Object> petBornOn(String date) {
         return Map.of("name", "Vàng", "species", "DOG", "dateOfBirth", date);
-    }
-
-    private static UUID createCustomer(RestTestClient staff) {
-        return post(staff, "/api/v1/customers", Map.of("name", "Nguyễn An", "phoneNumber", uniquePhoneNumber()))
-                .expectStatus()
-                .isCreated()
-                .returnResult(Identified.class)
-                .getResponseBody()
-                .id();
-    }
-
-    private static ResponseSpec post(RestTestClient client, String path, Map<String, Object> body) {
-        return client.post()
-                .uri(path)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .exchange();
     }
 
     private static int statusOf(DateRequest request, String date) {
@@ -234,7 +203,4 @@ class AnswerExtremeDatesTest extends ApiTest {
 
     /** A request for one endpoint that answers 2xx for {@code acceptedDate}. */
     private record DateRequest(String endpoint, String acceptedDate, Function<String, ResponseSpec> send) {}
-
-    /** The id of a created record. */
-    private record Identified(UUID id) {}
 }

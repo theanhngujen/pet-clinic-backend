@@ -20,8 +20,8 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the scheduling endpoints that several tests share. */
-final class SchedulingApi {
+/** Requests to the scheduling endpoints that several tests share, also those of other modules. */
+public final class SchedulingApi {
 
     static final String TIME_SLOTS = "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}";
     static final String OWN_APPOINTMENTS = "/api/v1/customers/me/appointments";
@@ -41,12 +41,13 @@ final class SchedulingApi {
         return clinic.id();
     }
 
-    static ResponseSpec requestTimeSlots(RestTestClient client, UUID clinicId, String date, UUID serviceCategoryId) {
+    public static ResponseSpec requestTimeSlots(
+            RestTestClient client, UUID clinicId, String date, UUID serviceCategoryId) {
         return client.get().uri(TIME_SLOTS, clinicId, date, serviceCategoryId).exchange();
     }
 
     /** Books an Appointment without a note as the signed-in Customer; {@code startsAt} is local time in Vietnam. */
-    static ResponseSpec requestBookAppointment(
+    public static ResponseSpec requestBookAppointment(
             RestTestClient customer, UUID petId, UUID clinicId, UUID serviceCategoryId, String startsAt) {
         return requestBookAppointment(
                 customer,
@@ -77,7 +78,7 @@ final class SchedulingApi {
     }
 
     /** Books an Appointment without a note as the signed-in Customer Service Staff member, at this Clinic. */
-    static ResponseSpec requestBookAtFrontDesk(
+    public static ResponseSpec requestBookAtFrontDesk(
             RestTestClient staffMember, UUID clinicId, UUID petId, UUID serviceCategoryId, String startsAt) {
         return requestBookAtFrontDesk(
                 staffMember,
@@ -107,7 +108,7 @@ final class SchedulingApi {
     }
 
     /** Reads the Appointments of a Clinic for this date, grouped by Time Slot. */
-    static ResponseSpec requestDailySchedule(RestTestClient staffMember, UUID clinicId, String date) {
+    public static ResponseSpec requestDailySchedule(RestTestClient staffMember, UUID clinicId, String date) {
         return staffMember
                 .get()
                 .uri(CLINIC_APPOINTMENTS + "?date={date}", clinicId, date)

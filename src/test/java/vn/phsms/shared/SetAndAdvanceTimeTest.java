@@ -13,11 +13,9 @@ class SetAndAdvanceTimeTest extends ApiTest {
         clock.set(Instant.parse("2026-03-10T08:15:00Z"));
 
         // when
-        var beforeAdvancing =
-                asFirstAdmin().get().uri("/api/v1/no-such-resource").exchange();
+        var beforeAdvancing = asFirstAdmin().get().uri(UNKNOWN_ROUTE).exchange();
         clock.advance(Duration.ofMinutes(30));
-        var afterAdvancing =
-                asFirstAdmin().get().uri("/api/v1/no-such-resource").exchange();
+        var afterAdvancing = asFirstAdmin().get().uri(UNKNOWN_ROUTE).exchange();
 
         // then
         beforeAdvancing.expectBody().jsonPath("$.timestamp").isEqualTo("2026-03-10T08:15:00Z");

@@ -1,16 +1,18 @@
 package vn.phsms.auth;
 
-import java.util.Map;
+import static vn.phsms.clinics.ClinicsApi.requestCreateClinic;
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
+import static vn.phsms.staff.StaffApi.STAFF;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
 
 class DenyCustomersStaffEndpointsTest extends ApiTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/staff/me", "/api/v1/staff"})
+    @ValueSource(strings = {CURRENT_STAFF_MEMBER, STAFF})
     void customer_is_denied_reading_staff_and_admin_endpoints(String path) {
         // given
         var customer = signedIn(signInCustomer(uniquePhoneNumber()));
@@ -28,11 +30,7 @@ class DenyCustomersStaffEndpointsTest extends ApiTest {
         var customer = signedIn(signInCustomer(uniquePhoneNumber()));
 
         // when
-        var response = customer.post()
-                .uri("/api/v1/clinics")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", "Clinic of a Customer", "address", "1 Le Loi, Ha Noi", "phone", "024 3825 0000"))
-                .exchange();
+        var response = requestCreateClinic(customer, "Clinic of a Customer");
 
         // then
         response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");

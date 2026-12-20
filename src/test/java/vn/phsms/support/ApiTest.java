@@ -1,5 +1,11 @@
 package vn.phsms.support;
 
+import static vn.phsms.catalog.CatalogApi.createServiceCategory;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.clinics.ClinicsApi.createClinic;
+import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
+import static vn.phsms.staff.StaffApi.STAFF;
+
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
@@ -42,6 +48,9 @@ public abstract class ApiTest {
 
     protected static final String FIRST_ADMIN_USERNAME = "first-admin";
     protected static final String FIRST_ADMIN_PASSWORD = "first-admin-test-password";
+
+    /** A path no endpoint answers. */
+    protected static final String UNKNOWN_ROUTE = "/api/v1/no-such-resource";
 
     private static final String OWNER_PASSWORD = "owner-test-password";
     private static final String APP_PASSWORD = "app-test-password";
@@ -156,7 +165,7 @@ public abstract class ApiTest {
         var password = "password-" + UUID.randomUUID();
         var created = asFirstAdmin()
                 .post()
-                .uri("/api/v1/staff")
+                .uri(STAFF)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("username", username, "password", password, "role", role, "clinicId", clinicId))
                 .exchange()
@@ -169,37 +178,12 @@ public abstract class ApiTest {
 
     /** Creates a uniquely named Clinic as the first Admin and returns its id, failing the test if it is refused. */
     protected UUID createUniqueClinic() {
-        return asFirstAdmin()
-                .post()
-                .uri("/api/v1/clinics")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of(
-                        "name",
-                        "Clinic " + UUID.randomUUID(),
-                        "address",
-                        "1 Tran Hung Dao, Hoan Kiem, Ha Noi",
-                        "phone",
-                        "024 3825 0000"))
-                .exchange()
-                .expectStatus()
-                .isCreated()
-                .returnResult(Identified.class)
-                .getResponseBody()
-                .id();
+        return createClinic(asFirstAdmin(), uniqueClinicName()).id();
     }
 
     /** Creates a uniquely named Service Category as the first Admin and returns its id, failing the test if refused. */
     protected UUID createUniqueServiceCategory() {
-        return asFirstAdmin()
-                .post()
-                .uri("/api/v1/service-categories")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", "Service Category " + UUID.randomUUID()))
-                .exchange()
-                .expectStatus()
-                .isCreated()
-                .returnResult(Identified.class)
-                .getResponseBody()
+        return createServiceCategory(asFirstAdmin(), uniqueServiceCategoryName())
                 .id();
     }
 
@@ -279,9 +263,6 @@ public abstract class ApiTest {
 
     /** The part of a sign-in response the helpers need. */
     private record AccessToken(String accessToken) {}
-
-    /** The id of a created record. */
-    private record Identified(UUID id) {}
 
     /** The id and version of a created record. */
     private record Versioned(UUID id, long version) {}

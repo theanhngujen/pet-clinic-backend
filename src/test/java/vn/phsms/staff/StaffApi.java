@@ -6,12 +6,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the staff endpoints that several tests share. */
-final class StaffApi {
+/** Requests to the staff endpoints that several tests share, also those of other modules. */
+public final class StaffApi {
 
-    static final String STAFF = "/api/v1/staff";
+    public static final String STAFF = "/api/v1/staff";
     static final String STAFF_MEMBER = STAFF + "/{id}";
-    static final String CURRENT_STAFF_MEMBER = STAFF + "/me";
+    public static final String CURRENT_STAFF_MEMBER = STAFF + "/me";
 
     private StaffApi() {}
 

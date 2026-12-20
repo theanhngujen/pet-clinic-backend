@@ -25,7 +25,10 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -152,6 +155,31 @@ class CodeConventionsTest {
 
         assertThat(helpersBySignature)
                 .as("CONTRIBUTING.md › Tests: move these helpers to ApiTest or the module's <Module>Api")
+                .isEmpty();
+    }
+
+    /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper is named. */
+    @Test
+    void no_two_test_files_write_the_same_endpoint_path() throws IOException {
+        var pathLiteral = Pattern.compile("\"(" + API_PREFIX + "/[^\"]*)\"");
+
+        var filesByPath = javaSourceLines().stream()
+                .filter(line -> line.path().startsWith(Path.of("src", "test")))
+                .flatMap(line -> pathLiteral
+                        .matcher(line.text())
+                        .results()
+                        .map(literal -> Map.entry(
+                                literal.group(1), line.path().getFileName().toString())))
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey,
+                        TreeMap::new,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toCollection(TreeSet::new))));
+        assertThat(filesByPath).as("endpoint paths read from the tests").isNotEmpty();
+
+        filesByPath.values().removeIf(files -> files.size() == 1);
+
+        assertThat(filesByPath)
+                .as("CONTRIBUTING.md › Tests: use the request or path constant of the module's <Module>Api")
                 .isEmpty();
     }
 

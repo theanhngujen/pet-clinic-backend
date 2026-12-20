@@ -1,15 +1,15 @@
 package vn.phsms.staff;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
 import static vn.phsms.staff.StaffApi.requestCreateStaffMember;
 
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
 
 class CreateStaffMemberTest extends ApiTest {
@@ -23,11 +23,7 @@ class CreateStaffMemberTest extends ApiTest {
         var username = "staff-" + UUID.randomUUID();
 
         // when
-        var created = admin.post()
-                .uri("/api/v1/staff")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("username", username, "password", "initial-password", "role", role, "clinicId", clinicId))
-                .exchange();
+        var created = requestCreateStaffMember(admin, username, role, clinicId);
 
         // then
         var location = created.expectStatus()
@@ -57,7 +53,7 @@ class CreateStaffMemberTest extends ApiTest {
                 .isEqualTo(clinicId.toString());
         signedIn(signIn(username, "initial-password"))
                 .get()
-                .uri("/api/v1/staff/me")
+                .uri(CURRENT_STAFF_MEMBER)
                 .exchange()
                 .expectStatus()
                 .isOk()
@@ -106,11 +102,7 @@ class CreateStaffMemberTest extends ApiTest {
         // given
         var admin = asFirstAdmin();
         var clinicId = createUniqueClinic();
-        admin.post()
-                .uri("/api/v1/clinics/{id}/deactivate", clinicId)
-                .exchange()
-                .expectStatus()
-                .isOk();
+        requestDeactivateClinic(admin, clinicId).expectStatus().isOk();
 
         // when
         var response = requestCreateStaffMember(admin, "staff-" + UUID.randomUUID(), "VETERINARIAN", clinicId);

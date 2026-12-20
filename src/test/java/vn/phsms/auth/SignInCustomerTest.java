@@ -1,6 +1,7 @@
 package vn.phsms.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
 import static vn.phsms.customers.CustomersApi.currentCustomerId;
 
 import org.junit.jupiter.api.Test;
@@ -8,8 +9,6 @@ import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
 
 class SignInCustomerTest extends ApiTest {
-
-    private static final String CURRENT_CUSTOMER = "/api/v1/customers/me";
 
     @Test
     void verified_firebase_id_token_is_exchanged_for_an_access_token_of_the_customer_with_that_phone_number() {
