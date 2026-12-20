@@ -1,5 +1,5 @@
 -- Spring Modulith's event registry: a row per listener of a published domain event, written in the transaction that
--- publishes it and deleted once the listener succeeded. Rows left by a failure are published again on the next start.
+-- publishes it and deleted once the listener succeeded. The events of rows left by a failure are published again.
 -- The columns and indexes are those of Modulith 2.2 (schemas/v2/schema-postgresql.sql).
 create schema events;
 

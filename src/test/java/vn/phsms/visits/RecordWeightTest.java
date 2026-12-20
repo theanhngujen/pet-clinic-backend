@@ -1,8 +1,5 @@
 package vn.phsms.visits;
 
-import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.addPetOfCustomer;
-import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestOpenVisits;
@@ -29,8 +26,7 @@ class RecordWeightTest extends ApiTest {
     void startWalkInVisit() {
         clinicId = createUniqueClinic();
         staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
-        var petId = addPetOfCustomer(
-                staffMember, createCustomer(staffMember, "Nguyễn Thị Hoa", uniquePhoneNumber()), dog("Vàng"));
+        var petId = addPetOfNewCustomer(staffMember);
         visitId = startVisit(
                 staffMember,
                 clinicId,

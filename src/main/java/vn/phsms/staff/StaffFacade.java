@@ -29,8 +29,8 @@ public class StaffFacade {
     }
 
     /**
-     * Checks that this is an active Veterinarian of this Clinic. Fails with veterinarian-not-found otherwise, also for a
-     * Veterinarian of another Clinic.
+     * Checks that this is an active Veterinarian of this Clinic. Fails with veterinarian-not-found otherwise, also for
+     * a Veterinarian of another Clinic.
      */
     public void requireVeterinarianOf(UUID clinicId, UUID staffMemberId) {
         staff.requireVeterinarianOf(clinicId, staffMemberId);

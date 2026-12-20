@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -53,10 +54,7 @@ public class VisitService {
     public NamedVisit startWithoutAppointment(
             Actor staffMember, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
         staffMember.requireClinic(clinicId);
-        var customerId = customers.customerOfActivePet(petId);
-        staff.requireVeterinarianOf(clinicId, veterinarianId);
-        var visit = visits.saveAndFlush(
-                Visit.withoutAppointment(customerId, petId, clinicId, veterinarianId, emergency, clock.instant()));
+        var visit = start(null, clinicId, petId, veterinarianId, emergency);
         log.info("Staff member {} started Visit {} without an Appointment", staffMember.id(), visit.id());
         return withNames(List.of(visit)).getFirst();
     }
@@ -67,10 +65,7 @@ public class VisitService {
      */
     @Transactional
     public Visit startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
-        var customerId = customers.customerOfActivePet(petId);
-        staff.requireVeterinarianOf(clinicId, veterinarianId);
-        var visit = visits.save(
-                Visit.atCheckIn(appointmentId, customerId, petId, clinicId, veterinarianId, clock.instant()));
+        var visit = start(appointmentId, clinicId, petId, veterinarianId, false);
         log.info("The check-in of Appointment {} started Visit {}", appointmentId, visit.id());
         return visit;
     }
@@ -91,8 +86,9 @@ public class VisitService {
     }
 
     /**
-     * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found when there is none or it is at another
-     * Clinic, with visit-not-open when it is completed already, and with weight-not-recorded.
+     * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found
+     * when there is none or it is at another Clinic, with visit-not-open when it is completed already, and with
+     * weight-not-recorded.
      */
     @Transactional
     public NamedVisit complete(Actor staffMember, UUID id) {
@@ -112,6 +108,15 @@ public class VisitService {
     public List<NamedVisit> openAtClinic(Actor staffMember, UUID clinicId) {
         staffMember.requireClinic(clinicId);
         return withNames(visits.findByClinicIdAndStateOrderByStartedAtAscIdAsc(clinicId, VisitState.OPEN));
+    }
+
+    /** Saves a new Visit of an active Pet, assigned to a Veterinarian who works at the Clinic. */
+    private Visit start(
+            @Nullable UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        var customerId = customers.customerOfActivePet(petId);
+        staff.requireVeterinarianOf(clinicId, veterinarianId);
+        return visits.saveAndFlush(
+                Visit.start(appointmentId, customerId, petId, clinicId, veterinarianId, emergency, clock.instant()));
     }
 
     /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */

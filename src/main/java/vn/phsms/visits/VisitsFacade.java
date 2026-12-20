@@ -15,9 +15,9 @@ public class VisitsFacade {
     }
 
     /**
-     * Starts the Visit of an Appointment that is checked in at this Clinic, in the caller's transaction, and returns its
-     * id. Fails with pet-not-found, pet-not-active, and with veterinarian-not-found unless the Veterinarian works at the
-     * Clinic.
+     * Starts the Visit of an Appointment that is checked in at this Clinic, in the caller's transaction, and returns
+     * its id. Fails with pet-not-found, pet-not-active, and with veterinarian-not-found unless the Veterinarian works
+     * at the Clinic.
      */
     public UUID startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
         return visits.startAtCheckIn(appointmentId, clinicId, petId, veterinarianId)

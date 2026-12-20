@@ -1,8 +1,5 @@
 package vn.phsms.scheduling;
 
-import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.addPetOfCustomer;
-import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.awaitAppointmentState;
 import static vn.phsms.scheduling.SchedulingApi.bookAtFrontDesk;
@@ -42,8 +39,7 @@ class CompleteCheckedInAppointmentTest extends ApiTest {
         clinicId = createBookableClinic(asFirstAdmin(), grooming, 2, TUESDAY_MORNING);
         staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
         veterinarianId = createStaffMember("VETERINARIAN", clinicId).id();
-        petId = addPetOfCustomer(
-                staffMember, createCustomer(staffMember, "Nguyễn Thị Hoa", uniquePhoneNumber()), dog("Vàng"));
+        petId = addPetOfNewCustomer(staffMember);
         appointmentId = bookAtFrontDesk(staffMember, clinicId, petId, grooming, "2026-06-02T08:00");
         visitId = checkIn(staffMember, appointmentId, veterinarianId);
     }

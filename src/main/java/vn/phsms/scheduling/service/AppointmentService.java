@@ -136,8 +136,8 @@ public class AppointmentService {
     /**
      * Checks in an Appointment of this staff member's Clinic, whatever the time, which starts a Visit assigned to this
      * Veterinarian. The Appointment keeps its place in the Time Slot. Fails with appointment-not-found when there is
-     * none or it is at another Clinic, with appointment-not-booked, with pet-not-active, and with veterinarian-not-found
-     * unless the Veterinarian works at the Clinic.
+     * none or it is at another Clinic, with appointment-not-booked, with pet-not-active, and with
+     * veterinarian-not-found unless the Veterinarian works at the Clinic.
      */
     @Transactional
     public CheckedInAppointment checkIn(Actor staffMember, UUID id, UUID veterinarianId) {
@@ -151,8 +151,8 @@ public class AppointmentService {
     }
 
     /**
-     * Completes a CheckedIn Appointment whose Visit was completed and frees its place in the Time Slot. Does nothing when
-     * it is Completed already: the event registry may deliver the same event again after a failure.
+     * Completes a CheckedIn Appointment whose Visit was completed and frees its place in the Time Slot. Does nothing
+     * when it is Completed already: the event registry may deliver the same event again after a failure.
      */
     @Transactional
     public void completeAfterVisit(UUID id) {
@@ -233,7 +233,7 @@ public class AppointmentService {
         return saved;
     }
 
-    /** The Appointment with this id; fails with appointment-not-found when there is none or it is at another Clinic. */
+    /** The Appointment with this id; fails with appointment-not-found for none or one at another Clinic. */
     private Appointment getAtClinicOf(Actor staffMember, UUID id) {
         return appointments
                 .findById(id)

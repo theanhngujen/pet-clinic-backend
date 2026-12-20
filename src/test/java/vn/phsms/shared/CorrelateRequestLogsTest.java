@@ -2,9 +2,6 @@ package vn.phsms.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.addPetOfCustomer;
-import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.bookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.checkIn;
@@ -102,8 +99,7 @@ class CorrelateRequestLogsTest extends ApiTest {
         var grooming = createUniqueServiceCategory();
         var clinicId = createBookableClinic(asFirstAdmin(), grooming, 1, TUESDAY_MORNING);
         var staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
-        var petId = addPetOfCustomer(
-                staffMember, createCustomer(staffMember, "Nguyễn Thị Hoa", uniquePhoneNumber()), dog("Vàng"));
+        var petId = addPetOfNewCustomer(staffMember);
         var appointmentId = bookAtFrontDesk(staffMember, clinicId, petId, grooming, "2026-06-02T08:00");
         var veterinarian = createStaffMember("VETERINARIAN", clinicId);
         var visitId = checkIn(staffMember, appointmentId, veterinarian.id());

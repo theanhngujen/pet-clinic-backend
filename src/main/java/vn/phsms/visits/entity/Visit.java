@@ -78,16 +78,19 @@ public class Visit {
         this.startedAt = startedAt;
     }
 
-    /** A new open Visit, started by the check-in of this Appointment. */
-    public static Visit atCheckIn(
-            UUID appointmentId, UUID customerId, UUID petId, UUID clinicId, UUID veterinarianId, Instant now) {
-        return new Visit(appointmentId, customerId, petId, clinicId, veterinarianId, false, now);
-    }
-
-    /** A new open Visit without an Appointment: an Emergency Visit, or otherwise a walk-in. */
-    public static Visit withoutAppointment(
-            UUID customerId, UUID petId, UUID clinicId, UUID veterinarianId, boolean emergency, Instant now) {
-        return new Visit(null, customerId, petId, clinicId, veterinarianId, emergency, now);
+    /**
+     * A new open Visit, started by the check-in of this Appointment. Without an Appointment it is an Emergency Visit,
+     * or otherwise a walk-in.
+     */
+    public static Visit start(
+            @Nullable UUID appointmentId,
+            UUID customerId,
+            UUID petId,
+            UUID clinicId,
+            UUID veterinarianId,
+            boolean emergency,
+            Instant now) {
+        return new Visit(appointmentId, customerId, petId, clinicId, veterinarianId, emergency, now);
     }
 
     /**

@@ -6,11 +6,11 @@ import vn.phsms.visits.VisitCompleted;
 
 /** Completes the Appointment of each completed Visit, right after the Visit is saved and in its own transaction. */
 @Component
-class CompletedVisits {
+class VisitCompletedListener {
 
     private final AppointmentService appointments;
 
-    CompletedVisits(AppointmentService appointments) {
+    VisitCompletedListener(AppointmentService appointments) {
         this.appointments = appointments;
     }
 

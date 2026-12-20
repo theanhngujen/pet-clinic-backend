@@ -118,7 +118,7 @@ public final class SchedulingApi {
     }
 
     /** Waits until the daily schedule shows the Appointment in this state, failing the test if it never does. */
-    public static void awaitAppointmentState(
+    static void awaitAppointmentState(
             RestTestClient staffMember, UUID clinicId, String date, UUID appointmentId, String state) {
         await().untilAsserted(() -> requestDailySchedule(staffMember, clinicId, date)
                 .expectStatus()

@@ -26,7 +26,8 @@ spring:
         schema: events
         schema-initialization:
           enabled: false
-      # A publication is deleted once its listener succeeded; one that failed is published again on the next start.
+      # A publication is deleted once its listener succeeded. FailedEventRetry publishes a failed one again; one that a
+      # stop of the application cut off is published again on the next start.
       completion-mode: delete
       republish-outstanding-events-on-restart: true
 

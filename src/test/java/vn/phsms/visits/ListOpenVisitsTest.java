@@ -1,8 +1,5 @@
 package vn.phsms.visits;
 
-import static vn.phsms.customers.CustomersApi.createCustomer;
-import static vn.phsms.customers.PetsApi.addPetOfCustomer;
-import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.visits.VisitsApi.requestOpenVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
@@ -28,8 +25,7 @@ class ListOpenVisitsTest extends ApiTest {
         clinicId = createUniqueClinic();
         staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
         veterinarianId = createStaffMember("VETERINARIAN", clinicId).id();
-        petId = addPetOfCustomer(
-                staffMember, createCustomer(staffMember, "Nguyễn Thị Hoa", uniquePhoneNumber()), dog("Vàng"));
+        petId = addPetOfNewCustomer(staffMember);
     }
 
     @ParameterizedTest

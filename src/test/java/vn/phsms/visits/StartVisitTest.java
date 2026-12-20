@@ -10,6 +10,7 @@ import static vn.phsms.scheduling.SchedulingApi.expectRemainingCapacities;
 import static vn.phsms.staff.StaffApi.requestDeactivateStaffMember;
 import static vn.phsms.visits.VisitsApi.requestStartVisit;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -86,7 +87,7 @@ class StartVisitTest extends ApiTest {
     }
 
     @Test
-    void emergency_visit_starts_outside_opening_hours_and_uses_no_slot_capacity() {
+    void emergency_visit_starts_outside_opening_hours() {
         // given
         var emergency = true;
 
@@ -95,6 +96,21 @@ class StartVisitTest extends ApiTest {
 
         // then
         response.expectStatus().isCreated().expectBody().jsonPath("$.emergency").isEqualTo(true);
+    }
+
+    /** The Time Slot that has started is offered no more, so its places are read with the clock set back. */
+    @Test
+    void emergency_visit_during_a_time_slot_takes_no_place_in_it() {
+        // given
+        clock.set(Instant.parse("2026-06-02T01:10:00Z")); // 08:10 in Vietnam
+        var staffMemberAtWork = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+
+        // when
+        var response = requestStartVisit(staffMemberAtWork, clinicId, petId, veterinarian.id(), true);
+
+        // then
+        response.expectStatus().isCreated();
+        clock.set(DEFAULT_NOW);
         expectRemainingCapacities(staffMember, clinicId, grooming, 2, 2);
     }
 
