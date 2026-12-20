@@ -36,7 +36,6 @@ Refs #14
 - Scope is the module name (`auth`, `clinics`, `staff`, `customers`, `catalog`, `scheduling`, `visits`, `billing`, `notifications`, `reporting`). Leave it out for cross-cutting changes.
 - End the message with `Refs #N`, or `Closes #N` when the commit finishes the issue.
 - Example: `feat(scheduling): refuse an Appointment when its Time Slot is full`.
-- Don't add a `Co-Authored-By: Claude` trailer.
 
 ## Pull requests
 
@@ -44,7 +43,6 @@ Refs #14
 - Branches are deleted automatically after merge.
 - Write the description in the `/pr` skill's format: the smallest visual that shows the change, before and after evidence that it works, and whether the change is easy or hard to reverse.
 - Include `Closes #N` so the issue closes on merge.
-- Don't add a "Generated with Claude Code" line.
 - No review approval is required while the project has one developer.
 
 ## Code conventions
@@ -71,6 +69,7 @@ Refs #14
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
+- Veterinarians and Customer Service Staff reach only their own Clinic's records. A record of another Clinic, looked up by its id, answers the same `<record>-not-found` (404) as an unknown id. A path under `/api/v1/clinics/{id}` of another Clinic answers `not-your-clinic` (403). A Pet's history is the exception: staff of every Clinic read it.
 - Request bodies refuse unknown fields and values of another type. Annotate a body that an external service defines, such as a webhook, with `@JsonIgnoreProperties(ignoreUnknown = true)`, so a field the service adds later does not break it.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
