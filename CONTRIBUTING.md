@@ -71,6 +71,7 @@ Refs #14
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
+- Request bodies refuse unknown fields and values of another type. Annotate a body that an external service defines, such as a webhook, with `@JsonIgnoreProperties(ignoreUnknown = true)`, so a field the service adds later does not break it.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
 - Expose an entity's `@Version` under another name, such as `savedVersion()`: Spring Data calls a method named after the field to tell new entities from saved ones.

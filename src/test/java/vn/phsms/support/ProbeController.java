@@ -3,6 +3,8 @@ package vn.phsms.support;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.CurrentActor;
@@ -32,6 +35,7 @@ public class ProbeController {
     public static final String DATABASE_FAILURE_CONSTRAINT = "probe_contact_phone_number_key";
     public static final String CUSTOMERS_ONLY_PATH = "/test/probe/customers-only";
     public static final String CURRENT_ACTOR_PATH = "/test/probe/current-actor";
+    public static final String TYPED_INPUT_PATH = "/test/probe/typed-input";
     public static final String FAILURE_MESSAGE = "secret internal detail";
     public static final String LOG_MESSAGE = "Probe request handled";
 
@@ -47,6 +51,11 @@ public class ProbeController {
 
     record ProbeResponse(String name) {}
 
+    record TypedInput(
+            @Nullable Integer number,
+            @Nullable Boolean flag,
+            @Nullable String text) {}
+
     record BrokenRule(String code) {}
 
     record ProbeContact(String phoneNumber) {}
@@ -55,6 +64,12 @@ public class ProbeController {
     ProbeResponse probe(@Valid @RequestBody ProbeRequest request) {
         log.info(LOG_MESSAGE);
         return new ProbeResponse(request.name());
+    }
+
+    /** Reads one value of each type from the body and a date from the query, and answers what it understood. */
+    @PostMapping(TYPED_INPUT_PATH)
+    TypedInput readTypedInput(@RequestParam LocalDate date, @RequestBody TypedInput input) {
+        return input;
     }
 
     @PostMapping(DOMAIN_RULE_PATH)

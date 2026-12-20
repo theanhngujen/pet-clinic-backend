@@ -57,7 +57,7 @@ class EditOwnCustomerDetailsTest extends ApiTest {
         var response = requestEdit(customer, edit);
 
         // then
-        response.expectStatus().isOk();
+        response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("malformed-request");
         customer.get()
                 .uri(CURRENT_CUSTOMER)
                 .exchange()
@@ -65,9 +65,7 @@ class EditOwnCustomerDetailsTest extends ApiTest {
                 .isOk()
                 .expectBody()
                 .jsonPath("$.phoneNumber")
-                .isEqualTo(phoneNumber)
-                .jsonPath("$.name")
-                .isEqualTo("Trần Văn Minh");
+                .isEqualTo(phoneNumber);
     }
 
     @Test
