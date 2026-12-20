@@ -22,7 +22,7 @@ class RestrictServiceCategoryChangesToAdminsTest extends ApiTest {
     @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
     void non_admin_is_forbidden_to_create_a_service_category(String role) {
         // given
-        var nonAdmin = asNew(role);
+        var nonAdmin = signedInAs(role);
 
         // when
         var response = requestCreateServiceCategory(nonAdmin, uniqueServiceCategoryName());
@@ -38,7 +38,7 @@ class RestrictServiceCategoryChangesToAdminsTest extends ApiTest {
         var admin = asFirstAdmin();
         var name = uniqueServiceCategoryName();
         var category = createServiceCategory(admin, name);
-        var nonAdmin = asNew(role);
+        var nonAdmin = signedInAs(role);
 
         // when
         var renamed =
@@ -63,7 +63,7 @@ class RestrictServiceCategoryChangesToAdminsTest extends ApiTest {
     void every_signed_in_person_can_read_service_categories(String role) {
         // given
         var category = createServiceCategory(asFirstAdmin(), uniqueServiceCategoryName());
-        var nonAdmin = asNew(role);
+        var nonAdmin = signedInAs(role);
 
         // when
         var list = nonAdmin.get().uri(SERVICE_CATEGORIES).exchange();

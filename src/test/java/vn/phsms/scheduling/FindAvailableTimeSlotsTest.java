@@ -205,7 +205,7 @@ class FindAvailableTimeSlotsTest extends ApiTest {
         // given
         var grooming = createUniqueServiceCategory();
         var clinicId = createBookableClinic(asFirstAdmin(), grooming, 2, EVERY_DAY);
-        var reader = asNew(role);
+        var reader = signedInAs(role);
 
         // when
         var response = requestTimeSlots(reader, clinicId, "2026-06-02", grooming);
