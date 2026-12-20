@@ -260,6 +260,15 @@ public abstract class ApiTest {
         response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 
+    /** Fails the test unless the request was refused with this status and error code. */
+    protected static void expectRefused(ResponseSpec response, int status, String code) {
+        response.expectStatus()
+                .isEqualTo(status)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo(code);
+    }
+
     /** The part of a sign-in response the helpers need. */
     private record AccessToken(String accessToken) {}
 

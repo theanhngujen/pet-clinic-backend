@@ -17,7 +17,7 @@ public final class CatalogApi {
     private CatalogApi() {}
 
     /** A uniquely named Service Category, since the test database is shared and never reset. */
-    static String uniqueServiceCategoryName() {
+    public static String uniqueServiceCategoryName() {
         return "Service Category " + UUID.randomUUID();
     }
 
@@ -30,7 +30,7 @@ public final class CatalogApi {
     }
 
     /** Creates a Service Category, failing the test if it is refused. */
-    static CreatedServiceCategory createServiceCategory(RestTestClient admin, String name) {
+    public static CreatedServiceCategory createServiceCategory(RestTestClient admin, String name) {
         return requestCreateServiceCategory(admin, name)
                 .expectStatus()
                 .isCreated()
@@ -38,7 +38,7 @@ public final class CatalogApi {
                 .getResponseBody();
     }
 
-    static ResponseSpec requestRenameServiceCategory(RestTestClient client, UUID id, String name, long version) {
+    public static ResponseSpec requestRenameServiceCategory(RestTestClient client, UUID id, String name, long version) {
         return client.put()
                 .uri(SERVICE_CATEGORY, id)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -51,5 +51,5 @@ public final class CatalogApi {
     }
 
     /** The parts of a Service Category the tests need. */
-    record CreatedServiceCategory(UUID id, long version) {}
+    public record CreatedServiceCategory(UUID id, long version) {}
 }

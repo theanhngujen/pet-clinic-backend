@@ -1,6 +1,8 @@
 package vn.phsms.clinics;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,5 +43,10 @@ public class ClinicsFacade {
                 closureDays.isClosureDay(clinicId, date),
                 openingHours,
                 clinic.slotCapacityOf(serviceCategoryId));
+    }
+
+    /** The current name of each of these Clinics by its id, active or not. */
+    public Map<UUID, String> clinicNames(Collection<UUID> clinicIds) {
+        return clinics.namesOf(clinicIds);
     }
 }

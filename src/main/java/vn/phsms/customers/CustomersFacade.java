@@ -1,5 +1,7 @@
 package vn.phsms.customers;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -7,6 +9,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
+import vn.phsms.customers.service.PetService;
 
 /** What other modules may ask of the customers module. */
 @Service
@@ -15,9 +18,11 @@ public class CustomersFacade {
     private static final Logger log = LoggerFactory.getLogger(CustomersFacade.class);
 
     private final CustomerService customers;
+    private final PetService pets;
 
-    CustomersFacade(CustomerService customers) {
+    CustomersFacade(CustomerService customers, PetService pets) {
         this.customers = customers;
+        this.pets = pets;
     }
 
     /**
@@ -39,5 +44,26 @@ public class CustomersFacade {
                 throw retryFailure;
             }
         }
+    }
+
+    /**
+     * The id of the Customer of this Customer Account, after checking that they may book for this Pet: it fails with
+     * pet-not-found when there is no such Pet or it is another Customer's, and with pet-not-active when the Pet is
+     * deceased or no longer owned.
+     */
+    public UUID customerBookingFor(UUID customerAccountId, UUID petId) {
+        var pet = pets.getOwn(customerAccountId, petId);
+        pet.requireActive();
+        return pet.customerId();
+    }
+
+    /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */
+    public UUID customerIdOf(UUID customerAccountId) {
+        return customers.getByCustomerAccount(customerAccountId).id();
+    }
+
+    /** The current name of each of these Pets by its id, active or not. */
+    public Map<UUID, String> petNames(Collection<UUID> petIds) {
+        return pets.namesOf(petIds);
     }
 }

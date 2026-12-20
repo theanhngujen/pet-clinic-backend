@@ -43,7 +43,7 @@ public final class ClinicsApi {
                 .getResponseBody();
     }
 
-    static ResponseSpec requestEditClinic(RestTestClient client, UUID clinicId, String name, long version) {
+    public static ResponseSpec requestEditClinic(RestTestClient client, UUID clinicId, String name, long version) {
         return client.put()
                 .uri(CLINIC, clinicId)
                 .contentType(MediaType.APPLICATION_JSON)

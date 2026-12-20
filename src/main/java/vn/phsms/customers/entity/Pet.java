@@ -12,7 +12,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
 
 /** A dog or a cat that belongs to exactly one Customer, for good: a Pet never moves to another Customer. */
 @Entity
@@ -80,6 +82,13 @@ public class Pet {
     /** The Customer gave the Pet away or lost it: it stays on record for its history but is no longer served. */
     public void markNoLongerOwned() {
         this.status = PetStatus.NO_LONGER_OWNED;
+    }
+
+    /** Fails with pet-not-active unless the Pet is active, so nothing is booked for a deceased or given away Pet. */
+    public void requireActive() {
+        if (status != PetStatus.ACTIVE) {
+            throw new DomainException("pet-not-active", HttpStatus.CONFLICT, "The Pet " + id + " is no longer active");
+        }
     }
 
     private void apply(PetDetails details) {

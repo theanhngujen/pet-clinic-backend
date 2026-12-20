@@ -8,7 +8,9 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
 
 /** A broad group a Customer picks when booking. A deactivated Service Category stays readable but cannot be booked. */
 @Entity
@@ -57,6 +59,16 @@ public class ServiceCategory {
     /** Stops the Service Category being booked; it keeps its history. Deactivating it again changes nothing. */
     public void deactivate() {
         this.active = false;
+    }
+
+    /** Fails with service-category-deactivated unless the Service Category is active. */
+    public void requireActive() {
+        if (!active) {
+            throw new DomainException(
+                    "service-category-deactivated",
+                    HttpStatus.CONFLICT,
+                    "The Service Category " + id + " is deactivated");
+        }
     }
 
     public UUID id() {

@@ -3,7 +3,9 @@ package vn.phsms.clinics.service;
 import java.time.Clock;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,18 +14,22 @@ import vn.phsms.clinics.entity.Clinic;
 import vn.phsms.clinics.entity.OpeningHours;
 import vn.phsms.clinics.entity.SlotCapacity;
 import vn.phsms.clinics.repository.ClinicRepository;
+import vn.phsms.shared.CurrentActor;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Role;
 
 @Service
 public class ClinicService {
 
     private final ClinicRepository clinics;
     private final CatalogFacade catalog;
+    private final CurrentActor currentActor;
     private final Clock clock;
 
-    ClinicService(ClinicRepository clinics, CatalogFacade catalog, Clock clock) {
+    ClinicService(ClinicRepository clinics, CatalogFacade catalog, CurrentActor currentActor, Clock clock) {
         this.clinics = clinics;
         this.catalog = catalog;
+        this.currentActor = currentActor;
         this.clock = clock;
     }
 
@@ -32,15 +38,24 @@ public class ClinicService {
         return clinics.save(Clinic.create(name, address, phone, clock.instant()));
     }
 
+    /** The Clinics the current actor may pick from, ordered by name: a Customer sees only the active ones. */
     @Transactional(readOnly = true)
     public List<Clinic> list() {
-        return clinics.findAllByOrderByNameAscIdAsc();
+        return currentActor.get().role() == Role.CUSTOMER
+                ? clinics.findAllByActiveTrueOrderByNameAscIdAsc()
+                : clinics.findAllByOrderByNameAscIdAsc();
     }
 
     /** The Clinic with this id; fails with clinic-not-found when there is none. */
     @Transactional(readOnly = true)
     public Clinic get(UUID id) {
         return clinics.findById(id).orElseThrow(() -> clinicNotFound(id));
+    }
+
+    /** The name of each of these Clinics by its id. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOf(Collection<UUID> ids) {
+        return clinics.findAllById(ids).stream().collect(Collectors.toMap(Clinic::id, Clinic::name));
     }
 
     /** Replaces the details of the Clinic, if {@code expectedVersion} is still its version. */
