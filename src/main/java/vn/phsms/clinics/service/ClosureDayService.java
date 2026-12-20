@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.entity.ClosureDay;
 import vn.phsms.clinics.repository.ClosureDayRepository;
+import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 
 @Service
@@ -22,7 +22,8 @@ public class ClosureDayService {
     private static final Logger log = LoggerFactory.getLogger(ClosureDayService.class);
     private static final String DUPLICATE_CLOSURE_DAY = "duplicate-closure-day";
     /** The unique constraint on {@code clinics.closure_day (clinic_id, date)}. */
-    private static final String CLINIC_DATE_CONSTRAINT = "closure_day_clinic_id_date_key";
+    private static final DatabaseConstraint CLINIC_DATE_CONSTRAINT =
+            new DatabaseConstraint("closure_day_clinic_id_date_key");
 
     private final ClinicService clinics;
     private final ClosureDayRepository closureDays;
@@ -48,8 +49,7 @@ public class ClosureDayService {
         try {
             closureDay = closureDays.saveAndFlush(ClosureDay.create(clinic, date, clock.instant()));
         } catch (DataIntegrityViolationException e) {
-            if (e.getCause() instanceof ConstraintViolationException violation
-                    && CLINIC_DATE_CONSTRAINT.equals(violation.getConstraintName())) {
+            if (CLINIC_DATE_CONSTRAINT.isViolatedBy(e)) {
                 // Another request added the same date between the check and the insert.
                 throw duplicateClosureDay(e);
             }

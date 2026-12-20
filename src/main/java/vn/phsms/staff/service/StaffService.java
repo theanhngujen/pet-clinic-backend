@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -13,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.ClinicsFacade;
+import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Role;
 import vn.phsms.staff.entity.StaffMember;
@@ -24,7 +24,7 @@ public class StaffService {
     private static final Logger log = LoggerFactory.getLogger(StaffService.class);
     private static final String USERNAME_TAKEN = "username-taken";
     /** The unique constraint PostgreSQL named for {@code staff.staff_member.username}. */
-    private static final String USERNAME_CONSTRAINT = "staff_member_username_key";
+    private static final DatabaseConstraint USERNAME_CONSTRAINT = new DatabaseConstraint("staff_member_username_key");
 
     private final StaffMemberRepository staffMembers;
     private final ClinicsFacade clinics;
@@ -70,8 +70,7 @@ public class StaffService {
         try {
             staffMember = staffMembers.saveAndFlush(newStaffMember);
         } catch (DataIntegrityViolationException e) {
-            if (e.getCause() instanceof ConstraintViolationException violation
-                    && USERNAME_CONSTRAINT.equals(violation.getConstraintName())) {
+            if (USERNAME_CONSTRAINT.isViolatedBy(e)) {
                 // Another request took the username between the check and the insert.
                 throw new DomainException(
                         USERNAME_TAKEN, HttpStatus.CONFLICT, usernameTakenMessage(newStaffMember.username()), e);

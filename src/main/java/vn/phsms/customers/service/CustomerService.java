@@ -3,7 +3,6 @@ package vn.phsms.customers.service;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +16,7 @@ import vn.phsms.customers.entity.CustomerAccount;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.repository.CustomerAccountRepository;
 import vn.phsms.customers.repository.CustomerRepository;
+import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 
 @Service
@@ -25,7 +25,8 @@ public class CustomerService {
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
     private static final String DUPLICATE_PHONE = "duplicate-phone";
     /** The unique constraint on {@code customers.customer.phone_number}. */
-    private static final String PHONE_NUMBER_CONSTRAINT = "customer_phone_number_key";
+    private static final DatabaseConstraint PHONE_NUMBER_CONSTRAINT =
+            new DatabaseConstraint("customer_phone_number_key");
 
     private final CustomerRepository customers;
     private final CustomerAccountRepository customerAccounts;
@@ -58,8 +59,7 @@ public class CustomerService {
         try {
             customer = customers.saveAndFlush(Customer.createdAtFrontDesk(name, phoneNumber, clock.instant()));
         } catch (DataIntegrityViolationException e) {
-            if (e.getCause() instanceof ConstraintViolationException violation
-                    && PHONE_NUMBER_CONSTRAINT.equals(violation.getConstraintName())) {
+            if (PHONE_NUMBER_CONSTRAINT.isViolatedBy(e)) {
                 // Another request took the phone number between the check and the insert.
                 throw duplicatePhone(e);
             }
