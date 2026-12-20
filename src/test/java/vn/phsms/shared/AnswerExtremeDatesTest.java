@@ -41,6 +41,9 @@ import vn.phsms.support.ApiTest;
  */
 class AnswerExtremeDatesTest extends ApiTest {
 
+    /** How the API documentation names a date, an instant, and a local date and time. */
+    private static final Set<String> DATE_FORMATS = Set.of("date", "date-time", "date-time-local");
+
     @Test
     void every_endpoint_that_takes_a_date_is_checked_with_a_request_that_works() {
         // given
@@ -195,8 +198,7 @@ class AnswerExtremeDatesTest extends ApiTest {
 
     /** Whether a date or a date with a time is described anywhere in this part, or in a schema it refers to. */
     private static boolean hasDate(JsonNode part, JsonNode documentation, Set<String> seenReferences) {
-        var format = part.path("format").asString("");
-        if (format.equals("date") || format.equals("date-time")) {
+        if (DATE_FORMATS.contains(part.path("format").asString(""))) {
             return true;
         }
         var reference = part.path("$ref").asString("");

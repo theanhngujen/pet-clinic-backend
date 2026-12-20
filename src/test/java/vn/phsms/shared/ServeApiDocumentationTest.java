@@ -3,6 +3,8 @@ package vn.phsms.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
 
@@ -26,5 +28,27 @@ class ServeApiDocumentationTest extends ApiTest {
                 .value(String.class, version -> assertThat(version).startsWith("3."))
                 .jsonPath("$.info.title")
                 .isEqualTo("PHSMS API");
+    }
+
+    /** The format {@code date-time} would promise an offset, which requests are refused for and responses never carry. */
+    @ParameterizedTest
+    @ValueSource(strings = {"BookAppointmentRequest", "AppointmentResponse", "TimeSlotResponse"})
+    void date_with_a_time_is_documented_as_a_local_one_without_an_offset(String schema) {
+        // given
+        var startsAt = "$.components.schemas." + schema + ".properties.startsAt";
+
+        // when
+        var response = api.get().uri("/v3/api-docs").exchange();
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath(startsAt + ".type")
+                .isEqualTo("string")
+                .jsonPath(startsAt + ".format")
+                .isEqualTo("date-time-local")
+                .jsonPath(startsAt + ".example")
+                .isEqualTo("2026-12-20T09:00");
     }
 }
