@@ -24,6 +24,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -42,6 +45,19 @@ class CodeConventionsTest {
 
     private static final String API_PREFIX = "/api/v1";
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("vn.phsms");
+
+    /**
+     * Declarations whose name is an avoided term of GLOSSARY.md but means another concept. Each is listed with its type,
+     * so {@code RestTestClient client} is allowed and {@code Customer client} is not.
+     */
+    private static final Set<String> DECLARATIONS_NAMING_ANOTHER_CONCEPT = Set.of(
+            "RestTestClient client", // the HTTP client a test sends requests with
+            "var location", // the Location header
+            "session", // the HTTP session Spring Security configures
+            "var edit", // the body of an edit request
+            "Map<String, Object> edit",
+            "Map<String, String> cancellation", // the body of a cancel request
+            "Callable<String> booking"); // the act of booking, run by several threads
 
     @Test
     void no_field_uses_autowired_injection() {
@@ -147,17 +163,39 @@ class CodeConventionsTest {
     void method_names_leave_their_signature_on_one_line() throws IOException {
         var returnTypeAlone = Pattern.compile("^\\s*(?:(?:public|protected|private|static|final)\\s+)*void\\s*$");
 
-        List<String> brokenSignatures;
-        try (var sources = Files.walk(Path.of("src"))) {
-            brokenSignatures = sources.filter(path -> path.toString().endsWith(".java"))
-                    .flatMap(CodeConventionsTest::linesOf)
-                    .filter(line -> returnTypeAlone.matcher(line.text()).matches())
-                    .map(SourceLine::toString)
-                    .toList();
-        }
+        var brokenSignatures = javaSourceLines().stream()
+                .filter(line -> returnTypeAlone.matcher(line.text()).matches())
+                .map(SourceLine::toString)
+                .toList();
 
         assertThat(brokenSignatures)
                 .as("CONTRIBUTING.md › Tests: shorten these test sentences so the signature fits in 120 columns")
+                .isEmpty();
+    }
+
+    /** Compares whole names only: {@code owner} and {@code Owner} are found, {@code ownerId} is left to the reviewer. */
+    @Test
+    void variables_and_types_are_not_named_with_avoided_glossary_terms() throws IOException {
+        var comment = Pattern.compile("^\\s*(?://|/?\\*).*");
+        var declaration = Pattern.compile("\\b(?:class|record|enum|interface)\\s+\\w+"
+                + "|\\b(?:var|boolean|int|long|double|[A-Z]\\w*(?:<[^()]*>)?)(?:\\[])?\\s+\\w+(?=\\s*(?:[=,;:)]|->|$))"
+                + "|\\b\\w+(?=\\s*->)");
+        var avoidedTerms = avoidedGlossaryTerms();
+
+        var avoidedDeclarations = javaSourceLines().stream()
+                .filter(line -> !comment.matcher(line.text()).matches())
+                .flatMap(line -> declaration
+                        .matcher(line.text())
+                        .results()
+                        .map(MatchResult::group)
+                        .filter(declared -> avoidedTerms.contains(withoutWordBreaks(nameIn(declared))))
+                        .filter(declared -> !DECLARATIONS_NAMING_ANOTHER_CONCEPT.contains(declared))
+                        .map(declared -> line + " " + declared))
+                .toList();
+
+        assertThat(avoidedDeclarations)
+                .as("CONTRIBUTING.md › Naming: use the GLOSSARY.md term, or list the declaration in"
+                        + " DECLARATIONS_NAMING_ANOTHER_CONCEPT when it names another concept")
                 .isEmpty();
     }
 
@@ -191,6 +229,34 @@ class CodeConventionsTest {
                 + method.getRawParameterTypes().stream()
                         .map(JavaClass::getSimpleName)
                         .collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    private static Set<String> avoidedGlossaryTerms() throws IOException {
+        var marker = "_Avoid_: ";
+        var terms = Files.readAllLines(Path.of("GLOSSARY.md")).stream()
+                .filter(line -> line.startsWith(marker))
+                .flatMap(line -> Arrays.stream(line.substring(marker.length()).split(",")))
+                .map(term -> withoutWordBreaks(term.strip()))
+                .collect(Collectors.toSet());
+        assertThat(terms).as("avoided terms read from GLOSSARY.md").isNotEmpty();
+        return terms;
+    }
+
+    private static String nameIn(String declaration) {
+        return declaration.substring(declaration.lastIndexOf(' ') + 1);
+    }
+
+    /** Gives "vet staff", {@code vetStaff}, {@code VetStaff} and {@code VET_STAFF} the same form. */
+    private static String withoutWordBreaks(String name) {
+        return name.replaceAll("[ _-]", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static List<SourceLine> javaSourceLines() throws IOException {
+        try (var sources = Files.walk(Path.of("src"))) {
+            return sources.filter(path -> path.toString().endsWith(".java"))
+                    .flatMap(CodeConventionsTest::linesOf)
+                    .toList();
+        }
     }
 
     private static Stream<SourceLine> linesOf(Path source) {
