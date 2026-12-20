@@ -33,4 +33,14 @@ public interface SlotUsageRepository extends Repository<SlotUsage, SlotUsage.Key
             do update set places_taken = usage.places_taken + 1 where usage.places_taken < :slotCapacity
             """)
     int takePlace(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt, int slotCapacity);
+
+    /** Frees one place in the Time Slot and returns how many it freed: zero only when none was ever taken. */
+    @Modifying
+    @Query("""
+            update SlotUsage usage set usage.placesTaken = usage.placesTaken - 1
+            where usage.key.clinicId = :clinicId
+              and usage.key.serviceCategoryId = :serviceCategoryId
+              and usage.key.startsAt = :startsAt
+            """)
+    int freePlace(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt);
 }

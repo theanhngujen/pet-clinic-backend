@@ -20,10 +20,14 @@ import vn.phsms.customers.CustomersFacade;
 import vn.phsms.scheduling.entity.Appointment;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.AppointmentRepository;
+import vn.phsms.shared.Actor;
 import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 
-/** Appointments, as their Customer reaches them: only their own. */
+/**
+ * Appointments, as their Customer and the staff of their Clinic reach them. Another Customer's or another Clinic's
+ * Appointment is not found for them, so they cannot even learn that it exists.
+ */
 @Service
 public class AppointmentService {
 
@@ -75,6 +79,40 @@ public class AppointmentService {
         return withNames(List.of(appointment)).getFirst();
     }
 
+    /**
+     * Cancels an Appointment of this account's Customer and frees its place in the Time Slot. Fails with
+     * appointment-not-found when there is none or it is another Customer's, with appointment-not-booked, and with
+     * cancellation-window-closed less than 2 hours before the Time Slot.
+     */
+    @Transactional
+    public NamedAppointment cancelOwn(UUID customerAccountId, UUID id) {
+        var customerId = customers.customerIdOf(customerAccountId);
+        var appointment = appointments
+                .findById(id)
+                .filter(found -> found.customerId().equals(customerId))
+                .orElseThrow(() -> appointmentNotFound(id));
+        appointment.cancelByCustomer(LocalDateTime.now(clock));
+        var cancelled = saveCancelled(appointment);
+        log.info("Customer {} cancelled Appointment {}", customerId, id);
+        return withNames(List.of(cancelled)).getFirst();
+    }
+
+    /**
+     * Cancels an Appointment of this staff member's Clinic for this reason and frees its place in the Time Slot. Fails
+     * with appointment-not-found when there is none or it is at another Clinic, and with appointment-not-booked.
+     */
+    @Transactional
+    public NamedAppointment cancelAtClinic(Actor staffMember, UUID id, String reason) {
+        var appointment = appointments
+                .findById(id)
+                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+                .orElseThrow(() -> appointmentNotFound(id));
+        appointment.cancelByStaff(reason);
+        var cancelled = saveCancelled(appointment);
+        log.info("Staff member {} cancelled Appointment {}", staffMember.id(), id);
+        return withNames(List.of(cancelled)).getFirst();
+    }
+
     /** The Appointments of this account's Customer whose Time Slot has not started, earliest first, in every state. */
     @Transactional(readOnly = true)
     public List<NamedAppointment> upcomingOwn(UUID customerAccountId) {
@@ -107,6 +145,18 @@ public class AppointmentService {
             }
             throw e;
         }
+    }
+
+    /** Saves the Cancelled Appointment and frees its place. */
+    private Appointment saveCancelled(Appointment appointment) {
+        // Flushed first, so of two cancellations at once only the one that is saved frees the place.
+        var cancelled = appointments.saveAndFlush(appointment);
+        timeSlots.freePlace(cancelled.clinicId(), cancelled.serviceCategoryId(), cancelled.timeSlot());
+        return cancelled;
+    }
+
+    private static DomainException appointmentNotFound(UUID id) {
+        return new DomainException("appointment-not-found", HttpStatus.NOT_FOUND, "No Appointment has the id " + id);
     }
 
     private List<NamedAppointment> withNames(List<Appointment> found) {
