@@ -13,7 +13,6 @@ import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.catalog.CatalogApi.CreatedServiceCategory;
 import vn.phsms.support.ApiTest;
 
@@ -77,9 +76,5 @@ class RestrictServiceCategoryChangesToAdminsTest extends ApiTest {
                 .getResponseBody();
         assertThat(listed).extracting(CreatedServiceCategory::id).contains(category.id());
         single.expectStatus().isOk();
-    }
-
-    private RestTestClient asNew(String role) {
-        return "CUSTOMER".equals(role) ? signedIn(signInCustomer(uniquePhoneNumber())) : asNewStaffMember(role);
     }
 }

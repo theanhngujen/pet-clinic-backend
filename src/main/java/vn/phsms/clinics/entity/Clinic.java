@@ -7,12 +7,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -103,6 +105,13 @@ public class Clinic {
                 .toList();
     }
 
+    /** The Opening Hours on this day of the week, or empty when the Clinic is closed on it. */
+    public Optional<OpeningHours> openingHoursOn(DayOfWeek dayOfWeek) {
+        return openingHours.stream()
+                .filter(hours -> hours.dayOfWeek() == dayOfWeek)
+                .findFirst();
+    }
+
     /**
      * Replaces the Slot Capacity of every Service Category: the ones left out cannot be booked at the Clinic. Fails
      * with duplicate-service-category when a Service Category is given twice. Like an edit, it fails with
@@ -129,6 +138,15 @@ public class Clinic {
         return slotCapacities.stream()
                 .sorted(Comparator.comparing(SlotCapacity::serviceCategoryId))
                 .toList();
+    }
+
+    /** The Slot Capacity of this Service Category: zero, so it cannot be booked here, when none is set. */
+    public int slotCapacityOf(UUID serviceCategoryId) {
+        return slotCapacities.stream()
+                .filter(slotCapacity -> slotCapacity.serviceCategoryId().equals(serviceCategoryId))
+                .mapToInt(SlotCapacity::capacity)
+                .findFirst()
+                .orElse(0);
     }
 
     private void requireVersion(long expectedVersion) {

@@ -90,4 +90,10 @@ public class ClosureDayService {
         clinics.get(clinicId);
         return closureDays.findAllByClinicIdOrderByDateAsc(clinicId);
     }
+
+    /** Whether this date is a Closure Day of the Clinic; false when there is no such Clinic. */
+    @Transactional(readOnly = true)
+    public boolean isClosureDay(UUID clinicId, LocalDate date) {
+        return closureDays.existsByClinicIdAndDate(clinicId, date);
+    }
 }

@@ -1,0 +1,35 @@
+package vn.phsms.scheduling.controller;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.scheduling.dto.TimeSlotResponse;
+import vn.phsms.scheduling.service.TimeSlotService;
+
+/** The Time Slots a Clinic offers: everyone signed in may read them. */
+@RestController
+@RequestMapping("/api/v1/clinics/{id}/time-slots")
+class TimeSlotController {
+
+    private final TimeSlotService timeSlots;
+
+    TimeSlotController(TimeSlotService timeSlots) {
+        this.timeSlots = timeSlots;
+    }
+
+    /** The Time Slots offered for the Service Category on this date, earliest first; empty when there are none. */
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    List<TimeSlotResponse> list(
+            @PathVariable UUID id, @RequestParam LocalDate date, @RequestParam UUID serviceCategoryId) {
+        return timeSlots.offered(id, serviceCategoryId, date).stream()
+                .map(TimeSlotResponse::of)
+                .toList();
+    }
+}

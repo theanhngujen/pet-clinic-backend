@@ -7,8 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the Clinic endpoints that several tests share. */
-final class ClinicsApi {
+/** Requests to the Clinic endpoints that several tests share, also those of modules that build on Clinics. */
+public final class ClinicsApi {
 
     static final String CLINICS = "/api/v1/clinics";
     static final String CLINIC = CLINICS + "/{id}";
@@ -22,7 +22,7 @@ final class ClinicsApi {
     private ClinicsApi() {}
 
     /** A uniquely named Clinic, since the test database is shared and never reset. */
-    static String uniqueClinicName() {
+    public static String uniqueClinicName() {
         return "Clinic " + UUID.randomUUID();
     }
 
@@ -35,7 +35,7 @@ final class ClinicsApi {
     }
 
     /** Creates a Clinic, failing the test if it is refused. */
-    static CreatedClinic createClinic(RestTestClient admin, String name) {
+    public static CreatedClinic createClinic(RestTestClient admin, String name) {
         return requestCreateClinic(admin, name)
                 .expectStatus()
                 .isCreated()
@@ -59,12 +59,12 @@ final class ClinicsApi {
                 .exchange();
     }
 
-    static ResponseSpec requestDeactivateClinic(RestTestClient client, UUID clinicId) {
+    public static ResponseSpec requestDeactivateClinic(RestTestClient client, UUID clinicId) {
         return client.post().uri(DEACTIVATE_CLINIC, clinicId).exchange();
     }
 
     /** Hours of one day of the week, such as {@code openOn("MONDAY", "08:00", "17:30")}. */
-    static Map<String, String> openOn(String dayOfWeek, String opensAt, String closesAt) {
+    public static Map<String, String> openOn(String dayOfWeek, String opensAt, String closesAt) {
         return Map.of("dayOfWeek", dayOfWeek, "opensAt", opensAt, "closesAt", closesAt);
     }
 
@@ -79,7 +79,8 @@ final class ClinicsApi {
     }
 
     /** Sets the Opening Hours of a Clinic and returns its new version, failing the test if they are refused. */
-    static long setOpeningHours(RestTestClient admin, UUID clinicId, long version, List<Map<String, String>> days) {
+    public static long setOpeningHours(
+            RestTestClient admin, UUID clinicId, long version, List<Map<String, String>> days) {
         return requestSetOpeningHours(admin, clinicId, version, days)
                 .expectStatus()
                 .isOk()
@@ -97,7 +98,7 @@ final class ClinicsApi {
     }
 
     /** Adds a Closure Day to a Clinic, failing the test if it is refused. */
-    static void addClosureDay(RestTestClient admin, UUID clinicId, String date) {
+    public static void addClosureDay(RestTestClient admin, UUID clinicId, String date) {
         requestAddClosureDay(admin, clinicId, date).expectStatus().isCreated();
     }
 
@@ -106,7 +107,7 @@ final class ClinicsApi {
     }
 
     /** The Slot Capacity of one Service Category, such as {@code capacityOf(grooming, 2)}. */
-    static Map<String, Object> capacityOf(UUID serviceCategoryId, int capacity) {
+    public static Map<String, Object> capacityOf(UUID serviceCategoryId, int capacity) {
         return Map.of("serviceCategoryId", serviceCategoryId, "capacity", capacity);
     }
 
@@ -121,7 +122,7 @@ final class ClinicsApi {
     }
 
     /** Sets the Slot Capacities of a Clinic and returns its new version, failing the test if they are refused. */
-    static long setSlotCapacities(
+    public static long setSlotCapacities(
             RestTestClient admin, UUID clinicId, long version, List<Map<String, Object>> slotCapacities) {
         return requestSetSlotCapacities(admin, clinicId, version, slotCapacities)
                 .expectStatus()
@@ -144,7 +145,7 @@ final class ClinicsApi {
     }
 
     /** The parts of a Clinic the tests need. */
-    record CreatedClinic(UUID id, long version) {}
+    public record CreatedClinic(UUID id, long version) {}
 
     /** The version of a Clinic a response carries. */
     private record Versioned(long version) {}

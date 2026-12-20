@@ -127,6 +127,14 @@ public abstract class ApiTest {
     }
 
     /**
+     * Returns a client signed in as a new person with the given role: {@code CUSTOMER}, or a staff member as for
+     * {@link #asNewStaffMember}.
+     */
+    protected RestTestClient asNew(String role) {
+        return "CUSTOMER".equals(role) ? signedIn(signInCustomer(uniquePhoneNumber())) : asNewStaffMember(role);
+    }
+
+    /**
      * Creates a staff member with the given role, {@code VETERINARIAN} or {@code CUSTOMER_SERVICE_STAFF}, of a new
      * Clinic as the first Admin, failing the test if it is refused.
      */

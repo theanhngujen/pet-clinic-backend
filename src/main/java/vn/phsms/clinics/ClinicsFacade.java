@@ -1,17 +1,22 @@
 package vn.phsms.clinics;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.service.ClinicService;
+import vn.phsms.clinics.service.ClosureDayService;
 
 /** What other modules may ask of the clinics module. */
 @Service
 public class ClinicsFacade {
 
     private final ClinicService clinics;
+    private final ClosureDayService closureDays;
 
-    ClinicsFacade(ClinicService clinics) {
+    ClinicsFacade(ClinicService clinics, ClosureDayService closureDays) {
         this.clinics = clinics;
+        this.closureDays = closureDays;
     }
 
     /**
@@ -20,5 +25,21 @@ public class ClinicsFacade {
      */
     public void requireActiveClinic(UUID clinicId) {
         clinics.get(clinicId).requireActive();
+    }
+
+    /**
+     * Everything that decides whether the Clinic accepts Appointments of this Service Category on this date. Fails
+     * with clinic-not-found when there is no such Clinic; whether the Service Category exists is the catalog's to say.
+     */
+    @Transactional(readOnly = true)
+    public BookingDay bookingDay(UUID clinicId, UUID serviceCategoryId, LocalDate date) {
+        var clinic = clinics.get(clinicId);
+        var openingHours = clinic.openingHoursOn(date.getDayOfWeek())
+                .map(hours -> new BookingDay.Hours(hours.opensAt(), hours.closesAt()));
+        return new BookingDay(
+                clinic.active(),
+                closureDays.isClosureDay(clinicId, date),
+                openingHours,
+                clinic.slotCapacityOf(serviceCategoryId));
     }
 }
