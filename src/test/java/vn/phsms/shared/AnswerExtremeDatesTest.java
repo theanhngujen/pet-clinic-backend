@@ -142,7 +142,24 @@ class AnswerExtremeDatesTest extends ApiTest {
                                         "serviceCategoryId",
                                         serviceCategoryId,
                                         "startsAt",
-                                        date + "T08:30"))));
+                                        date + "T08:30"))),
+                new DateRequest("POST /api/v1/clinics/{id}/appointments", "2026-06-02", date -> {
+                    var staff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id());
+                    return post(
+                            staff,
+                            "/api/v1/clinics/" + clinic.id() + "/appointments",
+                            Map.of(
+                                    "petId", petId,
+                                    "serviceCategoryId", serviceCategoryId,
+                                    "startsAt", date + "T08:00"));
+                }),
+                new DateRequest(
+                        "GET /api/v1/clinics/{id}/appointments",
+                        "2026-06-02",
+                        date -> asNewStaffMember("VETERINARIAN", clinic.id())
+                                .get()
+                                .uri("/api/v1/clinics/{id}/appointments?date={date}", clinic.id(), date)
+                                .exchange()));
     }
 
     private static Map<String, Object> petBornOn(String date) {

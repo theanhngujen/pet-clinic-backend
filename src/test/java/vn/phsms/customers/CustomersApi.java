@@ -6,8 +6,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests to the Customer endpoints that several tests share. */
-final class CustomersApi {
+/** Requests to the Customer endpoints that several tests share, also those of modules that build on Customers. */
+public final class CustomersApi {
 
     static final String CUSTOMERS = "/api/v1/customers";
     static final String CUSTOMER = CUSTOMERS + "/{id}";
@@ -24,10 +24,22 @@ final class CustomersApi {
     }
 
     /** Creates a Customer and returns their id, failing the test if it is refused. */
-    static UUID createCustomer(RestTestClient client, String name, String phoneNumber) {
+    public static UUID createCustomer(RestTestClient client, String name, String phoneNumber) {
         return requestCreateCustomer(client, name, phoneNumber)
                 .expectStatus()
                 .isCreated()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
+    /** The id of the signed-in Customer, failing the test if they cannot read it. */
+    public static UUID currentCustomerId(RestTestClient customer) {
+        return customer.get()
+                .uri(CURRENT_CUSTOMER)
+                .exchange()
+                .expectStatus()
+                .isOk()
                 .returnResult(Identified.class)
                 .getResponseBody()
                 .id();

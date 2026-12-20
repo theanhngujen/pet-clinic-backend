@@ -57,9 +57,25 @@ public class CustomersFacade {
         return pet.customerId();
     }
 
+    /**
+     * The id of the Customer of this Pet, whoever they are: it fails with pet-not-found when there is no such Pet, and
+     * with pet-not-active when the Pet is deceased or no longer owned. Only for staff: a Customer reaches no Pet but
+     * their own.
+     */
+    public UUID customerOfActivePet(UUID petId) {
+        var pet = pets.get(petId);
+        pet.requireActive();
+        return pet.customerId();
+    }
+
     /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */
     public UUID customerIdOf(UUID customerAccountId) {
         return customers.getByCustomerAccount(customerAccountId).id();
+    }
+
+    /** The current name of each of these Customers by their id, leaving out those who have not given one yet. */
+    public Map<UUID, String> customerNames(Collection<UUID> customerIds) {
+        return customers.namesOf(customerIds);
     }
 
     /** The current name of each of these Pets by its id, active or not. */

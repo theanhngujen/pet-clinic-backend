@@ -1,8 +1,8 @@
 package vn.phsms.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.customers.CustomersApi.currentCustomerId;
 
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
@@ -62,10 +62,10 @@ class SignInCustomerTest extends ApiTest {
     void signing_in_twice_with_the_same_phone_number_reaches_the_same_customer() {
         // given
         var phoneNumber = uniquePhoneNumber();
-        var firstCustomerId = currentCustomerId(signInCustomer(phoneNumber));
+        var firstCustomerId = currentCustomerId(signedIn(signInCustomer(phoneNumber)));
 
         // when
-        var secondCustomerId = currentCustomerId(signInCustomer(phoneNumber));
+        var secondCustomerId = currentCustomerId(signedIn(signInCustomer(phoneNumber)));
 
         // then
         assertThat(secondCustomerId).isEqualTo(firstCustomerId);
@@ -74,29 +74,14 @@ class SignInCustomerTest extends ApiTest {
     @Test
     void customers_with_different_phone_numbers_are_different_customers() {
         // given
-        var firstCustomerId = currentCustomerId(signInCustomer(uniquePhoneNumber()));
+        var firstCustomerId = currentCustomerId(signedIn(signInCustomer(uniquePhoneNumber())));
 
         // when
-        var secondCustomerId = currentCustomerId(signInCustomer(uniquePhoneNumber()));
+        var secondCustomerId = currentCustomerId(signedIn(signInCustomer(uniquePhoneNumber())));
 
         // then
         assertThat(secondCustomerId).isNotEqualTo(firstCustomerId);
     }
-
-    private UUID currentCustomerId(String accessToken) {
-        return signedIn(accessToken)
-                .get()
-                .uri(CURRENT_CUSTOMER)
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .returnResult(Identified.class)
-                .getResponseBody()
-                .id();
-    }
-
-    /** The id of a Customer. */
-    private record Identified(UUID id) {}
 
     /** A sign-in response. */
     private record SignedIn(String accessToken, String tokenType, long expiresIn) {}

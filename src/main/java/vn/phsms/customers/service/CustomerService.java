@@ -1,6 +1,9 @@
 package vn.phsms.customers.service;
 
 import java.time.Clock;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -84,6 +87,16 @@ public class CustomerService {
                 .findById(id)
                 .orElseThrow(() -> new DomainException(
                         "customer-not-found", HttpStatus.NOT_FOUND, "No Customer has the id " + id));
+    }
+
+    /** The name of each of these Customers by their id, leaving out those who signed up and have not given one yet. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOf(Collection<UUID> ids) {
+        var names = new HashMap<UUID, String>();
+        for (var customer : customers.findAllById(ids)) {
+            customer.name().ifPresent(name -> names.put(customer.id(), name));
+        }
+        return names;
     }
 
     /** The Customer with this phone number, if any. */

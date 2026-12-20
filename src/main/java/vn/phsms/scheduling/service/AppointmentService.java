@@ -1,6 +1,7 @@
 package vn.phsms.scheduling.service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +27,8 @@ import vn.phsms.shared.DomainException;
 
 /**
  * Appointments, as their Customer and the staff of their Clinic reach them. Another Customer's or another Clinic's
- * Appointment is not found for them, so they cannot even learn that it exists.
+ * Appointment is not found for them. Only booking hints at one at another Clinic: pet-already-booked applies at every
+ * Clinic.
  */
 @Service
 public class AppointmentService {
@@ -71,11 +73,27 @@ public class AppointmentService {
             TimeSlot timeSlot,
             @Nullable String note) {
         var customerId = customers.customerBookingFor(customerAccountId, petId);
-        var slotCapacity = timeSlots.requireOffered(clinicId, serviceCategoryId, timeSlot);
-        var appointment =
-                save(Appointment.book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note, clock.instant()));
-        timeSlots.takePlace(clinicId, serviceCategoryId, timeSlot, slotCapacity);
+        var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
         log.info("Customer {} booked Appointment {}", customerId, appointment.id());
+        return withNames(List.of(appointment)).getFirst();
+    }
+
+    /**
+     * Books an Appointment at this staff member's Clinic for a Pet of any Customer, by the same rules as in the app.
+     * Fails with not-your-clinic when the Clinic is another one.
+     */
+    @Transactional
+    public NamedAppointment bookAtClinic(
+            Actor staffMember,
+            UUID petId,
+            UUID clinicId,
+            UUID serviceCategoryId,
+            TimeSlot timeSlot,
+            @Nullable String note) {
+        requireOwnClinic(staffMember, clinicId);
+        var customerId = customers.customerOfActivePet(petId);
+        var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
+        log.info("Staff member {} booked Appointment {}", staffMember.id(), appointment.id());
         return withNames(List.of(appointment)).getFirst();
     }
 
@@ -130,6 +148,32 @@ public class AppointmentService {
         return new PageImpl<>(withNames(found.getContent()), found.getPageable(), found.getTotalElements());
     }
 
+    /**
+     * The Appointments of this staff member's Clinic on this date in every state, ordered by Time Slot and then by when
+     * they were booked. Fails with not-your-clinic when the Clinic is another one.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedAppointment> onDateAtClinic(Actor staffMember, UUID clinicId, LocalDate date) {
+        requireOwnClinic(staffMember, clinicId);
+        return withNames(appointments.findAtClinicStartingWithin(
+                clinicId, date.atStartOfDay(), date.plusDays(1).atStartOfDay()));
+    }
+
+    /** Books the Appointment and takes its place in the Time Slot, if the Clinic offers it and it is not full. */
+    private Appointment book(
+            UUID customerId,
+            UUID petId,
+            UUID clinicId,
+            UUID serviceCategoryId,
+            TimeSlot timeSlot,
+            @Nullable String note) {
+        var slotCapacity = timeSlots.requireOffered(clinicId, serviceCategoryId, timeSlot);
+        var appointment =
+                save(Appointment.book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note, clock.instant()));
+        timeSlots.takePlace(clinicId, serviceCategoryId, timeSlot, slotCapacity);
+        return appointment;
+    }
+
     /** Saves the new Appointment; fails with pet-already-booked when its Pet has another one in the same Time Slot. */
     private Appointment save(Appointment appointment) {
         try {
@@ -155,11 +199,22 @@ public class AppointmentService {
         return cancelled;
     }
 
+    private static void requireOwnClinic(Actor staffMember, UUID clinicId) {
+        if (!clinicId.equals(staffMember.clinicId())) {
+            throw new DomainException(
+                    "not-your-clinic",
+                    HttpStatus.FORBIDDEN,
+                    "Only the staff of the Clinic " + clinicId + " can reach its Appointments");
+        }
+    }
+
     private static DomainException appointmentNotFound(UUID id) {
         return new DomainException("appointment-not-found", HttpStatus.NOT_FOUND, "No Appointment has the id " + id);
     }
 
     private List<NamedAppointment> withNames(List<Appointment> found) {
+        var customerNames = customers.customerNames(
+                found.stream().map(Appointment::customerId).toList());
         var petNames = customers.petNames(found.stream().map(Appointment::petId).toList());
         var clinicNames =
                 clinics.clinicNames(found.stream().map(Appointment::clinicId).toList());
@@ -168,6 +223,7 @@ public class AppointmentService {
         return found.stream()
                 .map(appointment -> new NamedAppointment(
                         appointment,
+                        customerNames.get(appointment.customerId()),
                         petNames.get(appointment.petId()),
                         clinicNames.get(appointment.clinicId()),
                         serviceCategoryNames.get(appointment.serviceCategoryId())))
