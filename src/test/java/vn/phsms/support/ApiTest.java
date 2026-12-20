@@ -122,7 +122,12 @@ public abstract class ApiTest {
      * {@code CUSTOMER_SERVICE_STAFF}, of a new Clinic, created through the API.
      */
     protected RestTestClient asNewStaffMember(String role) {
-        var staffMember = createStaffMember(role);
+        return asNewStaffMember(role, createUniqueClinic());
+    }
+
+    /** Returns a client signed in as a new staff member with the given role of this Clinic, created through the API. */
+    protected RestTestClient asNewStaffMember(String role, UUID clinicId) {
+        var staffMember = createStaffMember(role, clinicId);
         return signedIn(signIn(staffMember.username(), staffMember.password()));
     }
 
@@ -143,7 +148,10 @@ public abstract class ApiTest {
      * Clinic as the first Admin, failing the test if it is refused.
      */
     protected NewStaffMember createStaffMember(String role) {
-        var clinicId = createUniqueClinic();
+        return createStaffMember(role, createUniqueClinic());
+    }
+
+    private NewStaffMember createStaffMember(String role, UUID clinicId) {
         var username = "staff-" + UUID.randomUUID();
         var password = "password-" + UUID.randomUUID();
         var created = asFirstAdmin()

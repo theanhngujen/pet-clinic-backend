@@ -7,10 +7,16 @@ import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
 import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
@@ -68,6 +74,71 @@ final class SchedulingApi {
                 .getResponseBody()
                 .id();
     }
+
+    /** Cancels an Appointment for this reason as the signed-in Customer Service Staff member. */
+    static ResponseSpec requestCancelAppointment(RestTestClient staffMember, UUID appointmentId, String reason) {
+        return requestCancelAppointment(staffMember, appointmentId, Map.of("reason", reason));
+    }
+
+    static ResponseSpec requestCancelAppointment(
+            RestTestClient staffMember, UUID appointmentId, Map<String, String> cancellation) {
+        return staffMember
+                .post()
+                .uri("/api/v1/appointments/{id}/cancel", appointmentId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(cancellation)
+                .exchange();
+    }
+
+    /** The state of the Appointment a response carries, or the error code when the request was refused. */
+    static String stateOrCodeOf(ResponseSpec response) {
+        var answer = response.returnResult(StateOrCode.class).getResponseBody();
+        return answer.code() == null ? answer.state() : answer.code();
+    }
+
+    /** Runs the requests on one thread each, started together, and returns their results. */
+    static List<String> atOnce(List<Callable<String>> requests) throws Exception {
+        var start = new CyclicBarrier(requests.size());
+        try (var threads = Executors.newFixedThreadPool(requests.size())) {
+            var running = new ArrayList<Future<String>>();
+            for (var request : requests) {
+                running.add(threads.submit(() -> {
+                    start.await();
+                    return request.call();
+                }));
+            }
+            var results = new ArrayList<String>();
+            for (var result : running) {
+                results.add(result.get());
+            }
+            return results;
+        }
+    }
+
+    /** Fails the test unless the 08:00 and 08:30 Time Slots are offered with these remaining capacities. */
+    static void expectRemainingCapacities(
+            RestTestClient client, UUID clinicId, UUID serviceCategoryId, int atEight, int atHalfPastEight) {
+        requestTimeSlots(client, clinicId, "2026-06-02", serviceCategoryId)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .json("""
+                        [
+                          {"startsAt": "2026-06-02T08:00", "remainingCapacity": %d},
+                          {"startsAt": "2026-06-02T08:30", "remainingCapacity": %d}
+                        ]
+                        """.formatted(atEight, atHalfPastEight), JsonCompareMode.STRICT);
+    }
+
+    /** Cancels an Appointment as the signed-in Customer. */
+    static ResponseSpec requestCancelOwnAppointment(RestTestClient customer, UUID appointmentId) {
+        return customer.post()
+                .uri(OWN_APPOINTMENTS + "/{id}/cancel", appointmentId)
+                .exchange();
+    }
+
+    /** The state of an Appointment, or the error code of a refusal. */
+    private record StateOrCode(String state, String code) {}
 
     /** The id of an Appointment. */
     private record Identified(UUID id) {}

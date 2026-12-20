@@ -6,11 +6,14 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import vn.phsms.shared.DomainException;
 
 /**
  * A promise to bring a Pet to a Clinic in a Time Slot for a Service Category. It records the Customer rather than
@@ -19,6 +22,9 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(schema = "scheduling", name = "appointment")
 public class Appointment {
+
+    /** How long before its Time Slot a Customer may still cancel an Appointment in the app. */
+    private static final Duration CUSTOMER_CANCELLATION_NOTICE = Duration.ofHours(2);
 
     @Id
     private UUID id;
@@ -40,6 +46,8 @@ public class Appointment {
     private AppointmentState state;
 
     private @Nullable String note;
+
+    private @Nullable String cancellationReason;
 
     private Instant createdAt;
 
@@ -78,6 +86,41 @@ public class Appointment {
         return new Appointment(customerId, petId, clinicId, serviceCategoryId, timeSlot, note, now);
     }
 
+    /**
+     * Cancels it for its Customer. Fails with appointment-not-booked in any state but Booked, and with
+     * cancellation-window-closed when its Time Slot starts in less than 2 hours from {@code now}, or has started.
+     */
+    public void cancelByCustomer(LocalDateTime now) {
+        requireBooked();
+        if (now.plus(CUSTOMER_CANCELLATION_NOTICE).isAfter(startsAt)) {
+            throw new DomainException(
+                    "cancellation-window-closed",
+                    HttpStatus.CONFLICT,
+                    "A Customer can cancel the Appointment " + id + " only up to "
+                            + CUSTOMER_CANCELLATION_NOTICE.toHours() + " hours before its Time Slot");
+        }
+        state = AppointmentState.CANCELLED;
+    }
+
+    /**
+     * Cancels it for Customer Service Staff of its Clinic, at any time, for this reason. Fails with
+     * appointment-not-booked in any state but Booked.
+     */
+    public void cancelByStaff(String reason) {
+        requireBooked();
+        state = AppointmentState.CANCELLED;
+        cancellationReason = reason.strip();
+    }
+
+    private void requireBooked() {
+        if (state != AppointmentState.BOOKED) {
+            throw new DomainException(
+                    "appointment-not-booked",
+                    HttpStatus.CONFLICT,
+                    "The Appointment " + id + " is no longer Booked: its state is " + state);
+        }
+    }
+
     public UUID id() {
         return id;
     }
@@ -109,5 +152,10 @@ public class Appointment {
     /** What the Customer wants the Clinic to know; they and the staff of that Clinic may read it. */
     public Optional<String> note() {
         return Optional.ofNullable(note);
+    }
+
+    /** Why Customer Service Staff cancelled it, for the staff of its Clinic; empty when its Customer did. */
+    public Optional<String> cancellationReason() {
+        return Optional.ofNullable(cancellationReason);
     }
 }

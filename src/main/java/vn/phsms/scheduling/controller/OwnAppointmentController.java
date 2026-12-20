@@ -4,9 +4,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,6 +50,13 @@ class OwnAppointmentController {
                 request.serviceCategoryId(),
                 new TimeSlot(request.startsAt()),
                 request.note()));
+    }
+
+    /** Allowed up to 2 hours before the Time Slot; after that the Customer has to call the Clinic. */
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    AppointmentResponse cancel(@PathVariable UUID id) {
+        return AppointmentResponse.of(appointments.cancelOwn(currentActor.get().id(), id));
     }
 
     /** Every Appointment whose Time Slot has not started, earliest first, whatever its state. */

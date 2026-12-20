@@ -9,21 +9,19 @@ import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
+import static vn.phsms.scheduling.SchedulingApi.atOnce;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
+import static vn.phsms.scheduling.SchedulingApi.expectRemainingCapacities;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
-import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
+import static vn.phsms.scheduling.SchedulingApi.stateOrCodeOf;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
@@ -134,46 +132,6 @@ class FillTimeSlotTest extends ApiTest {
     /** Books the 08:00 Time Slot and returns the state of the Appointment, or the error code when it is refused. */
     private static String stateOrCodeOfBooking(
             RestTestClient customer, UUID petId, UUID clinicId, UUID serviceCategoryId) {
-        var answer = requestBookAppointment(customer, petId, clinicId, serviceCategoryId, "2026-06-02T08:00")
-                .returnResult(StateOrCode.class)
-                .getResponseBody();
-        return answer.code() == null ? answer.state() : answer.code();
+        return stateOrCodeOf(requestBookAppointment(customer, petId, clinicId, serviceCategoryId, "2026-06-02T08:00"));
     }
-
-    /** Runs the requests on one thread each, started together, and returns their results. */
-    private static List<String> atOnce(List<Callable<String>> requests) throws Exception {
-        var start = new CyclicBarrier(requests.size());
-        try (var threads = Executors.newFixedThreadPool(requests.size())) {
-            var running = new ArrayList<Future<String>>();
-            for (var request : requests) {
-                running.add(threads.submit(() -> {
-                    start.await();
-                    return request.call();
-                }));
-            }
-            var results = new ArrayList<String>();
-            for (var result : running) {
-                results.add(result.get());
-            }
-            return results;
-        }
-    }
-
-    /** Fails the test unless the 08:00 and 08:30 Time Slots are offered with these remaining capacities. */
-    private static void expectRemainingCapacities(
-            RestTestClient client, UUID clinicId, UUID serviceCategoryId, int atEight, int atHalfPastEight) {
-        requestTimeSlots(client, clinicId, "2026-06-02", serviceCategoryId)
-                .expectStatus()
-                .isOk()
-                .expectBody()
-                .json("""
-                        [
-                          {"startsAt": "2026-06-02T08:00", "remainingCapacity": %d},
-                          {"startsAt": "2026-06-02T08:30", "remainingCapacity": %d}
-                        ]
-                        """.formatted(atEight, atHalfPastEight), JsonCompareMode.STRICT);
-    }
-
-    /** The state of a booked Appointment, or the error code of a refusal. */
-    private record StateOrCode(String state, String code) {}
 }
