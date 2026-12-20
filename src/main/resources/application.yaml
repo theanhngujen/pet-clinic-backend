@@ -19,6 +19,17 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  # Domain events between modules. The table comes from a Flyway migration.
+  modulith:
+    events:
+      jdbc:
+        schema: events
+        schema-initialization:
+          enabled: false
+      # A publication is deleted once its listener succeeded. FailedEventRetry publishes a failed one again; one that a
+      # stop of the application cut off is published again on the next start.
+      completion-mode: delete
+      republish-outstanding-events-on-restart: true
 
 phsms:
   security:

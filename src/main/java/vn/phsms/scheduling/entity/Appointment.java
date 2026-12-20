@@ -112,6 +112,20 @@ public class Appointment {
         cancellationReason = reason.strip();
     }
 
+    /** Its Pet arrived at the Clinic. Fails with appointment-not-booked in any state but Booked. */
+    public void checkIn() {
+        requireBooked();
+        state = AppointmentState.CHECKED_IN;
+    }
+
+    /** Its Visit was completed. Only a CheckedIn Appointment has a Visit, so any other state is a defect. */
+    public void complete() {
+        if (state != AppointmentState.CHECKED_IN) {
+            throw new IllegalStateException("The Appointment " + id + " is not CheckedIn: its state is " + state);
+        }
+        state = AppointmentState.COMPLETED;
+    }
+
     private void requireBooked() {
         if (state != AppointmentState.BOOKED) {
             throw new DomainException(

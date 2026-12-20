@@ -14,6 +14,9 @@ public interface StaffMemberRepository extends JpaRepository<StaffMember, UUID> 
 
     List<StaffMember> findAllByOrderByUsernameAsc();
 
+    /** The active staff members of this Clinic with this role, ordered by username. */
+    List<StaffMember> findByClinicIdAndRoleAndActiveTrueOrderByUsernameAsc(UUID clinicId, Role role);
+
     /** Whether a staff member has this already normalized username. */
     boolean existsByUsername(String username);
 

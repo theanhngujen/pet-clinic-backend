@@ -4,6 +4,9 @@ import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
+import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.PetsApi.addPetOfCustomer;
+import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.staff.StaffApi.STAFF;
 
 import com.nimbusds.jose.JOSEException;
@@ -160,7 +163,8 @@ public abstract class ApiTest {
         return createStaffMember(role, createUniqueClinic());
     }
 
-    private NewStaffMember createStaffMember(String role, UUID clinicId) {
+    /** Creates a staff member with the given role of this Clinic as the first Admin, failing the test if refused. */
+    protected NewStaffMember createStaffMember(String role, UUID clinicId) {
         var username = "staff-" + UUID.randomUUID();
         var password = "password-" + UUID.randomUUID();
         var created = asFirstAdmin()
@@ -185,6 +189,15 @@ public abstract class ApiTest {
     protected UUID createUniqueServiceCategory() {
         return createServiceCategory(asFirstAdmin(), uniqueServiceCategoryName())
                 .id();
+    }
+
+    /**
+     * Creates a Customer without a Customer Account, Nguyễn Thị Hoa, as this Customer Service Staff member, and returns
+     * the id of their Pet Vàng, failing the test if either is refused.
+     */
+    protected static UUID addPetOfNewCustomer(RestTestClient customerServiceStaff) {
+        var customerId = createCustomer(customerServiceStaff, "Nguyễn Thị Hoa", uniquePhoneNumber());
+        return addPetOfCustomer(customerServiceStaff, customerId, dog("Vàng"));
     }
 
     /** Returns a client that sends the given access token on every request. */

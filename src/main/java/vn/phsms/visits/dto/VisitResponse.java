@@ -1,0 +1,52 @@
+package vn.phsms.visits.dto;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import vn.phsms.visits.entity.VisitState;
+import vn.phsms.visits.service.NamedVisit;
+
+/**
+ * A Visit as the staff of its Clinic see it, with the current names of its Customer, Pet and Veterinarian.
+ * {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a Customer who
+ * signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording it sends back
+ * the {@code version} it is based on.
+ */
+public record VisitResponse(
+        UUID id,
+        VisitState state,
+        boolean emergency,
+        @Nullable UUID appointmentId,
+        UUID clinicId,
+        UUID customerId,
+        @Nullable String customerName,
+        UUID petId,
+        String petName,
+        UUID veterinarianId,
+        String veterinarianUsername,
+        @Nullable BigDecimal weightKg,
+        Instant startedAt,
+        @Nullable Instant completedAt,
+        long version) {
+
+    public static VisitResponse of(NamedVisit named) {
+        var visit = named.visit();
+        return new VisitResponse(
+                visit.id(),
+                visit.state(),
+                visit.emergency(),
+                visit.appointmentId().orElse(null),
+                visit.clinicId(),
+                visit.customerId(),
+                named.customerName(),
+                visit.petId(),
+                named.petName(),
+                visit.veterinarianId(),
+                named.veterinarianUsername(),
+                visit.weightKg().orElse(null),
+                visit.startedAt(),
+                visit.completedAt().orElse(null),
+                visit.savedVersion());
+    }
+}

@@ -63,7 +63,7 @@ An Appointment still Booked 30 minutes after its Time Slot started.
 _Avoid_: Missed appointment, absence
 
 **Visit**:
-One occasion on which a Pet is actually present at a Clinic. It starts at Appointment check-in, or directly for a walk-in or an Emergency Visit.
+One occasion on which a Pet is actually present at a Clinic. It starts at Appointment check-in, or directly for a walk-in or an Emergency Visit. Its states are Open and Completed.
 _Avoid_: Encounter, session, consultation
 
 **Emergency Visit**:

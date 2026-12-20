@@ -31,7 +31,7 @@ public final class StaffApi {
                 .exchange();
     }
 
-    static ResponseSpec requestDeactivateStaffMember(RestTestClient client, UUID staffMemberId) {
+    public static ResponseSpec requestDeactivateStaffMember(RestTestClient client, UUID staffMemberId) {
         return client.post().uri(STAFF_MEMBER + "/deactivate", staffMemberId).exchange();
     }
 
@@ -40,6 +40,13 @@ public final class StaffApi {
                 .uri(STAFF_MEMBER + "/reset-password", staffMemberId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("password", newPassword))
+                .exchange();
+    }
+
+    static ResponseSpec requestVeterinarians(RestTestClient customerServiceStaff, UUID clinicId) {
+        return customerServiceStaff
+                .get()
+                .uri("/api/v1/clinics/{id}/veterinarians", clinicId)
                 .exchange();
     }
 }

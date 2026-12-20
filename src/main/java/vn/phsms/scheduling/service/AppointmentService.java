@@ -19,11 +19,13 @@ import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.scheduling.entity.Appointment;
+import vn.phsms.scheduling.entity.AppointmentState;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.AppointmentRepository;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
+import vn.phsms.visits.VisitsFacade;
 
 /**
  * Appointments, as their Customer and the staff of their Clinic reach them. Another Customer's or another Clinic's
@@ -46,6 +48,7 @@ public class AppointmentService {
     private final CustomersFacade customers;
     private final ClinicsFacade clinics;
     private final CatalogFacade catalog;
+    private final VisitsFacade visits;
     private final Clock clock;
 
     AppointmentService(
@@ -54,12 +57,14 @@ public class AppointmentService {
             CustomersFacade customers,
             ClinicsFacade clinics,
             CatalogFacade catalog,
+            VisitsFacade visits,
             Clock clock) {
         this.appointments = appointments;
         this.timeSlots = timeSlots;
         this.customers = customers;
         this.clinics = clinics;
         this.catalog = catalog;
+        this.visits = visits;
         this.clock = clock.withZone(TimeSlot.ZONE);
     }
 
@@ -90,7 +95,7 @@ public class AppointmentService {
             UUID serviceCategoryId,
             TimeSlot timeSlot,
             @Nullable String note) {
-        requireOwnClinic(staffMember, clinicId);
+        staffMember.requireClinic(clinicId);
         var customerId = customers.customerOfActivePet(petId);
         var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
         log.info("Staff member {} booked Appointment {}", staffMember.id(), appointment.id());
@@ -110,7 +115,7 @@ public class AppointmentService {
                 .filter(found -> found.customerId().equals(customerId))
                 .orElseThrow(() -> appointmentNotFound(id));
         appointment.cancelByCustomer(LocalDateTime.now(clock));
-        var cancelled = saveCancelled(appointment);
+        var cancelled = saveAndFreePlace(appointment);
         log.info("Customer {} cancelled Appointment {}", customerId, id);
         return withNames(List.of(cancelled)).getFirst();
     }
@@ -121,14 +126,43 @@ public class AppointmentService {
      */
     @Transactional
     public NamedAppointment cancelAtClinic(Actor staffMember, UUID id, String reason) {
-        var appointment = appointments
-                .findById(id)
-                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
-                .orElseThrow(() -> appointmentNotFound(id));
+        var appointment = getAtClinicOf(staffMember, id);
         appointment.cancelByStaff(reason);
-        var cancelled = saveCancelled(appointment);
+        var cancelled = saveAndFreePlace(appointment);
         log.info("Staff member {} cancelled Appointment {}", staffMember.id(), id);
         return withNames(List.of(cancelled)).getFirst();
+    }
+
+    /**
+     * Checks in an Appointment of this staff member's Clinic, whatever the time, which starts a Visit assigned to this
+     * Veterinarian. The Appointment keeps its place in the Time Slot. Fails with appointment-not-found when there is
+     * none or it is at another Clinic, with appointment-not-booked, with pet-not-active, and with
+     * veterinarian-not-found unless the Veterinarian works at the Clinic.
+     */
+    @Transactional
+    public CheckedInAppointment checkIn(Actor staffMember, UUID id, UUID veterinarianId) {
+        var appointment = getAtClinicOf(staffMember, id);
+        appointment.checkIn();
+        // Flushed first, so of two check-ins at once only the one that is saved starts a Visit.
+        var checkedIn = appointments.saveAndFlush(appointment);
+        var visitId = visits.startAtCheckIn(id, checkedIn.clinicId(), checkedIn.petId(), veterinarianId);
+        log.info("Staff member {} checked in Appointment {}", staffMember.id(), id);
+        return new CheckedInAppointment(withNames(List.of(checkedIn)).getFirst(), visitId);
+    }
+
+    /**
+     * Completes a CheckedIn Appointment whose Visit was completed and frees its place in the Time Slot. Does nothing
+     * when it is Completed already: the event registry may deliver the same event again after a failure.
+     */
+    @Transactional
+    public void completeAfterVisit(UUID id) {
+        var appointment = appointments.findById(id).orElseThrow(() -> appointmentNotFound(id));
+        if (appointment.state() == AppointmentState.COMPLETED) {
+            return;
+        }
+        appointment.complete();
+        saveAndFreePlace(appointment);
+        log.info("Completed Appointment {}", id);
     }
 
     /** The Appointments of this account's Customer whose Time Slot has not started, earliest first, in every state. */
@@ -154,7 +188,7 @@ public class AppointmentService {
      */
     @Transactional(readOnly = true)
     public List<NamedAppointment> onDateAtClinic(Actor staffMember, UUID clinicId, LocalDate date) {
-        requireOwnClinic(staffMember, clinicId);
+        staffMember.requireClinic(clinicId);
         return withNames(appointments.findAtClinicStartingWithin(
                 clinicId, date.atStartOfDay(), date.plusDays(1).atStartOfDay()));
     }
@@ -191,21 +225,20 @@ public class AppointmentService {
         }
     }
 
-    /** Saves the Cancelled Appointment and frees its place. */
-    private Appointment saveCancelled(Appointment appointment) {
-        // Flushed first, so of two cancellations at once only the one that is saved frees the place.
-        var cancelled = appointments.saveAndFlush(appointment);
-        timeSlots.freePlace(cancelled.clinicId(), cancelled.serviceCategoryId(), cancelled.timeSlot());
-        return cancelled;
+    /** Saves the Appointment, now Cancelled or Completed, and frees its place. */
+    private Appointment saveAndFreePlace(Appointment appointment) {
+        // Flushed first, so of two changes at once only the one that is saved frees the place.
+        var saved = appointments.saveAndFlush(appointment);
+        timeSlots.freePlace(saved.clinicId(), saved.serviceCategoryId(), saved.timeSlot());
+        return saved;
     }
 
-    private static void requireOwnClinic(Actor staffMember, UUID clinicId) {
-        if (!clinicId.equals(staffMember.clinicId())) {
-            throw new DomainException(
-                    "not-your-clinic",
-                    HttpStatus.FORBIDDEN,
-                    "Only the staff of the Clinic " + clinicId + " can reach its Appointments");
-        }
+    /** The Appointment with this id; fails with appointment-not-found for none or one at another Clinic. */
+    private Appointment getAtClinicOf(Actor staffMember, UUID id) {
+        return appointments
+                .findById(id)
+                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+                .orElseThrow(() -> appointmentNotFound(id));
     }
 
     private static DomainException appointmentNotFound(UUID id) {
