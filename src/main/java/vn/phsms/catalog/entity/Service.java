@@ -8,6 +8,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -156,6 +157,37 @@ public class Service {
 
     private static DomainException gapped(String message) {
         return new DomainException("weight-tiers-gapped", HttpStatus.BAD_REQUEST, message);
+    }
+
+    /**
+     * What the Service costs now for a Pet of this weight: its fixed price whatever the weight, or the price of the
+     * Weight Tier the weight falls in. Fails with weight-not-recorded when it is priced by Weight Tiers and the weight
+     * is unknown.
+     */
+    public long priceFor(@Nullable BigDecimal weightKg) {
+        if (price != null) {
+            return price;
+        }
+        if (weightKg == null) {
+            throw new DomainException(
+                    "weight-not-recorded",
+                    HttpStatus.CONFLICT,
+                    "The Service " + id + " is priced by Weight Tiers, so the weight of the Pet is needed first");
+        }
+        // The tiers cover every weight from 0 kg once, so the heaviest tier that starts at or below it is the one.
+        return weightTiers.stream()
+                .filter(tier -> tier.minWeightKg().compareTo(weightKg) <= 0)
+                .max(Comparator.comparing(WeightTier::minWeightKg))
+                .orElseThrow()
+                .price();
+    }
+
+    /** Fails with service-deactivated unless the Service is active. */
+    public void requireActive() {
+        if (!active) {
+            throw new DomainException(
+                    "service-deactivated", HttpStatus.CONFLICT, "The Service " + id + " is deactivated");
+        }
     }
 
     public UUID id() {

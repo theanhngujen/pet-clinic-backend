@@ -1,0 +1,93 @@
+package vn.phsms.visits.service;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.catalog.CatalogFacade;
+import vn.phsms.shared.Actor;
+import vn.phsms.shared.DomainException;
+import vn.phsms.visits.entity.ServicePerformed;
+import vn.phsms.visits.repository.ServicePerformedRepository;
+
+/** The Services performed at the Visits of a Clinic, as its staff reach them. */
+@Service
+public class ServicePerformedService {
+
+    private static final Logger log = LoggerFactory.getLogger(ServicePerformedService.class);
+
+    private final VisitService visits;
+    private final ServicePerformedRepository servicesPerformed;
+    private final CatalogFacade catalog;
+    private final Clock clock;
+
+    ServicePerformedService(
+            VisitService visits, ServicePerformedRepository servicesPerformed, CatalogFacade catalog, Clock clock) {
+        this.visits = visits;
+        this.servicesPerformed = servicesPerformed;
+        this.catalog = catalog;
+        this.clock = clock;
+    }
+
+    /**
+     * Adds a Service performed to an open Visit of this staff member's Clinic, at the price the catalog asks now for
+     * the weight recorded at the Visit. Fails with visit-not-found when there is no such Visit or it is at another
+     * Clinic, with visit-not-open once it is completed, with service-not-found, service-deactivated, and with
+     * weight-not-recorded for a Service priced by Weight Tiers before the weight is recorded.
+     */
+    @Transactional
+    public ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId) {
+        var visit = visits.lockAtClinicOf(staffMember, visitId);
+        var priced = catalog.priceService(serviceId, visit.weightKg().orElse(null));
+        var performed = servicesPerformed.saveAndFlush(visit.performService(priced, staffMember.id(), clock.instant()));
+        log.info("Staff member {} added Service {} to Visit {}", staffMember.id(), serviceId, visitId);
+        return performed;
+    }
+
+    /**
+     * Charges another price for a Service performed at an open Visit of this Veterinarian's Clinic, for this reason, if
+     * {@code expectedVersion} is still the version of the Service performed. Fails with visit-not-found when there is
+     * no such Visit or it is at another Clinic, with service-performed-not-found when the Visit has no such Service
+     * performed, and with visit-not-open once it is completed.
+     */
+    @Transactional
+    public ServicePerformed overridePrice(
+            Actor veterinarian,
+            UUID visitId,
+            UUID servicePerformedId,
+            long price,
+            String reason,
+            long expectedVersion) {
+        var visit = visits.lockAtClinicOf(veterinarian, visitId);
+        var performed = servicesPerformed
+                .findById(servicePerformedId)
+                .filter(found -> found.visitId().equals(visitId))
+                .orElseThrow(() -> new DomainException(
+                        "service-performed-not-found",
+                        HttpStatus.NOT_FOUND,
+                        "The Visit " + visitId + " has no Service performed with the id " + servicePerformedId));
+        visit.overridePrice(performed, price, reason, veterinarian.id(), expectedVersion);
+        // Flushed now, so the returned Service performed carries its new version.
+        var overridden = servicesPerformed.saveAndFlush(performed);
+        log.info(
+                "Veterinarian {} overrode the price of Service performed {} at Visit {}",
+                veterinarian.id(),
+                servicePerformedId,
+                visitId);
+        return overridden;
+    }
+
+    /**
+     * The Services performed at a Visit of this staff member's Clinic, in the order they were added. Fails with
+     * visit-not-found when there is no such Visit or it is at another Clinic.
+     */
+    @Transactional(readOnly = true)
+    public List<ServicePerformed> listAtVisit(Actor staffMember, UUID visitId) {
+        visits.getAtClinicOf(staffMember, visitId);
+        return servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(visitId);
+    }
+}

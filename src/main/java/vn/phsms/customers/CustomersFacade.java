@@ -58,6 +58,14 @@ public class CustomersFacade {
     }
 
     /**
+     * Checks that the Customer of this Customer Account owns this Pet, active or not, so they may read its history: it
+     * fails with pet-not-found when there is no such Pet or it is another Customer's.
+     */
+    public void requireOwnPet(UUID customerAccountId, UUID petId) {
+        pets.getOwn(customerAccountId, petId);
+    }
+
+    /**
      * The id of the Customer of this Pet, whoever they are: it fails with pet-not-found when there is no such Pet, and
      * with pet-not-active when the Pet is deceased or no longer owned. Only for staff: a Customer reaches no Pet but
      * their own.

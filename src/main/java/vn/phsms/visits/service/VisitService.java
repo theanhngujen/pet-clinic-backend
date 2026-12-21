@@ -3,6 +3,7 @@ package vn.phsms.visits.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -120,9 +121,20 @@ public class VisitService {
     }
 
     /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */
-    private Visit getAtClinicOf(Actor staffMember, UUID id) {
-        return visits.findById(id)
-                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+    Visit getAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findById(id));
+    }
+
+    /**
+     * As {@link #getAtClinicOf}, and locks the Visit until the transaction ends, so it cannot be completed while
+     * something is added to it.
+     */
+    Visit lockAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findLockedById(id));
+    }
+
+    private static Visit atClinicOf(Actor staffMember, UUID id, Optional<Visit> found) {
+        return found.filter(visit -> visit.clinicId().equals(staffMember.clinicId()))
                 .orElseThrow(() ->
                         new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
     }
