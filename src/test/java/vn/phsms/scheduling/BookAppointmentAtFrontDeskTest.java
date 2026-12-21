@@ -23,8 +23,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
 /**
- * Every test starts at 09:00 in Vietnam on Monday 1 June 2026, with a Clinic that opens on Tuesday 2 June and a Customer
- * without a Customer Account who phones in to book for their Pet.
+ * Every test starts at 09:00 in Vietnam on Monday 1 June 2026, with a Clinic that opens on Tuesday 2 June and a
+ * Customer without a Customer Account who phones in to book for their Pet.
  */
 class BookAppointmentAtFrontDeskTest extends ApiTest {
 

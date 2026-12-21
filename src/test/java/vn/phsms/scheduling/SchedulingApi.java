@@ -192,7 +192,7 @@ public final class SchedulingApi {
         }
     }
 
-    /** Fails the test unless the 08:00 and 08:30 Time Slots of Tuesday 2 June 2026 are offered with these capacities. */
+    /** Fails the test unless the 08:00 and 08:30 Time Slots of Tuesday 2 June 2026 have these remaining capacities. */
     public static void expectRemainingCapacities(
             RestTestClient client, UUID clinicId, UUID serviceCategoryId, int atEight, int atHalfPastEight) {
         requestTimeSlots(client, clinicId, "2026-06-02", serviceCategoryId)

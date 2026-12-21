@@ -27,7 +27,8 @@ import vn.phsms.shared.DomainException;
 /**
  * Verifies Firebase ID tokens as Firebase documents for verifying them without its Admin SDK: an RS256 signature by
  * one of Google's published keys, the Firebase project as audience and in the issuer, a non-empty subject, and
- * issued-at, authentication and expiry times that hold on the application clock. Google's keys are fetched and cached on first use.
+ * issued-at, authentication and expiry times that hold on the application clock. Google's keys are fetched and cached
+ * on first use.
  */
 @Component
 class GoogleFirebaseTokenVerifier implements FirebaseTokenVerifier {

@@ -19,8 +19,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             UUID customerId, LocalDateTime now, Pageable page);
 
     /**
-     * The Clinic's Appointments whose Time Slot starts from {@code from} until before {@code until}, earliest first, and
-     * first booked first within a Time Slot.
+     * The Clinic's Appointments whose Time Slot starts from {@code from} until before {@code until}, earliest first,
+     * and first booked first within a Time Slot.
      */
     @Query("""
             select appointment from Appointment appointment

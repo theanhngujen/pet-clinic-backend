@@ -10,7 +10,7 @@ import vn.phsms.scheduling.entity.SlotUsage;
 
 public interface SlotUsageRepository extends Repository<SlotUsage, SlotUsage.Key> {
 
-    /** The usage of the Time Slots that start from {@code from} until before {@code until}; unused ones are left out. */
+    /** The usage of the Time Slots that start from {@code from} until before {@code until}; unused ones are omitted. */
     @Query("""
             select usage from SlotUsage usage
             where usage.key.clinicId = :clinicId

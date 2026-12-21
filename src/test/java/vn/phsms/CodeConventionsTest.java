@@ -50,8 +50,8 @@ class CodeConventionsTest {
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("vn.phsms");
 
     /**
-     * Declarations whose name is an avoided term of GLOSSARY.md but means another concept. Each is listed with its type,
-     * so {@code RestTestClient client} is allowed and {@code Customer client} is not.
+     * Declarations whose name is an avoided term of GLOSSARY.md but means another concept. Each is listed with its
+     * type, so {@code RestTestClient client} is allowed and {@code Customer client} is not.
      */
     private static final Set<String> DECLARATIONS_NAMING_ANOTHER_CONCEPT = Set.of(
             "RestTestClient client", // the HTTP client a test sends requests with
@@ -158,7 +158,7 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
-    /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper is named. */
+    /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper's name. */
     @Test
     void no_two_test_files_write_the_same_endpoint_path() throws IOException {
         var pathLiteral = Pattern.compile("\"(" + API_PREFIX + "/[^\"]*)\"");
@@ -201,7 +201,22 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
-    /** Compares whole names only: {@code owner} and {@code Owner} are found, {@code ownerId} is left to the reviewer. */
+    /** Spotless wraps code at 120 columns but leaves comments as they are written. */
+    @Test
+    void source_lines_fit_in_120_columns() throws IOException {
+        var maxColumns = 120;
+
+        var longLines = javaSourceLines().stream()
+                .filter(line -> line.text().codePointCount(0, line.text().length()) > maxColumns)
+                .map(SourceLine::toString)
+                .toList();
+
+        assertThat(longLines)
+                .as("CONTRIBUTING.md › Formatting: wrap these lines at 120 columns")
+                .isEmpty();
+    }
+
+    /** Compares whole names only: {@code owner} and {@code Owner} are found; {@code ownerId} is the reviewer's. */
     @Test
     void variables_and_types_are_not_named_with_avoided_glossary_terms() throws IOException {
         var comment = Pattern.compile("^\\s*(?://|/?\\*).*");

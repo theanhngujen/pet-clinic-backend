@@ -117,7 +117,7 @@ public class TimeSlotService {
         }
     }
 
-    /** Why an active Clinic does not offer this Time Slot on that day for an active Service Category, if it does not. */
+    /** Why an active Clinic does not offer this Time Slot on that day for an active Service Category, if it doesn't. */
     private static Optional<String> whyNotOffered(TimeSlot timeSlot, BookingDay day, LocalDateTime now) {
         var date = timeSlot.startsAt().toLocalDate();
         if (!timeSlot.startsAt().isAfter(now)) {
