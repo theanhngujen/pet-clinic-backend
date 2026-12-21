@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.Pet;
 import vn.phsms.customers.entity.PetStatus;
 import vn.phsms.customers.entity.Sex;
-import vn.phsms.customers.entity.Species;
+import vn.phsms.shared.Species;
 
 /**
  * A Pet as the API shows it. {@code breed}, {@code sex} and {@code dateOfBirth} are null until given. An edit sends

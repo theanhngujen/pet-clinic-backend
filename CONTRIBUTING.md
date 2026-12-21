@@ -67,6 +67,7 @@ Refs #14
 
 - No Lombok. DTOs are Java records, mapped by hand.
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
+- `open-in-view` is off, so a lazy collection read after the service returns fails with `LazyInitializationException`. Load the collections a response shows with `@EntityGraph` on the repository method, as `ClinicRepository` does.
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
 - Veterinarians and Customer Service Staff reach only their own Clinic's records. A record of another Clinic, looked up by its id, answers the same `<record>-not-found` (404) as an unknown id. A path under `/api/v1/clinics/{id}` of another Clinic answers `not-your-clinic` (403). A Pet's history is the exception: staff of every Clinic read it.

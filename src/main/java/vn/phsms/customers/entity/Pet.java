@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Species;
 
 /** A dog or a cat that belongs to exactly one Customer, for good: a Pet never moves to another Customer. */
 @Entity

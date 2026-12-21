@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.PetDetails;
 import vn.phsms.customers.entity.Sex;
-import vn.phsms.customers.entity.Species;
+import vn.phsms.shared.Species;
 
 /**
  * A Pet as a Customer or Customer Service Staff add it: its name and species, and, when known, its breed, sex
