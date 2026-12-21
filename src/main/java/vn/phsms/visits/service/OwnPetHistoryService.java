@@ -47,7 +47,7 @@ public class OwnPetHistoryService {
     public List<PastVisit> pastVisits(UUID customerAccountId, UUID petId) {
         customers.requireOwnPet(customerAccountId, petId);
         var completed = visits.findByPetIdAndStateOrderByStartedAtDescIdDesc(petId, VisitState.COMPLETED);
-        var servicesByVisit = servicesPerformed.findByVisitIdInOrderByAddedAtAscIdAsc(ids(completed)).stream()
+        var servicesByVisit = servicesPerformed.findByVisitIdInOrderByAddedAtAscIdAsc(visitIds(completed)).stream()
                 .collect(groupingBy(ServicePerformed::visitId));
         var clinicNames = clinics.clinicNames(clinicIds(completed));
         return completed.stream()
@@ -65,7 +65,7 @@ public class OwnPetHistoryService {
     public List<Prescription> prescriptions(UUID customerAccountId, UUID petId) {
         customers.requireOwnPet(customerAccountId, petId);
         var all = visits.findByPetIdOrderByStartedAtDescIdDesc(petId);
-        var medicinesByVisit = prescribedMedicines.findByVisitIdInOrderByPrescribedAtAscIdAsc(ids(all)).stream()
+        var medicinesByVisit = prescribedMedicines.findByVisitIdInOrderByPrescribedAtAscIdAsc(visitIds(all)).stream()
                 .collect(groupingBy(PrescribedMedicine::visitId));
         var prescribed = all.stream()
                 .filter(visit -> medicinesByVisit.containsKey(visit.id()))
@@ -77,7 +77,7 @@ public class OwnPetHistoryService {
                 .toList();
     }
 
-    private static List<UUID> ids(List<Visit> found) {
+    private static List<UUID> visitIds(List<Visit> found) {
         return found.stream().map(Visit::id).toList();
     }
 

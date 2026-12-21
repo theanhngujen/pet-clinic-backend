@@ -10,7 +10,12 @@ import vn.phsms.visits.service.OwnPetHistoryService.PastVisit;
  * the names they had then.
  */
 public record PastVisitResponse(
-        UUID id, UUID clinicId, String clinicName, Instant startedAt, Instant completedAt, List<ServiceItem> services) {
+        UUID id,
+        UUID clinicId,
+        String clinicName,
+        Instant startedAt,
+        Instant completedAt,
+        List<PerformedService> services) {
 
     public static PastVisitResponse of(PastVisit past) {
         var visit = past.visit();
@@ -21,10 +26,10 @@ public record PastVisitResponse(
                 visit.startedAt(),
                 visit.completedAt().orElseThrow(),
                 past.servicesPerformed().stream()
-                        .map(performed -> new ServiceItem(performed.serviceId(), performed.serviceName()))
+                        .map(performed -> new PerformedService(performed.serviceId(), performed.serviceName()))
                         .toList());
     }
 
     /** A Service performed at the Visit. */
-    public record ServiceItem(UUID serviceId, String serviceName) {}
+    public record PerformedService(UUID serviceId, String serviceName) {}
 }

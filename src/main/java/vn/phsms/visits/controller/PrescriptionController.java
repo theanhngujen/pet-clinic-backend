@@ -43,7 +43,7 @@ class PrescriptionController {
     @GetMapping
     @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<PrescribedMedicineResponse> list(@PathVariable UUID id) {
-        return prescriptions.ofVisit(currentActor.get(), id).stream()
+        return prescriptions.listAtVisit(currentActor.get(), id).stream()
                 .map(PrescribedMedicineResponse::of)
                 .toList();
     }

@@ -84,6 +84,10 @@ _Avoid_: Product, item
 A range of Pet weight that sets the price of a grooming Service.
 _Avoid_: Size, size class
 
+**Service Performed**:
+A Service done for a Pet at a Visit, at the price it had then, or at a price a Veterinarian set with a reason. The Invoice charges it.
+_Avoid_: Line item, charge
+
 ## Treatment
 
 **Medical Record**:

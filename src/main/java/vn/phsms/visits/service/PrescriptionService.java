@@ -52,7 +52,7 @@ public class PrescriptionService {
      * visit-not-found when there is no such Visit or it is at another Clinic.
      */
     @Transactional(readOnly = true)
-    public List<PrescribedMedicine> ofVisit(Actor staffMember, UUID visitId) {
+    public List<PrescribedMedicine> listAtVisit(Actor staffMember, UUID visitId) {
         visits.getAtClinicOf(staffMember, visitId);
         return prescribedMedicines.findByVisitIdOrderByPrescribedAtAscIdAsc(visitId);
     }
