@@ -1,10 +1,9 @@
-package vn.phsms.customers.entity;
+package vn.phsms.shared;
 
 import java.util.Arrays;
 import org.springframework.http.HttpStatus;
-import vn.phsms.shared.DomainException;
 
-/** The species of a Pet: the chain serves only dogs and cats. */
+/** The species of a Pet, or that a Vaccine is for: the chain serves only dogs and cats. */
 public enum Species {
     DOG,
     CAT;

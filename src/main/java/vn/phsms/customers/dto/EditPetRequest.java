@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.PetDetails;
 import vn.phsms.customers.entity.Sex;
-import vn.phsms.customers.entity.Species;
+import vn.phsms.shared.Species;
 
 /**
  * A Pet's new details, with the {@code version} last read: an edit based on an older version is refused with
