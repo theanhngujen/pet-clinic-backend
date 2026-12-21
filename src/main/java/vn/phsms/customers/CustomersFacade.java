@@ -68,6 +68,22 @@ public class CustomersFacade {
         return pet.customerId();
     }
 
+    /**
+     * Checks that this Pet exists, active or not: it fails with pet-not-found otherwise. Only for staff: a Customer
+     * reaches no Pet but their own.
+     */
+    public void requirePet(UUID petId) {
+        pets.get(petId);
+    }
+
+    /**
+     * Checks that this Pet, active or not, belongs to the Customer of this Customer Account: it fails with
+     * pet-not-found when there is no such Pet or it is another Customer's.
+     */
+    public void requireOwnPet(UUID customerAccountId, UUID petId) {
+        pets.getOwn(customerAccountId, petId);
+    }
+
     /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */
     public UUID customerIdOf(UUID customerAccountId) {
         return customers.getByCustomerAccount(customerAccountId).id();

@@ -8,10 +8,10 @@ import vn.phsms.visits.entity.VisitState;
 import vn.phsms.visits.service.NamedVisit;
 
 /**
- * A Visit as the staff of its Clinic see it, with the current names of its Customer, Pet and Veterinarian.
- * {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a Customer who
- * signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording it sends back
- * the {@code version} it is based on.
+ * A Visit as staff see it, with its Medical Record and the current names of its Clinic, Customer, Pet and
+ * Veterinarian. {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a
+ * Customer who signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording
+ * it sends back the {@code version} it is based on, as writing the Medical Record does.
  */
 public record VisitResponse(
         UUID id,
@@ -19,6 +19,7 @@ public record VisitResponse(
         boolean emergency,
         @Nullable UUID appointmentId,
         UUID clinicId,
+        String clinicName,
         UUID customerId,
         @Nullable String customerName,
         UUID petId,
@@ -28,6 +29,7 @@ public record VisitResponse(
         @Nullable BigDecimal weightKg,
         Instant startedAt,
         @Nullable Instant completedAt,
+        MedicalRecordResponse medicalRecord,
         long version) {
 
     public static VisitResponse of(NamedVisit named) {
@@ -38,6 +40,7 @@ public record VisitResponse(
                 visit.emergency(),
                 visit.appointmentId().orElse(null),
                 visit.clinicId(),
+                named.clinicName(),
                 visit.customerId(),
                 named.customerName(),
                 visit.petId(),
@@ -47,6 +50,7 @@ public record VisitResponse(
                 visit.weightKg().orElse(null),
                 visit.startedAt(),
                 visit.completedAt().orElse(null),
+                MedicalRecordResponse.of(named),
                 visit.savedVersion());
     }
 }

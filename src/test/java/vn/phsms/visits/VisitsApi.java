@@ -78,6 +78,67 @@ public final class VisitsApi {
         requestCompleteVisit(staffMember, visitId).expectStatus().isOk();
     }
 
+    /** A Medical Record with every part written, Internal Note included. */
+    static Map<String, Object> medicalRecord(String diagnosis, long version) {
+        return Map.of(
+                "symptoms",
+                "Itching behind the ears",
+                "diagnosis",
+                diagnosis,
+                "treatmentPlan",
+                "Ear drops twice a day for a week",
+                "internalNote",
+                "Customer seemed unsure about the diet",
+                "version",
+                version);
+    }
+
+    static ResponseSpec requestWriteMedicalRecord(
+            RestTestClient veterinarian, UUID visitId, Map<String, Object> medicalRecord) {
+        return veterinarian
+                .put()
+                .uri(VISIT + "/medical-record", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(medicalRecord)
+                .exchange();
+    }
+
+    /** Writes the Medical Record of a Visit at this version and returns the new one, failing the test if refused. */
+    public static long writeMedicalRecord(RestTestClient veterinarian, UUID visitId, String diagnosis, long version) {
+        return requestWriteMedicalRecord(veterinarian, visitId, medicalRecord(diagnosis, version))
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
+    static ResponseSpec requestAddAddendum(RestTestClient veterinarian, UUID visitId, Map<String, Object> addendum) {
+        return veterinarian
+                .post()
+                .uri(VISIT + "/addenda", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(addendum)
+                .exchange();
+    }
+
+    /** Adds an Addendum to the locked Medical Record of a Visit, failing the test if it is refused. */
+    public static void addAddendum(RestTestClient veterinarian, UUID visitId, String text) {
+        requestAddAddendum(veterinarian, visitId, Map.of("text", text))
+                .expectStatus()
+                .isCreated();
+    }
+
+    static ResponseSpec requestVisitsOfPet(RestTestClient staffMember, UUID petId) {
+        return staffMember.get().uri("/api/v1/pets/{id}/visits", petId).exchange();
+    }
+
+    static ResponseSpec requestVisitsOfOwnPet(RestTestClient customer, UUID petId) {
+        return customer.get()
+                .uri("/api/v1/customers/me/pets/{id}/visits", petId)
+                .exchange();
+    }
+
     /** The id of a Visit. */
     private record Identified(UUID id) {}
 

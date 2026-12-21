@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,11 +13,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DomainException;
 import vn.phsms.staff.StaffFacade;
 import vn.phsms.visits.VisitCompleted;
+import vn.phsms.visits.entity.Addendum;
+import vn.phsms.visits.entity.MedicalRecord;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
 import vn.phsms.visits.repository.VisitRepository;
@@ -27,6 +32,7 @@ public class VisitService {
     private static final Logger log = LoggerFactory.getLogger(VisitService.class);
 
     private final VisitRepository visits;
+    private final ClinicsFacade clinics;
     private final CustomersFacade customers;
     private final StaffFacade staff;
     private final ApplicationEventPublisher events;
@@ -34,11 +40,13 @@ public class VisitService {
 
     VisitService(
             VisitRepository visits,
+            ClinicsFacade clinics,
             CustomersFacade customers,
             StaffFacade staff,
             ApplicationEventPublisher events,
             Clock clock) {
         this.visits = visits;
+        this.clinics = clinics;
         this.customers = customers;
         this.staff = staff;
         this.events = events;
@@ -86,6 +94,39 @@ public class VisitService {
     }
 
     /**
+     * Writes the Medical Record of a Visit of this Veterinarian's Clinic, if {@code expectedVersion} is still the
+     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, with
+     * not-assigned-veterinarian unless the Veterinarian is assigned to it, and with medical-record-locked once it is
+     * completed.
+     */
+    @Transactional
+    public NamedVisit writeMedicalRecord(
+            Actor veterinarian, UUID id, MedicalRecord medicalRecord, long expectedVersion) {
+        var visit = getAtClinicOf(veterinarian, id);
+        visit.writeMedicalRecord(veterinarian.id(), medicalRecord, expectedVersion);
+        // Flushed now, so the returned Visit carries its new version.
+        var written = visits.saveAndFlush(visit);
+        // The Medical Record itself is never logged: it is clinical content.
+        log.info("Veterinarian {} wrote the Medical Record of Visit {}", veterinarian.id(), id);
+        return withNames(List.of(written)).getFirst();
+    }
+
+    /**
+     * Adds an Addendum by this Veterinarian to the locked Medical Record of a Visit of their Clinic. Fails with
+     * visit-not-found when there is none or it is at another Clinic, and with medical-record-not-locked while it is
+     * open.
+     */
+    @Transactional
+    public NamedVisit addAddendum(Actor veterinarian, UUID id, String text) {
+        var visit = getAtClinicOf(veterinarian, id);
+        visit.addAddendum(veterinarian.id(), text, clock.instant());
+        var added = visits.saveAndFlush(visit);
+        // The Addendum itself is never logged: it is clinical content.
+        log.info("Veterinarian {} added an Addendum to the Medical Record of Visit {}", veterinarian.id(), id);
+        return withNames(List.of(added)).getFirst();
+    }
+
+    /**
      * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found
      * when there is none or it is at another Clinic, with visit-not-open when it is completed already, and with
      * weight-not-recorded.
@@ -110,6 +151,26 @@ public class VisitService {
         return withNames(visits.findByClinicIdAndStateOrderByStartedAtAscIdAsc(clinicId, VisitState.OPEN));
     }
 
+    /**
+     * The Visits of this Pet at every Clinic, latest started first: staff of every Clinic read a Pet's history. Fails
+     * with pet-not-found when there is no such Pet.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedVisit> ofPet(UUID petId) {
+        customers.requirePet(petId);
+        return withNames(visits.findByPetIdOrderByStartedAtDescIdDesc(petId));
+    }
+
+    /**
+     * The completed Visits of a Pet of the Customer of this Customer Account at every Clinic, latest started first.
+     * Fails with pet-not-found when there is no such Pet or it is another Customer's.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedVisit> completedOfOwnPet(UUID customerAccountId, UUID petId) {
+        customers.requireOwnPet(customerAccountId, petId);
+        return withNames(visits.findByPetIdAndStateOrderByStartedAtDescIdDesc(petId, VisitState.COMPLETED));
+    }
+
     /** Saves a new Visit of an active Pet, assigned to a Veterinarian who works at the Clinic. */
     private Visit start(
             @Nullable UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
@@ -121,7 +182,7 @@ public class VisitService {
 
     /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */
     private Visit getAtClinicOf(Actor staffMember, UUID id) {
-        return visits.findById(id)
+        return visits.findWithAddendaById(id)
                 .filter(found -> found.clinicId().equals(staffMember.clinicId()))
                 .orElseThrow(() ->
                         new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
@@ -131,14 +192,20 @@ public class VisitService {
         var customerNames =
                 customers.customerNames(found.stream().map(Visit::customerId).toList());
         var petNames = customers.petNames(found.stream().map(Visit::petId).toList());
-        var usernames =
-                staff.usernames(found.stream().map(Visit::veterinarianId).toList());
+        var clinicNames =
+                clinics.clinicNames(found.stream().map(Visit::clinicId).collect(Collectors.toSet()));
+        var usernames = staff.usernames(found.stream()
+                .flatMap(visit -> Stream.concat(
+                        Stream.of(visit.veterinarianId()),
+                        visit.addenda().stream().map(Addendum::authorId)))
+                .collect(Collectors.toSet()));
         return found.stream()
                 .map(visit -> new NamedVisit(
                         visit,
                         customerNames.get(visit.customerId()),
                         petNames.get(visit.petId()),
-                        usernames.get(visit.veterinarianId())))
+                        clinicNames.get(visit.clinicId()),
+                        usernames))
                 .toList();
     }
 }
