@@ -141,16 +141,30 @@ public class Visit {
     }
 
     /**
+     * Prices a Service performed at this Visit again at the list price of the Weight Tier for the weight now recorded.
+     * Fails with visit-not-open once the Visit is completed.
+     */
+    public void repriceForWeight(ServicePerformed performed, long listPrice) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.repriceForWeight(listPrice);
+    }
+
+    /**
      * Charges another price for a Service performed at this Visit, for this reason, if {@code expectedVersion} is still
      * the version of the Service performed. Fails with visit-not-open once the Visit is completed.
      */
     public void overridePrice(
             ServicePerformed performed, long price, String reason, UUID veterinarianId, long expectedVersion) {
         requireOpen();
+        requireAtThisVisit(performed);
+        performed.overridePrice(price, reason, veterinarianId, expectedVersion);
+    }
+
+    private void requireAtThisVisit(ServicePerformed performed) {
         if (!performed.visitId().equals(id)) {
             throw new IllegalArgumentException("The Service performed " + performed.id() + " is not at Visit " + id);
         }
-        performed.overridePrice(price, reason, veterinarianId, expectedVersion);
     }
 
     private void requireOpen() {

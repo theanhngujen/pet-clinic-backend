@@ -182,6 +182,11 @@ public class Service {
                 .price();
     }
 
+    /** Whether the Service is priced by Weight Tiers rather than at a fixed price. */
+    public boolean pricedByWeight() {
+        return price == null;
+    }
+
     /** Fails with service-deactivated unless the Service is active. */
     public void requireActive() {
         if (!active) {

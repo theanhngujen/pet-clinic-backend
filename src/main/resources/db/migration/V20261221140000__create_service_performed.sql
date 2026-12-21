@@ -12,6 +12,8 @@ create table visits.service_performed (
     -- Whole VND: what the Visit charges for it, which a Veterinarian may set apart from the list price with a reason.
     price                  bigint       not null,
     price_override_reason  varchar(500),
+    -- Whether the list price comes from a Weight Tier: correcting the weight of the Visit then prices it again.
+    priced_by_weight       boolean      not null,
     -- The staff member who added it, referenced by id only.
     added_by               uuid         not null,
     added_at               timestamptz  not null,

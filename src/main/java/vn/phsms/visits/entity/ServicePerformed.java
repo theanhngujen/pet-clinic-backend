@@ -39,6 +39,8 @@ public class ServicePerformed {
 
     private @Nullable String priceOverrideReason;
 
+    private boolean pricedByWeight;
+
     private UUID addedBy;
 
     private Instant addedAt;
@@ -57,6 +59,7 @@ public class ServicePerformed {
         this.serviceName = service.name();
         this.listPrice = service.price();
         this.price = service.price();
+        this.pricedByWeight = service.pricedByWeight();
         this.addedBy = addedBy;
         this.addedAt = addedAt;
     }
@@ -73,6 +76,17 @@ public class ServicePerformed {
         this.price = price;
         this.priceOverrideReason = reason;
         this.priceOverriddenBy = veterinarianId;
+    }
+
+    /**
+     * Takes the list price of the Weight Tier for a corrected weight; the Visit charges it too, unless a Veterinarian
+     * overrode the price. Only {@link Visit} prices one again, while it is open.
+     */
+    void repriceForWeight(long listPrice) {
+        this.listPrice = listPrice;
+        if (priceOverrideReason == null) {
+            this.price = listPrice;
+        }
     }
 
     public UUID id() {
@@ -100,6 +114,11 @@ public class ServicePerformed {
     /** In whole VND, what the Visit charges for it. */
     public long price() {
         return price;
+    }
+
+    /** Whether the list price comes from a Weight Tier, so it follows a correction of the weight of the Visit. */
+    public boolean pricedByWeight() {
+        return pricedByWeight;
     }
 
     /** Why a Veterinarian charges another price than the list price; empty unless they did. */

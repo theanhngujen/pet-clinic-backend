@@ -14,6 +14,8 @@ import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestAddService;
+import static vn.phsms.visits.VisitsApi.requestOverridePrice;
+import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
@@ -115,6 +117,84 @@ class AddServicesPerformedTest extends ApiTest {
                 .expectBody()
                 .jsonPath("$")
                 .isEmpty();
+    }
+
+    @Test
+    void correcting_the_weight_reprices_grooming_services_at_the_weight_tier_of_the_new_weight() {
+        // given
+        var grooming = createGroomingService();
+        var fixedPrice = createService(admin, fixedPriceService(serviceCategoryId, uniqueServiceName(), 150_000))
+                .id();
+        var version = recordWeight(staffMember, visitId, 4.35);
+        addService(staffMember, visitId, grooming);
+        clock.advance(Duration.ofMinutes(1));
+        addService(staffMember, visitId, fixedPrice);
+
+        // when
+        var response = requestRecordWeight(staffMember, visitId, 12.5, version);
+
+        // then
+        response.expectStatus().isOk();
+        requestServicesPerformed(staffMember, visitId)
+                .expectBody()
+                .jsonPath("$[0].serviceId")
+                .isEqualTo(grooming.toString())
+                .jsonPath("$[0].listPrice")
+                .isEqualTo(150_000)
+                .jsonPath("$[0].price")
+                .isEqualTo(150_000)
+                .jsonPath("$[1].serviceId")
+                .isEqualTo(fixedPrice.toString())
+                .jsonPath("$[1].price")
+                .isEqualTo(150_000);
+    }
+
+    @Test
+    void price_a_veterinarian_overrode_stays_when_the_weight_is_corrected() {
+        // given
+        var grooming = createGroomingService();
+        var version = recordWeight(staffMember, visitId, 4.35);
+        var performed = addService(staffMember, visitId, grooming);
+        requestOverridePrice(
+                        asNewStaffMember("VETERINARIAN", clinicId),
+                        visitId,
+                        performed.id(),
+                        Map.of("price", 80_000, "reason", "Regular Customer", "version", performed.version()))
+                .expectStatus()
+                .isOk();
+
+        // when
+        var response = requestRecordWeight(staffMember, visitId, 20, version);
+
+        // then
+        response.expectStatus().isOk();
+        requestServicesPerformed(staffMember, visitId)
+                .expectBody()
+                .jsonPath("$[0].listPrice")
+                .isEqualTo(200_000)
+                .jsonPath("$[0].price")
+                .isEqualTo(80_000)
+                .jsonPath("$[0].priceOverrideReason")
+                .isEqualTo("Regular Customer");
+    }
+
+    @Test
+    void correcting_the_weight_reprices_a_grooming_service_deactivated_since_it_was_performed() {
+        // given
+        var grooming = createGroomingService();
+        var version = recordWeight(staffMember, visitId, 4.35);
+        addService(staffMember, visitId, grooming);
+        requestDeactivate(admin, DEACTIVATE_SERVICE, grooming).expectStatus().isOk();
+
+        // when
+        var response = requestRecordWeight(staffMember, visitId, 20, version);
+
+        // then
+        response.expectStatus().isOk();
+        requestServicesPerformed(staffMember, visitId)
+                .expectBody()
+                .jsonPath("$[0].price")
+                .isEqualTo(200_000);
     }
 
     @Test
