@@ -163,7 +163,10 @@ public class Appointment {
         return state;
     }
 
-    /** What the Clinic should know, as the Customer wrote it or told the front desk; they and the staff of that Clinic may read it. */
+    /**
+     * What the Clinic should know, as the Customer wrote it or told the front desk; they and the staff of that Clinic
+     * may read it.
+     */
     public Optional<String> note() {
         return Optional.ofNullable(note);
     }

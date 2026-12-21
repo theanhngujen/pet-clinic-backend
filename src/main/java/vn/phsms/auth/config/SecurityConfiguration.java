@@ -41,7 +41,7 @@ class SecurityConfiguration {
         return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(signingKey.jwk())));
     }
 
-    /** Accepts only ES256 tokens signed with our key and issued by us, checking expiry against the application clock. */
+    /** Accepts only ES256 tokens signed with our key and issued by us, checking expiry on the application clock. */
     @Bean
     JwtDecoder jwtDecoder(SigningKey signingKey, Clock clock) {
         var decoder = NimbusJwtDecoder.withJwkSource(

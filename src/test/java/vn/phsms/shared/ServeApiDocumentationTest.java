@@ -30,7 +30,7 @@ class ServeApiDocumentationTest extends ApiTest {
                 .isEqualTo("PHSMS API");
     }
 
-    /** The format {@code date-time} would promise an offset, which requests are refused for and responses never carry. */
+    /** The format {@code date-time} would promise an offset, which requests are refused for and responses lack. */
     @ParameterizedTest
     @ValueSource(strings = {"BookAppointmentRequest", "AppointmentResponse", "TimeSlotResponse"})
     void date_with_a_time_is_documented_as_a_local_one_without_an_offset(String schema) {

@@ -9,7 +9,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The fake clock: replaces the application's {@link Clock} so tests can set and advance time. Like the real clock,
- * {@link #withZone(ZoneId)} gives a view in another zone; every view shares the same instant.
+ * {@link #withZone(ZoneId)} gives a view in another zone; every view shares the same instant. It stands still until a
+ * test sets or advances it, so nothing is ever older than now without that.
  */
 public final class MutableClock extends Clock {
 

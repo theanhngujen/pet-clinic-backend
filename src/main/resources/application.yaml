@@ -24,6 +24,7 @@ spring:
     events:
       jdbc:
         schema: events
+        # Modulith would create the table itself as the app role, which may not create schemas.
         schema-initialization:
           enabled: false
       # A publication is deleted once its listener succeeded. FailedEventRetry publishes a failed one again; one that a

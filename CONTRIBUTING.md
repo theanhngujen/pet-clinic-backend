@@ -73,6 +73,7 @@ Refs #14
 - Request bodies refuse unknown fields and values of another type. Annotate a body that an external service defines, such as a webhook, with `@JsonIgnoreProperties(ignoreUnknown = true)`, so a field the service adds later does not break it.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
+- A change another module makes in reply travels as a domain event (ADR 0004): a record in the publishing module's root package, such as `VisitCompleted`, received with `@ApplicationModuleListener`. The listener runs on another thread after the publishing transaction commits. It may receive the same event twice: `FailedEventRetry` publishes a failed one again every minute, and a start of the application publishes those a stop cut off. A second delivery changes nothing, as in `AppointmentService.completeAfterVisit`.
 - Expose an entity's `@Version` under another name, such as `savedVersion()`: Spring Data calls a method named after the field to tell new entities from saved ones.
 
 ### Tests
@@ -83,6 +84,8 @@ Refs #14
 - Separate each test into given, when, and then sections.
 - Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests and the paths of its endpoints. An endpoint's path is written in one test file only; other tests use that file's request or constant.
 - One PostgreSQL database serves the whole test run and is never reset. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
+- What a domain event's listener changes lands after the response. Wait for it with Awaitility, as `SchedulingApi.awaitAppointmentState` does.
+- The fake clock stands still until a test sets or advances it. Code that looks for records older than now, such as Modulith choosing the failed events to publish again, finds none until the clock moves.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
 - To run one test class from PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. Its result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
