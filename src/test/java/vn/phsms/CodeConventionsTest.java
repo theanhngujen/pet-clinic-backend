@@ -3,6 +3,7 @@ package vn.phsms;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
@@ -10,12 +11,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Version;
 import java.io.IOException;
@@ -80,6 +83,20 @@ class CodeConventionsTest {
                 .dependOnClassesThat()
                 .haveFullyQualifiedName("org.hibernate.exception.ConstraintViolationException")
                 .because("CONTRIBUTING.md › Logging: recognise an expected violation with DatabaseConstraint")
+                .check(CLASSES);
+    }
+
+    /** A DTO holding an entity or an embeddable makes the entity's shape the JSON contract. */
+    @Test
+    void dtos_hold_no_jpa_entity_or_embeddable() {
+        fields().that()
+                .areDeclaredInClassesThat()
+                .resideInAPackage("..dto..")
+                .and()
+                .areNotStatic()
+                .should(holdNoJpaEntityOrEmbeddable())
+                .because("CONTRIBUTING.md › Java: DTOs are Java records, mapped by hand")
+                .allowEmptyShould(true)
                 .check(CLASSES);
     }
 
@@ -318,6 +335,21 @@ class CodeConventionsTest {
         public String toString() {
             return path + ":" + number;
         }
+    }
+
+    /** Looks through the type arguments too, so {@code List<WeightTier>} counts as holding a {@code WeightTier}. */
+    private static ArchCondition<JavaField> holdNoJpaEntityOrEmbeddable() {
+        return new ArchCondition<>("hold no JPA entity or embeddable") {
+            @Override
+            public void check(JavaField field, ConditionEvents events) {
+                for (var type : field.getType().getAllInvolvedRawTypes()) {
+                    if (type.isAnnotatedWith(Entity.class) || type.isAnnotatedWith(Embeddable.class)) {
+                        events.add(SimpleConditionEvent.violated(
+                                field, field.getFullName() + " holds " + type.getName() + ": map it to a DTO record"));
+                    }
+                }
+            }
+        };
     }
 
     private static ArchCondition<JavaClass> haveNoMethodNamedAfterTheirVersionField() {

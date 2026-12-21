@@ -34,8 +34,9 @@ Create a GitHub issue.
 
 1. Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work.
 2. List its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. The ticket builds on what they add.
-3. Trace every acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. A criterion that names several states or roles is traced for each of them.
-4. Post the trace to the user before the first file edit, together with the open blockers. It has one row per criterion:
+3. List the open tickets it blocks: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocking --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. They build on what this ticket adds: read their acceptance criteria and note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another open ticket** says.
+4. Trace every acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. A criterion that names several states or roles is traced for each of them.
+5. Post the trace to the user before the first file edit, together with the open blockers and the needs of the tickets it blocks. It has one row per criterion:
 
    | Criterion | Endpoint | Role | Missing |
    |---|---|---|---|
