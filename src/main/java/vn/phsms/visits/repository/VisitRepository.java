@@ -1,12 +1,28 @@
 package vn.phsms.visits.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
 
 public interface VisitRepository extends JpaRepository<Visit, UUID> {
+
+    /**
+     * The Visit with this id, locked until the transaction ends, so it cannot be completed while something is added to
+     * it: a completion that came first is seen, and one that comes later waits.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Visit> findLockedById(UUID id);
+
+    /** The Pet's Visits at every Clinic, latest started first. */
+    List<Visit> findByPetIdOrderByStartedAtDescIdDesc(UUID petId);
+
+    /** The Pet's Visits in this state at every Clinic, latest started first. */
+    List<Visit> findByPetIdAndStateOrderByStartedAtDescIdDesc(UUID petId, VisitState state);
 
     /** The Clinic's Visits in this state, earliest started first. */
     List<Visit> findByClinicIdAndStateOrderByStartedAtAscIdAsc(UUID clinicId, VisitState state);

@@ -17,13 +17,13 @@ public final class CatalogApi {
 
     static final String DEACTIVATE_SERVICE_CATEGORY = SERVICE_CATEGORY + "/deactivate";
 
-    static final String SERVICES = "/api/v1/services";
-    static final String SERVICE = SERVICES + "/{id}";
-    static final String DEACTIVATE_SERVICE = SERVICE + "/deactivate";
+    public static final String SERVICES = "/api/v1/services";
+    public static final String SERVICE = SERVICES + "/{id}";
+    public static final String DEACTIVATE_SERVICE = SERVICE + "/deactivate";
 
-    static final String MEDICINES = "/api/v1/medicines";
-    static final String MEDICINE = MEDICINES + "/{id}";
-    static final String DEACTIVATE_MEDICINE = MEDICINE + "/deactivate";
+    public static final String MEDICINES = "/api/v1/medicines";
+    public static final String MEDICINE = MEDICINES + "/{id}";
+    public static final String DEACTIVATE_MEDICINE = MEDICINE + "/deactivate";
 
     static final String VACCINES = "/api/v1/vaccines";
     static final String VACCINE = VACCINES + "/{id}";
@@ -32,29 +32,29 @@ public final class CatalogApi {
     private CatalogApi() {}
 
     /** A uniquely named Service, since the test database is shared and never reset. */
-    static String uniqueServiceName() {
+    public static String uniqueServiceName() {
         return "Service " + UUID.randomUUID();
     }
 
     /** The body of a request for a Service with a fixed price. */
-    static Map<String, Object> fixedPriceService(UUID serviceCategoryId, String name, long price) {
+    public static Map<String, Object> fixedPriceService(UUID serviceCategoryId, String name, long price) {
         return Map.of("serviceCategoryId", serviceCategoryId, "name", name, "price", price);
     }
 
     /** The body of a request for a Service priced by these Weight Tiers. */
-    static Map<String, Object> weightTieredService(
+    public static Map<String, Object> weightTieredService(
             UUID serviceCategoryId, String name, List<Map<String, Object>> weightTiers) {
         return Map.of("serviceCategoryId", serviceCategoryId, "name", name, "weightTiers", weightTiers);
     }
 
     /** A Weight Tier from {@code minWeightKg} up to, but not including, {@code maxWeightKg}. */
-    static Map<String, Object> weightTier(String minWeightKg, String maxWeightKg, long price) {
+    public static Map<String, Object> weightTier(String minWeightKg, String maxWeightKg, long price) {
         return Map.of(
                 "minWeightKg", new BigDecimal(minWeightKg), "maxWeightKg", new BigDecimal(maxWeightKg), "price", price);
     }
 
     /** A Weight Tier for every weight from {@code minWeightKg} up. */
-    static Map<String, Object> weightTierFrom(String minWeightKg, long price) {
+    public static Map<String, Object> weightTierFrom(String minWeightKg, long price) {
         return Map.of("minWeightKg", new BigDecimal(minWeightKg), "price", price);
     }
 
@@ -67,7 +67,7 @@ public final class CatalogApi {
     }
 
     /** Creates a Service, failing the test if it is refused. */
-    static Created createService(RestTestClient admin, Map<String, Object> service) {
+    public static Created createService(RestTestClient admin, Map<String, Object> service) {
         return requestCreateService(admin, service)
                 .expectStatus()
                 .isCreated()
@@ -76,12 +76,12 @@ public final class CatalogApi {
     }
 
     /** A uniquely named Medicine, since the test database is shared and never reset. */
-    static String uniqueMedicineName() {
+    public static String uniqueMedicineName() {
         return "Medicine " + UUID.randomUUID();
     }
 
     /** The body of a request for a Medicine at this price per unit. */
-    static Map<String, Object> medicine(String name, long price) {
+    public static Map<String, Object> medicine(String name, long price) {
         return Map.of("name", name, "price", price);
     }
 
@@ -94,7 +94,7 @@ public final class CatalogApi {
     }
 
     /** Creates a Medicine, failing the test if it is refused. */
-    static Created createMedicine(RestTestClient admin, Map<String, Object> medicine) {
+    public static Created createMedicine(RestTestClient admin, Map<String, Object> medicine) {
         return requestCreateMedicine(admin, medicine)
                 .expectStatus()
                 .isCreated()
@@ -138,7 +138,7 @@ public final class CatalogApi {
      * Edits the Service, Medicine or Vaccine at {@code path}, such as {@link #SERVICE}, to the values of {@code body},
      * based on the {@code version} the client last read.
      */
-    static ResponseSpec requestEdit(
+    public static ResponseSpec requestEdit(
             RestTestClient client, String path, UUID id, Map<String, Object> body, long version) {
         var edit = new HashMap<>(body);
         edit.put("version", version);
@@ -150,7 +150,7 @@ public final class CatalogApi {
     }
 
     /** Deactivates the Service, Medicine or Vaccine at {@code path}, such as {@link #DEACTIVATE_SERVICE}. */
-    static ResponseSpec requestDeactivate(RestTestClient client, String path, UUID id) {
+    public static ResponseSpec requestDeactivate(RestTestClient client, String path, UUID id) {
         return client.post().uri(path, id).exchange();
     }
 
@@ -192,5 +192,5 @@ public final class CatalogApi {
     public record CreatedServiceCategory(UUID id, long version) {}
 
     /** The parts of a Service, Medicine or Vaccine the tests need. */
-    record Created(UUID id, long version) {}
+    public record Created(UUID id, long version) {}
 }

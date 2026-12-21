@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import vn.phsms.catalog.PricedMedicine;
+import vn.phsms.catalog.PricedService;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 
@@ -117,6 +119,52 @@ public class Visit {
         }
         state = VisitState.COMPLETED;
         completedAt = now;
+    }
+
+    /**
+     * Records that this Service was performed for the Pet, at the price it costs now. Fails with visit-not-open once
+     * the Visit is completed.
+     */
+    public ServicePerformed performService(PricedService service, UUID staffMemberId, Instant now) {
+        requireOpen();
+        return new ServicePerformed(id, service, staffMemberId, now);
+    }
+
+    /**
+     * Adds a Medicine to the Prescription of this Visit, dispensed at the unit price it costs now. Fails with
+     * visit-not-open once the Visit is completed.
+     */
+    public PrescribedMedicine prescribe(
+            PricedMedicine medicine, String dosage, int quantity, UUID veterinarianId, Instant now) {
+        requireOpen();
+        return new PrescribedMedicine(id, medicine, dosage, quantity, veterinarianId, now);
+    }
+
+    /**
+     * Prices a Service performed at this Visit again at the list price of the Weight Tier for the weight now recorded.
+     * Fails with visit-not-open once the Visit is completed.
+     */
+    public void repriceForWeight(ServicePerformed performed, long listPrice) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.repriceForWeight(listPrice);
+    }
+
+    /**
+     * Charges another price for a Service performed at this Visit, for this reason, if {@code expectedVersion} is still
+     * the version of the Service performed. Fails with visit-not-open once the Visit is completed.
+     */
+    public void overridePrice(
+            ServicePerformed performed, long price, String reason, UUID veterinarianId, long expectedVersion) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.overridePrice(price, reason, veterinarianId, expectedVersion);
+    }
+
+    private void requireAtThisVisit(ServicePerformed performed) {
+        if (!performed.visitId().equals(id)) {
+            throw new IllegalArgumentException("The Service performed " + performed.id() + " is not at Visit " + id);
+        }
     }
 
     private void requireOpen() {

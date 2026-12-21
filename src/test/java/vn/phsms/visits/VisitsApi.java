@@ -11,6 +11,10 @@ public final class VisitsApi {
 
     static final String CLINIC_VISITS = "/api/v1/clinics/{id}/visits";
     static final String VISIT = "/api/v1/visits/{id}";
+    static final String SERVICES_PERFORMED = VISIT + "/services";
+    static final String PRESCRIPTION = VISIT + "/prescription/medicines";
+    static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
+    static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
 
     private VisitsApi() {}
 
@@ -77,6 +81,80 @@ public final class VisitsApi {
     public static void completeVisit(RestTestClient staffMember, UUID visitId) {
         requestCompleteVisit(staffMember, visitId).expectStatus().isOk();
     }
+
+    static ResponseSpec requestAddService(RestTestClient staffMember, UUID visitId, UUID serviceId) {
+        return requestAddService(staffMember, visitId, Map.of("serviceId", serviceId));
+    }
+
+    static ResponseSpec requestAddService(RestTestClient staffMember, UUID visitId, Map<String, Object> service) {
+        return staffMember
+                .post()
+                .uri(SERVICES_PERFORMED, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(service)
+                .exchange();
+    }
+
+    /** Adds a Service performed to an open Visit and returns its line, failing the test if it is refused. */
+    public static ServicePerformed addService(RestTestClient staffMember, UUID visitId, UUID serviceId) {
+        return requestAddService(staffMember, visitId, serviceId)
+                .expectStatus()
+                .isCreated()
+                .returnResult(ServicePerformed.class)
+                .getResponseBody();
+    }
+
+    static ResponseSpec requestServicesPerformed(RestTestClient staffMember, UUID visitId) {
+        return staffMember.get().uri(SERVICES_PERFORMED, visitId).exchange();
+    }
+
+    static ResponseSpec requestOverridePrice(
+            RestTestClient staffMember, UUID visitId, UUID servicePerformedId, Map<String, Object> override) {
+        return staffMember
+                .put()
+                .uri(SERVICES_PERFORMED + "/{servicePerformedId}/price", visitId, servicePerformedId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(override)
+                .exchange();
+    }
+
+    static ResponseSpec requestPrescribe(
+            RestTestClient staffMember, UUID visitId, UUID medicineId, String dosage, int quantity) {
+        return requestPrescribe(
+                staffMember, visitId, Map.of("medicineId", medicineId, "dosage", dosage, "quantity", quantity));
+    }
+
+    static ResponseSpec requestPrescribe(RestTestClient staffMember, UUID visitId, Map<String, Object> medicine) {
+        return staffMember
+                .post()
+                .uri(PRESCRIPTION, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(medicine)
+                .exchange();
+    }
+
+    /** Adds a Medicine to the Prescription of an open Visit, failing the test if it is refused. */
+    public static void prescribe(
+            RestTestClient veterinarian, UUID visitId, UUID medicineId, String dosage, int quantity) {
+        requestPrescribe(veterinarian, visitId, medicineId, dosage, quantity)
+                .expectStatus()
+                .isCreated();
+    }
+
+    static ResponseSpec requestPrescription(RestTestClient staffMember, UUID visitId) {
+        return staffMember.get().uri(PRESCRIPTION, visitId).exchange();
+    }
+
+    static ResponseSpec requestOwnPetPrescriptions(RestTestClient customer, UUID petId) {
+        return customer.get().uri(OWN_PET_PRESCRIPTIONS, petId).exchange();
+    }
+
+    static ResponseSpec requestOwnPetVisits(RestTestClient customer, UUID petId) {
+        return customer.get().uri(OWN_PET_VISITS, petId).exchange();
+    }
+
+    /** The parts of a Service performed the tests need. */
+    public record ServicePerformed(UUID id, long version) {}
 
     /** The id of a Visit. */
     private record Identified(UUID id) {}
