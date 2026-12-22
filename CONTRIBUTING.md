@@ -61,18 +61,19 @@ Refs #14
 - REST paths are lowercase, plural, kebab-case, under `/api/v1`, for example `/api/v1/service-categories`.
 - JSON fields are camelCase.
 - Database identifiers are snake_case. Table names are singular, inside the owning module's schema, for example `scheduling.appointment`.
-- Flyway migrations use a timestamp version, for example `V20261218093000__create_appointment.sql`, so parallel branches never collide.
+- Flyway migrations use a timestamp version, for example `V20261218093000__create_appointment.sql`, so parallel branches never collide. A new one is later than every migration on `main`; the migration order job in CI checks it.
 
 ### Java
 
 - No Lombok. DTOs are Java records, mapped by hand.
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
-- `open-in-view` is off, so a lazy collection read after the service returns fails with `LazyInitializationException`. Load the collections a response shows with `@EntityGraph` on the repository method, as `ClinicRepository` does.
+- `open-in-view` is off, so a lazy collection read after the service returns fails with `LazyInitializationException`. Load the collections a response shows with `@EntityGraph` on the repository method, as `ClinicRepository` does. A query that locks a row loads no collection: read it after the lock, in the same transaction, so it includes what was added during the wait, as `VisitService.addAddendum` does.
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
 - Veterinarians and Customer Service Staff reach only their own Clinic's records. A record of another Clinic, looked up by its id, answers the same `<record>-not-found` (404) as an unknown id. A path under `/api/v1/clinics/{id}` of another Clinic answers `not-your-clinic` (403). A Pet's history is the exception: staff of every Clinic read it.
 - Request bodies refuse unknown fields and values of another type. Annotate a body that an external service defines, such as a webhook, with `@JsonIgnoreProperties(ignoreUnknown = true)`, so a field the service adds later does not break it.
 - A number in a request body, other than `version`, has an upper bound (`@Max` or `@Digits`), so what is calculated from it never overflows. A price takes `PriceLimit.MAX_VND`.
+- Optional text that is blank counts as left out: the entity stores it through `OptionalText.strippedOrNull`.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
 - A change another module makes in reply travels as a domain event (ADR 0004): a record in the publishing module's root package, such as `VisitCompleted`, received with `@ApplicationModuleListener`. The listener runs on another thread after the publishing transaction commits. It may receive the same event twice: `FailedEventRetry` publishes a failed one again every minute, and a start of the application publishes those a stop cut off. A second delivery changes nothing, as in `AppointmentService.completeAfterVisit`.
@@ -89,6 +90,7 @@ Refs #14
 - What a domain event's listener changes lands after the response. Wait for it with Awaitility, as `SchedulingApi.awaitAppointmentState` does.
 - The fake clock stands still until a test sets or advances it. Code that looks for records older than now, such as Modulith choosing the failed events to publish again, finds none until the clock moves. An access token expires 15 minutes after sign-in on that clock, so a client signed in before the test advances it further answers 401: sign in again after the move. Records made at the same instant are listed in random order: advance the clock between two records whose order a test asserts.
 - A lock or other guard against a race has a test that sends the racing requests with `ApiTest.atOnce` and fails without the guard. When no response can show the race, say so in the pull request.
+- A test of one constraint sends a value that breaks only that constraint: 4001 letters for a maximum length, since 4001 spaces are refused as blank already.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
 - To run one test class from PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. Its result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.

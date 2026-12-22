@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.OptionalText;
 
 /**
  * A promise to bring a Pet to a Clinic in a Time Slot for a Service Category. It records the Customer rather than their
@@ -70,7 +71,7 @@ public class Appointment {
         this.serviceCategoryId = serviceCategoryId;
         this.startsAt = timeSlot.startsAt();
         this.state = AppointmentState.BOOKED;
-        this.note = note == null || note.isBlank() ? null : note.strip();
+        this.note = OptionalText.strippedOrNull(note);
         this.createdAt = createdAt;
     }
 

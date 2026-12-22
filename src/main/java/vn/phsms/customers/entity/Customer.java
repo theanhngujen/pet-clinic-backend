@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.OptionalText;
 
 /**
  * The owner of one or more Pets, identified by phone number and shared by every Clinic. The phone number never changes
@@ -72,12 +73,8 @@ public class Customer {
             throw new ConcurrentModificationException();
         }
         this.name = name.strip();
-        this.email = strippedOrNull(email);
-        this.address = strippedOrNull(address);
-    }
-
-    private static @Nullable String strippedOrNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value.strip();
+        this.email = OptionalText.strippedOrNull(email);
+        this.address = OptionalText.strippedOrNull(address);
     }
 
     public UUID id() {

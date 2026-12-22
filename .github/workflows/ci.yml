@@ -33,6 +33,21 @@ jobs:
           fetch-depth: 0
       - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo --redact --exit-code 1
 
+  # Tests migrate an empty database, so only this job sees a migration older than those main already has. On main it
+  # catches a pull request that was checked before another one merged a later migration.
+  migrations:
+    name: Migration order
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: bash .github/scripts/check-migration-order.sh "$BASE"
+        env:
+          # A pull request is checked out merged into its base, which is the first parent.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+
   # Catches a broken docker-compose.yml, a variable missing from .env.example, or a pulled-down image.
   compose:
     name: Compose config + images

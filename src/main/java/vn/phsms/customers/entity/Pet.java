@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.OptionalText;
 import vn.phsms.shared.Species;
 
 /** A dog or a cat that belongs to exactly one Customer, for good: a Pet never moves to another Customer. */
@@ -95,13 +96,9 @@ public class Pet {
     private void apply(PetDetails details) {
         this.name = details.name().strip();
         this.species = details.species();
-        this.breed = strippedOrNull(details.breed());
+        this.breed = OptionalText.strippedOrNull(details.breed());
         this.sex = details.sex();
         this.dateOfBirth = details.dateOfBirth();
-    }
-
-    private static @Nullable String strippedOrNull(@Nullable String value) {
-        return value == null || value.isBlank() ? null : value.strip();
     }
 
     public UUID id() {

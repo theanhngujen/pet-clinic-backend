@@ -164,6 +164,24 @@ class WriteMedicalRecordTest extends ApiTest {
                 .value(written -> assertThat(written).isNull());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"symptoms", "diagnosis", "treatmentPlan", "internalNote"})
+    void spaces_around_a_part_of_the_medical_record_are_dropped(String part) {
+        // given
+        var medicalRecord = new HashMap<>(medicalRecord("Otitis externa", 0));
+        medicalRecord.put(part, " Left ear\nRight ear \n");
+
+        // when
+        var response = requestWriteMedicalRecord(veterinarian, visitId, medicalRecord);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.medicalRecord." + part)
+                .isEqualTo("Left ear\nRight ear");
+    }
+
     @Test
     void medical_record_carries_the_version_of_the_visit() {
         // given
