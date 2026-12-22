@@ -129,7 +129,7 @@ _Avoid_: Vaccine history, vaccine book
 ## Payment
 
 **Invoice**:
-A request for payment covering every Service and Medicine of exactly one Visit, settled with exactly one Payment Method. It cannot be changed once paid.
+A request for payment covering every Service and Medicine of exactly one Visit, settled with exactly one Payment Method. It is issued when the Visit is completed. Its states are Unpaid, Paid, and Refunded. It cannot be changed once paid.
 _Avoid_: Bill, receipt, order
 
 **Payment Method**:

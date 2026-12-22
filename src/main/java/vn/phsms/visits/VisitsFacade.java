@@ -23,4 +23,12 @@ public class VisitsFacade {
         return visits.startAtCheckIn(appointmentId, clinicId, petId, veterinarianId)
                 .id();
     }
+
+    /**
+     * What the Invoice of this completed Visit charges: each Service performed and each prescribed Medicine. Fails with
+     * visit-not-found when there is no such Visit. Not limited to a Clinic: the caller checks who may see it.
+     */
+    public VisitToInvoice toInvoice(UUID visitId) {
+        return visits.toInvoice(visitId);
+    }
 }
