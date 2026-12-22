@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
+import vn.phsms.visits.VisitToInvoice.DispensedMedicine;
 
 /**
  * A Medicine of the catalog a Veterinarian prescribes, how the Customer gives it to the Pet, and how many units the
@@ -14,4 +15,6 @@ import java.util.UUID;
 public record PrescribeRequest(
         @NotNull UUID medicineId,
         @NotBlank @Size(max = 500) String dosage,
-        @NotNull @Positive @Max(10_000) Integer quantity) {}
+
+        @NotNull @Positive @Max(DispensedMedicine.MAX_QUANTITY)
+        Integer quantity) {}

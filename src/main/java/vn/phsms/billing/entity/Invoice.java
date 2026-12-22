@@ -105,7 +105,7 @@ public class Invoice {
      */
     public void edit(
             List<LineQuantity> lineQuantities,
-            Optional<ManualDiscount> manualDiscount,
+            @Nullable ManualDiscount manualDiscount,
             UUID staffMemberId,
             long expectedVersion) {
         requireUnpaid();
@@ -208,19 +208,19 @@ public class Invoice {
     }
 
     /** Keeps who gave a Manual Discount that stays as it is, whoever edits the Invoice next. */
-    private void takeOff(Optional<ManualDiscount> newDiscount, UUID staffMemberId) {
+    private void takeOff(@Nullable ManualDiscount newDiscount, UUID staffMemberId) {
         var subtotal = subtotal();
-        var amount = newDiscount.map(ManualDiscount::amount).orElse(0L);
+        var amount = newDiscount == null ? 0 : newDiscount.amount();
         if (amount > subtotal) {
             throw new DomainException(
                     "discount-exceeds-subtotal",
                     HttpStatus.CONFLICT,
                     "The Manual Discount may take off at most the " + subtotal + " VND the lines add up to");
         }
-        if (!newDiscount.equals(manualDiscount())) {
-            discountAmount = newDiscount.map(ManualDiscount::amount).orElse(null);
-            discountReason = newDiscount.map(ManualDiscount::reason).orElse(null);
-            discountedBy = newDiscount.isPresent() ? staffMemberId : null;
+        if (!Objects.equals(newDiscount, manualDiscount().orElse(null))) {
+            discountAmount = newDiscount == null ? null : newDiscount.amount();
+            discountReason = newDiscount == null ? null : newDiscount.reason();
+            discountedBy = newDiscount == null ? null : staffMemberId;
         }
         total = subtotal - amount;
     }

@@ -45,7 +45,7 @@ class InvoiceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     void delete(@PathVariable UUID id) {
-        invoices.delete(currentActor.get(), id);
+        invoices.refuseDeletion(currentActor.get(), id);
     }
 
     /** Settles the Invoice at once with its whole total; from then on it never changes, except for a Refund. */

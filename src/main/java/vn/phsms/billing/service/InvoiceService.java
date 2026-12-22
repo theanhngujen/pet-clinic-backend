@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -102,7 +103,7 @@ public class InvoiceService {
             Actor staffMember,
             UUID id,
             List<LineQuantity> lineQuantities,
-            Optional<ManualDiscount> manualDiscount,
+            @Nullable ManualDiscount manualDiscount,
             long expectedVersion) {
         var invoice = lockAtClinicOf(staffMember, id);
         invoice.edit(lineQuantities, manualDiscount, staffMember.id(), expectedVersion);
@@ -146,7 +147,7 @@ public class InvoiceService {
      * Clinic.
      */
     @Transactional(readOnly = true)
-    public void delete(Actor staffMember, UUID id) {
+    public void refuseDeletion(Actor staffMember, UUID id) {
         getAtClinicOf(staffMember, id).refuseDeletion();
     }
 

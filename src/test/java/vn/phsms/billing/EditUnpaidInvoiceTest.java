@@ -106,12 +106,12 @@ class EditUnpaidInvoiceTest extends WithUnpaidInvoice {
                 discount(70_000, "x".repeat(501)),
                 Map.of("reason", "Regular Customer"),
                 discount(0, "Regular Customer"),
-                discount(1_000_000_001, "Regular Customer"));
+                discount(9_007_199_254_740_992L, "Regular Customer"));
     }
 
     @ParameterizedTest
     @MethodSource("refusedDiscounts")
-    void manual_discount_needs_a_reason_and_an_amount_from_one_to_a_billion_dong(Map<String, Object> refused) {
+    void manual_discount_needs_a_reason_and_an_amount_that_is_positive_and_not_too_large(Map<String, Object> refused) {
         // given
         var edit = invoiceEdit(List.of(line(serviceLine, 1), line(medicineLine, 10)), refused, 0);
 
@@ -140,6 +140,20 @@ class EditUnpaidInvoiceTest extends WithUnpaidInvoice {
         // then
         expectRefused(more, 409, "discount-exceeds-subtotal");
         whole.expectStatus().isOk().expectBody().jsonPath("$.total").isEqualTo(0);
+    }
+
+    @Test
+    void manual_discount_may_waive_an_invoice_above_the_highest_single_price() {
+        // given
+        var expensive = awaitInvoiceOfVisit(customerServiceStaff, completeVisitCharging(1_000_000_000, 5_000, 1));
+        var lines = expensive.lines().stream().map(line -> line(line.id(), 1)).toList();
+
+        // when
+        var response = requestEditInvoice(
+                customerServiceStaff, expensive.id(), invoiceEdit(lines, discount(1_000_005_000, "Goodwill"), 0));
+
+        // then
+        response.expectStatus().isOk().expectBody().jsonPath("$.total").isEqualTo(0);
     }
 
     static Stream<Arguments> refusedLines() {

@@ -27,5 +27,9 @@ public record VisitToInvoice(
             @Nullable String priceOverrideReason) {}
 
     /** A prescribed Medicine, with the name and the unit price in whole VND it had then, and the units dispensed. */
-    public record DispensedMedicine(UUID prescribedMedicineId, String name, int quantity, long unitPrice) {}
+    public record DispensedMedicine(UUID prescribedMedicineId, String name, int quantity, long unitPrice) {
+
+        /** The most units of a Medicine one line may dispense. */
+        public static final int MAX_QUANTITY = 10_000;
+    }
 }
