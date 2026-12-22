@@ -34,8 +34,7 @@ public record PhoneNumber(String e164) {
      * international prefix ({@code 0084...}), in Vietnamese national form ({@code 0901 234 567}), or with the country
      * code but no plus sign ({@code 84901234567}), which is also how a plus sign arrives when a query string leaves it
      * unencoded. A trunk 0 after the country code ({@code +84 (0) 90...}) is dropped. Spaces, dots, hyphens and
-     * parentheses between digits are ignored. Fails with invalid-phone-number for
-     * anything else.
+     * parentheses between digits are ignored. Fails with invalid-phone-number for anything else.
      */
     public static PhoneNumber parse(String written) {
         var compact = SEPARATORS.matcher(written).replaceAll("");

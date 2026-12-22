@@ -17,8 +17,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import vn.phsms.shared.JobsDatabase;
 
 /**
- * Scheduled jobs: their own connection pool under the jobs role ({@code phsms.jobs.datasource}), and ShedLock with
- * its lock table in Postgres so each job runs on one instance at a time. The beans are not default candidates, so the
+ * Scheduled jobs: their own connection pool under the jobs role ({@code phsms.jobs.datasource}), and ShedLock with its
+ * lock table in Postgres so each job runs on one instance at a time. The beans are not default candidates, so the
  * auto-configured application pool, JPA and transaction manager stay in place; jobs ask for these with
  * {@link JobsDatabase}.
  */

@@ -13,8 +13,8 @@ import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 
 /**
- * An item of the priced medicine catalog, dispensed to a Pet at a Clinic. A deactivated Medicine stays readable, so
- * the Prescriptions and Invoices that name it keep their history.
+ * An item of the priced medicine catalog, dispensed to a Pet at a Clinic. A deactivated Medicine stays readable, so the
+ * Prescriptions and Invoices that name it keep their history.
  */
 @Entity
 @Table(schema = "catalog", name = "medicine")

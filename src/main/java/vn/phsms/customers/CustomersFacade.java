@@ -26,9 +26,9 @@ public class CustomersFacade {
     }
 
     /**
-     * The id of the Customer Account of the Customer with this phone number, which Firebase verified.
-     * The account attaches to the Customer who already has the number, so they keep their Pets and history; the
-     * Customer and the account are created when they do not exist yet.
+     * The id of the Customer Account of the Customer with this phone number, which Firebase verified. The account
+     * attaches to the Customer who already has the number, so they keep their Pets and history; the Customer and the
+     * account are created when they do not exist yet.
      */
     public UUID customerAccountIdFor(String verifiedPhoneNumber) {
         var phoneNumber = PhoneNumber.parse(verifiedPhoneNumber);

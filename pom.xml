@@ -170,6 +170,8 @@
                         <palantirJavaFormat>
                             <version>${palantir-java-format.version}</version>
                             <style>PALANTIR</style>
+                            <!-- Wraps Javadoc at 120 columns too, which the code formatter alone leaves long. -->
+                            <formatJavadoc>true</formatJavadoc>
                         </palantirJavaFormat>
                         <removeUnusedImports/>
                     </java>

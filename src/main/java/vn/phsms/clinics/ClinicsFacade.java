@@ -30,8 +30,8 @@ public class ClinicsFacade {
     }
 
     /**
-     * Everything that decides whether the Clinic accepts Appointments of this Service Category on this date. Fails
-     * with clinic-not-found when there is no such Clinic; whether the Service Category exists is the catalog's to say.
+     * Everything that decides whether the Clinic accepts Appointments of this Service Category on this date. Fails with
+     * clinic-not-found when there is no such Clinic; whether the Service Category exists is the catalog's to say.
      */
     @Transactional(readOnly = true)
     public BookingDay bookingDay(UUID clinicId, UUID serviceCategoryId, LocalDate date) {

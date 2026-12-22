@@ -73,8 +73,8 @@ public class TimeSlotService {
     }
 
     /**
-     * Checks that the Clinic offers this Time Slot for the Service Category, full or not, and returns the Slot
-     * Capacity to take a place with. Fails with time-slot-not-offered and the reason when it does not, and with
+     * Checks that the Clinic offers this Time Slot for the Service Category, full or not, and returns the Slot Capacity
+     * to take a place with. Fails with time-slot-not-offered and the reason when it does not, and with
      * clinic-not-found, clinic-deactivated, service-category-not-found or service-category-deactivated.
      */
     @Transactional(readOnly = true)

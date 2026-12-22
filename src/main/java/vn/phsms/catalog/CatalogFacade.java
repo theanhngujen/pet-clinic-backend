@@ -46,9 +46,9 @@ public class CatalogFacade {
     }
 
     /**
-     * What this Service costs now for a Pet of this weight, as {@link #priceService} says, also once it is
-     * deactivated: a Service already performed keeps following the weight it is priced by. Fails with
-     * service-not-found when there is no such Service.
+     * What this Service costs now for a Pet of this weight, as {@link #priceService} says, also once it is deactivated:
+     * a Service already performed keeps following the weight it is priced by. Fails with service-not-found when there
+     * is no such Service.
      */
     public long priceForWeight(UUID serviceId, BigDecimal weightKg) {
         return services.get(serviceId).priceFor(weightKg);
