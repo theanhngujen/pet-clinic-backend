@@ -3,6 +3,7 @@ package vn.phsms.visits.dto;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import vn.phsms.visits.entity.PrescribedMedicine;
 import vn.phsms.visits.service.OwnPetHistoryService.Prescription;
 
 /**
@@ -19,15 +20,15 @@ public record PrescriptionResponse(
                 visit.clinicId(),
                 prescription.clinicName(),
                 visit.startedAt(),
-                prescription.medicines().stream()
-                        .map(prescribed -> new MedicineItem(
-                                prescribed.medicineId(),
-                                prescribed.medicineName(),
-                                prescribed.dosage(),
-                                prescribed.quantity()))
-                        .toList());
+                prescription.medicines().stream().map(MedicineItem::of).toList());
     }
 
     /** A Medicine of the Prescription and the units dispensed. */
-    public record MedicineItem(UUID medicineId, String medicineName, String dosage, int quantity) {}
+    public record MedicineItem(UUID medicineId, String medicineName, String dosage, int quantity) {
+
+        static MedicineItem of(PrescribedMedicine prescribed) {
+            return new MedicineItem(
+                    prescribed.medicineId(), prescribed.medicineName(), prescribed.dosage(), prescribed.quantity());
+        }
+    }
 }

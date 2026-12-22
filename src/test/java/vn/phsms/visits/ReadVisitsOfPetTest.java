@@ -1,9 +1,12 @@
 package vn.phsms.visits;
 
+import static vn.phsms.catalog.CatalogApi.createMedicine;
+import static vn.phsms.catalog.CatalogApi.medicine;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.visits.VisitsApi.addAddendum;
 import static vn.phsms.visits.VisitsApi.completeVisit;
+import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestPetVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
@@ -19,14 +22,15 @@ import org.springframework.test.json.JsonCompareMode;
 import vn.phsms.support.ApiTest;
 
 /**
- * Every test starts with a Pet whose first Visit, at one Clinic, is completed with an Addendum, and whose second Visit,
- * at another Clinic a day later, is still open.
+ * Every test starts with a Pet whose first Visit, at one Clinic, is completed with a Prescription and an Addendum, and
+ * whose second Visit, at another Clinic a day later, is still open.
  */
 class ReadVisitsOfPetTest extends ApiTest {
 
     private String firstClinicName;
     private String secondClinicName;
     private UUID petId;
+    private String medicineName;
     private UUID firstVisitId;
     private UUID secondVisitId;
 
@@ -41,6 +45,10 @@ class ReadVisitsOfPetTest extends ApiTest {
         firstVisitId = startVisit(firstStaffMember, firstClinicId, petId, firstVeterinarian.id());
         var weighed = recordWeight(firstStaffMember, firstVisitId, 4.35);
         writeMedicalRecord(signedInVeterinarian, firstVisitId, "Otitis externa", weighed);
+        medicineName = "Otomax " + UUID.randomUUID();
+        var earDrops =
+                createMedicine(asFirstAdmin(), medicine(medicineName, 85_000)).id();
+        prescribe(signedInVeterinarian, firstVisitId, earDrops, "2 drops in each ear every morning", 1);
         completeVisit(firstStaffMember, firstVisitId);
         addAddendum(signedInVeterinarian, firstVisitId, "Culture came back: yeast");
 
@@ -78,6 +86,8 @@ class ReadVisitsOfPetTest extends ApiTest {
                 .isEqualTo(secondClinicName)
                 .jsonPath("$[0].medicalRecord.diagnosis")
                 .isEmpty()
+                .jsonPath("$[0].medicalRecord.prescription.length()")
+                .isEqualTo(0)
                 .jsonPath("$[1].id")
                 .isEqualTo(firstVisitId.toString())
                 .jsonPath("$[1].state")
@@ -90,6 +100,14 @@ class ReadVisitsOfPetTest extends ApiTest {
                 .isEqualTo("Otitis externa")
                 .jsonPath("$[1].medicalRecord.internalNote")
                 .isEqualTo("Customer seemed unsure about the diet")
+                .jsonPath("$[1].medicalRecord.prescription.length()")
+                .isEqualTo(1)
+                .jsonPath("$[1].medicalRecord.prescription[0].medicineName")
+                .isEqualTo(medicineName)
+                .jsonPath("$[1].medicalRecord.prescription[0].dosage")
+                .isEqualTo("2 drops in each ear every morning")
+                .jsonPath("$[1].medicalRecord.prescription[0].quantity")
+                .isEqualTo(1)
                 .jsonPath("$[1].medicalRecord.addenda[0].text")
                 .isEqualTo("Culture came back: yeast");
     }

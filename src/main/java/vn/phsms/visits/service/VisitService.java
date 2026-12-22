@@ -23,8 +23,10 @@ import vn.phsms.staff.StaffFacade;
 import vn.phsms.visits.VisitCompleted;
 import vn.phsms.visits.entity.Addendum;
 import vn.phsms.visits.entity.MedicalRecord;
+import vn.phsms.visits.entity.PrescribedMedicine;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
+import vn.phsms.visits.repository.PrescribedMedicineRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
@@ -36,6 +38,7 @@ public class VisitService {
 
     private final VisitRepository visits;
     private final ServicePerformedRepository servicesPerformed;
+    private final PrescribedMedicineRepository prescribedMedicines;
     private final CatalogFacade catalog;
     private final ClinicsFacade clinics;
     private final CustomersFacade customers;
@@ -46,6 +49,7 @@ public class VisitService {
     VisitService(
             VisitRepository visits,
             ServicePerformedRepository servicesPerformed,
+            PrescribedMedicineRepository prescribedMedicines,
             CatalogFacade catalog,
             ClinicsFacade clinics,
             CustomersFacade customers,
@@ -54,6 +58,7 @@ public class VisitService {
             Clock clock) {
         this.visits = visits;
         this.servicesPerformed = servicesPerformed;
+        this.prescribedMedicines = prescribedMedicines;
         this.catalog = catalog;
         this.clinics = clinics;
         this.customers = customers;
@@ -135,7 +140,8 @@ public class VisitService {
      */
     @Transactional
     public NamedVisit addAddendum(Actor veterinarian, UUID id, String text) {
-        var visit = getAtClinicOf(veterinarian, id);
+        // Locked, so Addenda added at the same time follow each other instead of one failing.
+        var visit = lockAtClinicOf(veterinarian, id);
         visit.addAddendum(veterinarian.id(), text, clock.instant());
         var added = visits.saveAndFlush(visit);
         // The Addendum itself is never logged: it is clinical content.
@@ -206,6 +212,7 @@ public class VisitService {
                         new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
     }
 
+    /** These Visits with their Prescriptions and names. Reads their Addenda, so they stay readable afterwards. */
     private List<NamedVisit> withNames(List<Visit> found) {
         var customerNames =
                 customers.customerNames(found.stream().map(Visit::customerId).toList());
@@ -217,9 +224,16 @@ public class VisitService {
                         Stream.of(visit.veterinarianId()),
                         visit.addenda().stream().map(Addendum::authorId)))
                 .collect(Collectors.toSet()));
+        var medicinesByVisit =
+                prescribedMedicines
+                        .findByVisitIdInOrderByPrescribedAtAscIdAsc(
+                                found.stream().map(Visit::id).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(PrescribedMedicine::visitId));
         return found.stream()
                 .map(visit -> new NamedVisit(
                         visit,
+                        medicinesByVisit.getOrDefault(visit.id(), List.of()),
                         customerNames.get(visit.customerId()),
                         petNames.get(visit.petId()),
                         clinicNames.get(visit.clinicId()),

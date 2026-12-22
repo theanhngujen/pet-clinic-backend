@@ -1,5 +1,7 @@
 package vn.phsms.visits;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 import static vn.phsms.visits.VisitsApi.addAddendum;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -8,8 +10,10 @@ import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -75,6 +79,31 @@ class AddAddendumTest extends ApiTest {
                 .isEqualTo(colleague.username())
                 .jsonPath("$.medicalRecord.addenda[1].addedAt")
                 .isEqualTo("2026-06-01T04:00:00Z");
+    }
+
+    @Test
+    void addenda_added_at_the_same_time_are_all_kept() throws Exception {
+        // given
+        completeVisit(staffMember, visitId);
+        var texts = List.of("First", "Second", "Third", "Fourth", "Fifth");
+        var adding = texts.stream()
+                .map(text -> (Callable<String>) () -> requestAddAddendum(veterinarian, visitId, Map.of("text", text))
+                        .returnResult()
+                        .getStatus()
+                        .toString())
+                .toList();
+
+        // when
+        var answers = atOnce(adding);
+
+        // then
+        assertThat(answers).hasSize(5).containsOnly("201 CREATED");
+        requestAddAddendum(veterinarian, visitId, Map.of("text", "Sixth"))
+                .expectBody()
+                .jsonPath("$.medicalRecord.addenda[*].text")
+                .value(kept -> assertThat(kept)
+                        .asInstanceOf(LIST)
+                        .containsExactlyInAnyOrder("First", "Second", "Third", "Fourth", "Fifth", "Sixth"));
     }
 
     @Test

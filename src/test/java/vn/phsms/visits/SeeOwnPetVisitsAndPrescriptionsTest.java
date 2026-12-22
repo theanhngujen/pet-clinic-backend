@@ -9,6 +9,7 @@ import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.visits.VisitsApi.addAddendum;
 import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.prescribe;
@@ -16,6 +17,7 @@ import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestOwnPetPrescriptions;
 import static vn.phsms.visits.VisitsApi.requestOwnPetVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
+import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
@@ -152,6 +155,49 @@ class SeeOwnPetVisitsAndPrescriptionsTest extends ApiTest {
                 .isEqualTo(examinationName)
                 .jsonPath("$[1].services[1].serviceName")
                 .isEqualTo(bathName);
+    }
+
+    @Test
+    void customer_sees_the_diagnosis_of_each_past_visit_but_never_the_internal_note() {
+        // given
+        var diagnosed = startVisit(customerServiceStaff, clinicId, petId, veterinarianId);
+        var weighed = recordWeight(customerServiceStaff, diagnosed, 12.5);
+        writeMedicalRecord(veterinarian, diagnosed, "Otitis externa", weighed);
+        completeVisit(customerServiceStaff, diagnosed);
+        addAddendum(veterinarian, diagnosed, "Culture came back: yeast");
+        clock.advance(Duration.ofMinutes(5));
+        var notDiagnosed = startVisit(customerServiceStaff, clinicId, petId, veterinarianId);
+        recordWeight(customerServiceStaff, notDiagnosed, 12.5);
+        completeVisit(customerServiceStaff, notDiagnosed);
+
+        // when
+        var response = requestOwnPetVisits(customer, petId);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .json(
+                        """
+                [{
+                  "id": "%s",
+                  "clinicId": "%s",
+                  "clinicName": "%s",
+                  "startedAt": "2026-06-01T02:05:00Z",
+                  "completedAt": "2026-06-01T02:05:00Z",
+                  "diagnosis": null,
+                  "services": []
+                }, {
+                  "id": "%s",
+                  "clinicId": "%s",
+                  "clinicName": "%s",
+                  "startedAt": "2026-06-01T02:00:00Z",
+                  "completedAt": "2026-06-01T02:00:00Z",
+                  "diagnosis": "Otitis externa",
+                  "services": []
+                }]
+                """.formatted(notDiagnosed, clinicId, clinicName, diagnosed, clinicId, clinicName),
+                        JsonCompareMode.STRICT);
     }
 
     @Test
