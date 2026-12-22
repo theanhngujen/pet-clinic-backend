@@ -173,6 +173,18 @@ public final class VisitsApi {
                 .exchange();
     }
 
+    /** Charges another price for a Service performed at an open Visit, failing the test if it is refused. */
+    public static void overridePrice(
+            RestTestClient veterinarian, UUID visitId, ServicePerformed performed, long price, String reason) {
+        requestOverridePrice(
+                        veterinarian,
+                        visitId,
+                        performed.id(),
+                        Map.of("price", price, "reason", reason, "version", performed.version()))
+                .expectStatus()
+                .isOk();
+    }
+
     static ResponseSpec requestPrescribe(
             RestTestClient staffMember, UUID visitId, UUID medicineId, String dosage, int quantity) {
         return requestPrescribe(

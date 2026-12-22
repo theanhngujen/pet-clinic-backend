@@ -21,6 +21,7 @@ import vn.phsms.shared.Actor;
 import vn.phsms.shared.DomainException;
 import vn.phsms.staff.StaffFacade;
 import vn.phsms.visits.VisitCompleted;
+import vn.phsms.visits.VisitToInvoice;
 import vn.phsms.visits.entity.Addendum;
 import vn.phsms.visits.entity.MedicalRecord;
 import vn.phsms.visits.entity.PrescribedMedicine;
@@ -184,6 +185,33 @@ public class VisitService {
         return withNames(visits.findWithAddendaByPetIdOrderByStartedAtDescIdDesc(petId));
     }
 
+    /**
+     * What the Invoice of this completed Visit charges, whatever its Clinic. Fails with visit-not-found when there is
+     * no such Visit.
+     */
+    @Transactional(readOnly = true)
+    public VisitToInvoice toInvoice(UUID id) {
+        var visit = visits.findById(id).orElseThrow(() -> visitNotFound(id));
+        return new VisitToInvoice(
+                visit.clinicId(),
+                visit.customerId(),
+                visit.petId(),
+                servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(id).stream()
+                        .map(performed -> new VisitToInvoice.PerformedService(
+                                performed.id(),
+                                performed.serviceName(),
+                                performed.price(),
+                                performed.priceOverrideReason().orElse(null)))
+                        .toList(),
+                prescribedMedicines.findByVisitIdOrderByPrescribedAtAscIdAsc(id).stream()
+                        .map(prescribed -> new VisitToInvoice.DispensedMedicine(
+                                prescribed.id(),
+                                prescribed.medicineName(),
+                                prescribed.quantity(),
+                                prescribed.unitPrice()))
+                        .toList());
+    }
+
     /** Saves a new Visit of an active Pet, assigned to a Veterinarian who works at the Clinic. */
     private Visit start(
             @Nullable UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
@@ -208,8 +236,11 @@ public class VisitService {
 
     private static Visit atClinicOf(Actor staffMember, UUID id, Optional<Visit> found) {
         return found.filter(visit -> visit.clinicId().equals(staffMember.clinicId()))
-                .orElseThrow(() ->
-                        new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
+                .orElseThrow(() -> visitNotFound(id));
+    }
+
+    private static DomainException visitNotFound(UUID id) {
+        return new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id);
     }
 
     /** These Visits with their Prescriptions and names. Reads their Addenda, so they stay readable afterwards. */
