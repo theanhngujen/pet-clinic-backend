@@ -178,7 +178,7 @@ class RemindOfAppointmentTest extends WithBookedAppointment {
         assertThat(pushSender.sentTo(newPushToken)).hasSize(1);
     }
 
-    /** The jobs share one thread, so a run that takes long would hold up the marking of No-Shows. */
+    /** A run reads the Appointments once, so a longer one would remind of more that were cancelled meanwhile. */
     @Test
     void slow_run_leaves_the_remaining_reminders_to_the_next_one() {
         // given
