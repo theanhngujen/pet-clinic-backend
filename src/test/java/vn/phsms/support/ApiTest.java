@@ -12,6 +12,11 @@ import static vn.phsms.staff.StaffApi.STAFF;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +39,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
@@ -77,8 +83,25 @@ public abstract class ApiTest {
             .withEnv("PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD);
 
     static {
-        // One container for the whole test run; Testcontainers' Ryuk removes it when the JVM exits.
+        // One container for each test process; Testcontainers' Ryuk removes it when the JVM exits.
+        connectToDockerOneProcessAtATime();
         POSTGRES.start();
+    }
+
+    /**
+     * Connects Testcontainers to Docker while no other test process does: on Windows, processes that connect at the
+     * same moment may find no Docker environment, which fails every test of the process.
+     */
+    private static void connectToDockerOneProcessAtATime() {
+        try (var channel = FileChannel.open(
+                        Path.of("target", "docker-connection.lock"),
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.WRITE);
+                var _ = channel.lock()) {
+            DockerClientFactory.instance().client();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot take turns connecting to Docker", e);
+        }
     }
 
     @DynamicPropertySource

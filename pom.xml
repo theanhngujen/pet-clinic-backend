@@ -30,6 +30,8 @@
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
+        <!-- Test classes are shared out over this many processes, each with its own application and PostgreSQL. -->
+        <surefire.forkCount>4</surefire.forkCount>
     </properties>
 
     <dependencyManagement>
@@ -148,6 +150,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
+                    <forkCount>${surefire.forkCount}</forkCount>
+                    <reuseForks>true</reuseForks>
                 </configuration>
             </plugin>
             <plugin>
