@@ -17,6 +17,7 @@ public final class VisitsApi {
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
     static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
+    static final String PET_VISITS = "/api/v1/pets/{id}/visits";
     static final String PET_VACCINATIONS = "/api/v1/pets/{id}/vaccinations";
 
     private VisitsApi() {}
@@ -85,6 +86,57 @@ public final class VisitsApi {
         requestCompleteVisit(staffMember, visitId).expectStatus().isOk();
     }
 
+    /** A Medical Record with every part written, Internal Note included. */
+    static Map<String, Object> medicalRecord(String diagnosis, long version) {
+        return Map.of(
+                "symptoms",
+                "Itching behind the ears",
+                "diagnosis",
+                diagnosis,
+                "treatmentPlan",
+                "Ear drops twice a day for a week",
+                "internalNote",
+                "Customer seemed unsure about the diet",
+                "version",
+                version);
+    }
+
+    static ResponseSpec requestWriteMedicalRecord(
+            RestTestClient veterinarian, UUID visitId, Map<String, Object> medicalRecord) {
+        return veterinarian
+                .put()
+                .uri(VISIT + "/medical-record", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(medicalRecord)
+                .exchange();
+    }
+
+    /** Writes the Medical Record of a Visit at this version and returns the new one, failing the test if refused. */
+    public static long writeMedicalRecord(RestTestClient veterinarian, UUID visitId, String diagnosis, long version) {
+        return requestWriteMedicalRecord(veterinarian, visitId, medicalRecord(diagnosis, version))
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
+    static ResponseSpec requestAddAddendum(RestTestClient veterinarian, UUID visitId, Map<String, Object> addendum) {
+        return veterinarian
+                .post()
+                .uri(VISIT + "/addenda", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(addendum)
+                .exchange();
+    }
+
+    /** Adds an Addendum to the locked Medical Record of a Visit, failing the test if it is refused. */
+    public static void addAddendum(RestTestClient veterinarian, UUID visitId, String text) {
+        requestAddAddendum(veterinarian, visitId, Map.of("text", text))
+                .expectStatus()
+                .isCreated();
+    }
+
     static ResponseSpec requestAddService(RestTestClient staffMember, UUID visitId, UUID serviceId) {
         return requestAddService(staffMember, visitId, Map.of("serviceId", serviceId));
     }
@@ -142,6 +194,10 @@ public final class VisitsApi {
         requestPrescribe(veterinarian, visitId, medicineId, dosage, quantity)
                 .expectStatus()
                 .isCreated();
+    }
+
+    static ResponseSpec requestPetVisits(RestTestClient staffMember, UUID petId) {
+        return staffMember.get().uri(PET_VISITS, petId).exchange();
     }
 
     static ResponseSpec requestPrescription(RestTestClient staffMember, UUID visitId) {

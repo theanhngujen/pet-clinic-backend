@@ -2,16 +2,20 @@ package vn.phsms.visits.controller;
 
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
+import vn.phsms.visits.dto.AddAddendumRequest;
 import vn.phsms.visits.dto.RecordWeightRequest;
 import vn.phsms.visits.dto.VisitResponse;
+import vn.phsms.visits.dto.WriteMedicalRecordRequest;
 import vn.phsms.visits.service.VisitService;
 
 /** One Visit, as the staff of its Clinic reach it. */
@@ -32,6 +36,22 @@ class VisitController {
     @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     VisitResponse recordWeight(@PathVariable UUID id, @Valid @RequestBody RecordWeightRequest request) {
         return VisitResponse.of(visits.recordWeight(currentActor.get(), id, request.weightKg(), request.version()));
+    }
+
+    /** Allowed to the Veterinarian assigned to the Visit until it is completed, which locks the Medical Record. */
+    @PutMapping("/medical-record")
+    @PreAuthorize("hasRole('VETERINARIAN')")
+    VisitResponse writeMedicalRecord(@PathVariable UUID id, @Valid @RequestBody WriteMedicalRecordRequest request) {
+        return VisitResponse.of(
+                visits.writeMedicalRecord(currentActor.get(), id, request.medicalRecord(), request.version()));
+    }
+
+    /** Allowed to any Veterinarian of the Clinic once the Visit is completed. Answers the Visit with every Addendum. */
+    @PostMapping("/addenda")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('VETERINARIAN')")
+    VisitResponse addAddendum(@PathVariable UUID id, @Valid @RequestBody AddAddendumRequest request) {
+        return VisitResponse.of(visits.addAddendum(currentActor.get(), id, request.text()));
     }
 
     /** Needs a recorded weight. The Appointment that started the Visit, if any, becomes Completed shortly after. */

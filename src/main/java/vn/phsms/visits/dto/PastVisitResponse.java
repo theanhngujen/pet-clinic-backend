@@ -3,11 +3,12 @@ package vn.phsms.visits.dto;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import vn.phsms.visits.service.OwnPetHistoryService.PastVisit;
 
 /**
- * A completed Visit of a Pet as its Customer sees it: when it was, at which Clinic, and the Services performed, with
- * the names they had then.
+ * A completed Visit of a Pet as its Customer sees it: when it was, at which Clinic, the diagnosis, which is null when
+ * none was written, and the Services performed, with the names they had then. It never shows the Internal Note.
  */
 public record PastVisitResponse(
         UUID id,
@@ -15,6 +16,7 @@ public record PastVisitResponse(
         String clinicName,
         Instant startedAt,
         Instant completedAt,
+        @Nullable String diagnosis,
         List<PerformedService> services) {
 
     public static PastVisitResponse of(PastVisit past) {
@@ -25,6 +27,7 @@ public record PastVisitResponse(
                 past.clinicName(),
                 visit.startedAt(),
                 visit.completedAt().orElseThrow(),
+                visit.medicalRecord().diagnosis(),
                 past.servicesPerformed().stream()
                         .map(performed -> new PerformedService(performed.serviceId(), performed.serviceName()))
                         .toList());

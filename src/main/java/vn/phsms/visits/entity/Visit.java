@@ -1,15 +1,21 @@
 package vn.phsms.visits.entity;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,6 +67,23 @@ public class Visit {
 
     private @Nullable Instant completedAt;
 
+    private @Nullable String symptoms;
+
+    private @Nullable String diagnosis;
+
+    private @Nullable String treatmentPlan;
+
+    private @Nullable String internalNote;
+
+    /**
+     * In the order they were added. Only ever appended to: the database lets the application insert Addenda but never
+     * update or delete them, so replacing this list would fail.
+     */
+    @ElementCollection
+    @CollectionTable(schema = "visits", name = "addendum", joinColumns = @JoinColumn(name = "visit_id"))
+    @OrderColumn(name = "position")
+    private List<Addendum> addenda = new ArrayList<>();
+
     protected Visit() {
         // For JPA.
     }
@@ -106,10 +129,48 @@ public class Visit {
      */
     public void recordWeight(BigDecimal weightKg, long expectedVersion) {
         requireOpen();
-        if (version == null || version != expectedVersion) {
-            throw new ConcurrentModificationException();
-        }
+        requireVersion(expectedVersion);
         this.weightKg = weightKg.setScale(WEIGHT_DECIMALS, RoundingMode.UNNECESSARY);
+    }
+
+    /**
+     * Replaces the Medical Record, provided the edit is based on the version that is stored; otherwise another change
+     * came first and this one fails with concurrent-modification. Only the assigned Veterinarian writes it: anyone else
+     * fails with not-assigned-veterinarian. Fails with medical-record-locked once the Visit is completed: from then on
+     * only Addenda can be added.
+     */
+    public void writeMedicalRecord(UUID writtenBy, MedicalRecord medicalRecord, long expectedVersion) {
+        if (!writtenBy.equals(veterinarianId)) {
+            throw new DomainException(
+                    "not-assigned-veterinarian",
+                    HttpStatus.FORBIDDEN,
+                    "Only the Veterinarian assigned to Visit " + id + " writes its Medical Record");
+        }
+        if (state != VisitState.OPEN) {
+            throw new DomainException(
+                    "medical-record-locked",
+                    HttpStatus.CONFLICT,
+                    "The Medical Record of Visit " + id + " is locked since the Visit was completed");
+        }
+        requireVersion(expectedVersion);
+        this.symptoms = medicalRecord.symptoms();
+        this.diagnosis = medicalRecord.diagnosis();
+        this.treatmentPlan = medicalRecord.treatmentPlan();
+        this.internalNote = medicalRecord.internalNote();
+    }
+
+    /**
+     * Adds an Addendum to the locked Medical Record, written by this Veterinarian now. Fails with
+     * medical-record-not-locked while the Visit is open: until then the Medical Record itself is written.
+     */
+    public void addAddendum(UUID authorId, String text, Instant now) {
+        if (state == VisitState.OPEN) {
+            throw new DomainException(
+                    "medical-record-not-locked",
+                    HttpStatus.CONFLICT,
+                    "The Medical Record of Visit " + id + " takes Addenda only once the Visit is completed");
+        }
+        addenda.add(new Addendum(authorId, text, now));
     }
 
     /** Completes it. Fails with visit-not-open when it already is, and with weight-not-recorded without a weight. */
@@ -201,6 +262,12 @@ public class Visit {
         }
     }
 
+    private void requireVersion(long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
+    }
+
     private void requireOpen() {
         if (state != VisitState.OPEN) {
             throw new DomainException(
@@ -252,6 +319,15 @@ public class Visit {
 
     public Optional<Instant> completedAt() {
         return Optional.ofNullable(completedAt);
+    }
+
+    public MedicalRecord medicalRecord() {
+        return new MedicalRecord(symptoms, diagnosis, treatmentPlan, internalNote);
+    }
+
+    /** The Addenda of the locked Medical Record, in the order they were added. */
+    public List<Addendum> addenda() {
+        return List.copyOf(addenda);
     }
 
     /** The optimistic-lock version, which grows with every change. */
