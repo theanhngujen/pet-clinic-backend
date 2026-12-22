@@ -17,14 +17,6 @@ public record WriteMedicalRecordRequest(
         @NotNull Long version) {
 
     public MedicalRecord medicalRecord() {
-        return new MedicalRecord(
-                writtenOrNull(symptoms),
-                writtenOrNull(diagnosis),
-                writtenOrNull(treatmentPlan),
-                writtenOrNull(internalNote));
-    }
-
-    private static @Nullable String writtenOrNull(@Nullable String part) {
-        return part == null || part.isBlank() ? null : part;
+        return new MedicalRecord(symptoms, diagnosis, treatmentPlan, internalNote);
     }
 }
