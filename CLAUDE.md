@@ -8,7 +8,7 @@ Before the first commit of a `feat` or `fix`, or of any change under `src/main`,
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues for theanhngujen/pet-clinic-backend, managed with the gh CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues for theanhngujen/pet-clinic-backend, managed with the gh CLI. Before starting a ticket, and again before opening its pull request, follow `docs/agents/issue-tracker.md`: it has the steps for each.
 
 ### Triage labels
 
