@@ -1,5 +1,6 @@
 package vn.phsms.visits;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.SERVICE;
 import static vn.phsms.catalog.CatalogApi.createService;
@@ -23,12 +24,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 /** Every test starts with an open walk-in Visit whose weight is not recorded yet. */
@@ -147,6 +151,25 @@ class AddServicesPerformedTest extends ApiTest {
                 .isEqualTo(fixedPrice.toString())
                 .jsonPath("$[1].price")
                 .isEqualTo(150_000);
+    }
+
+    @RepeatedTest(5)
+    void grooming_service_added_while_the_weight_is_corrected_takes_the_price_of_the_new_weight() throws Exception {
+        // given
+        var grooming = createGroomingService();
+        var version = recordWeight(staffMember, visitId, 4.35);
+        Callable<String> adding = () -> statusOf(requestAddService(staffMember, visitId, grooming));
+        Callable<String> correcting = () -> statusOf(requestRecordWeight(staffMember, visitId, 20, version));
+
+        // when
+        var answers = atOnce(List.of(adding, correcting));
+
+        // then
+        assertThat(answers).containsExactly("201 CREATED", "200 OK");
+        requestServicesPerformed(staffMember, visitId)
+                .expectBody()
+                .jsonPath("$[0].price")
+                .isEqualTo(200_000);
     }
 
     @Test
@@ -314,6 +337,10 @@ class AddServicesPerformedTest extends ApiTest {
         // then
         expectForbidden(add);
         expectForbidden(list);
+    }
+
+    private static String statusOf(ResponseSpec response) {
+        return response.returnResult(String.class).getStatus().toString();
     }
 
     /** A grooming Service at 100,000 VND below 5 kg, 150,000 VND below 15 kg, and 200,000 VND from 15 kg up. */

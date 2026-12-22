@@ -8,14 +8,9 @@ import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
 import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -171,25 +166,6 @@ public final class SchedulingApi {
     static String stateOrCodeOf(ResponseSpec response) {
         var answer = response.returnResult(StateOrCode.class).getResponseBody();
         return answer.code() == null ? answer.state() : answer.code();
-    }
-
-    /** Runs the requests on one thread each, started together, and returns their results. */
-    static List<String> atOnce(List<Callable<String>> requests) throws Exception {
-        var start = new CyclicBarrier(requests.size());
-        try (var threads = Executors.newFixedThreadPool(requests.size())) {
-            var running = new ArrayList<Future<String>>();
-            for (var request : requests) {
-                running.add(threads.submit(() -> {
-                    start.await();
-                    return request.call();
-                }));
-            }
-            var results = new ArrayList<String>();
-            for (var result : running) {
-                results.add(result.get());
-            }
-            return results;
-        }
     }
 
     /** Fails the test unless the 08:00 and 08:30 Time Slots of Tuesday 2 June 2026 have these remaining capacities. */
