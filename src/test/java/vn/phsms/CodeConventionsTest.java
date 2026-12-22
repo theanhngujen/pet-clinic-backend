@@ -21,6 +21,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -41,14 +43,24 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.core.support.RepositoryFactorySupport;
+import org.springframework.jdbc.core.JdbcOperations;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.shared.JobsDatabase;
 import vn.phsms.support.PostgresImage;
 
 /** Checks the mechanical rules of CONTRIBUTING.md, so they never depend on a reviewer noticing. */
@@ -102,6 +114,19 @@ class CodeConventionsTest {
                 .should(holdNoJpaEntityOrEmbeddable())
                 .because("CONTRIBUTING.md › Java: DTOs are Java records, mapped by hand")
                 .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    /**
+     * Spring injects the application pool when a job asks for a repository, a service or a transaction manager without
+     * {@code @JobsDatabase}, and every other test still passes.
+     */
+    @Test
+    void scheduled_jobs_reach_their_records_on_the_jobs_connection_pool() {
+        classes()
+                .that(haveAScheduledMethod())
+                .should(takeDatabaseAccessOnlyFromTheJobsPool())
+                .because("CONTRIBUTING.md › Java: a job uses the jobs connection pool and the facades of other modules")
                 .check(CLASSES);
     }
 
@@ -302,6 +327,44 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static DescribedPredicate<JavaClass> haveAScheduledMethod() {
+        return DescribedPredicate.describe(
+                "have a @Scheduled method",
+                type -> type.getMethods().stream().anyMatch(method -> method.isAnnotatedWith(Scheduled.class)));
+    }
+
+    /** Looks at what the constructor takes, since fields are never injected. */
+    private static ArchCondition<JavaClass> takeDatabaseAccessOnlyFromTheJobsPool() {
+        var databaseAccess = List.of(
+                DataSource.class,
+                EntityManager.class,
+                EntityManagerFactory.class,
+                JdbcClient.class,
+                JdbcOperations.class,
+                RepositoryFactorySupport.class,
+                TransactionManager.class,
+                TransactionOperations.class);
+        return new ArchCondition<>("take database access only from the jobs pool") {
+            @Override
+            public void check(JavaClass job, ConditionEvents events) {
+                for (var constructor : job.getConstructors()) {
+                    for (var parameter : constructor.getParameters()) {
+                        var type = parameter.getRawType();
+                        var onApplicationPool = type.isAssignableTo(Repository.class)
+                                || type.isAnnotatedWith(Service.class)
+                                        && !type.getSimpleName().endsWith("Facade")
+                                || databaseAccess.stream().anyMatch(type::isAssignableTo)
+                                        && !parameter.isAnnotatedWith(JobsDatabase.class);
+                        if (onApplicationPool) {
+                            events.add(SimpleConditionEvent.violated(
+                                    job, job.getName() + " takes " + type.getName() + " on the application pool"));
+                        }
+                    }
+                }
+            }
+        };
     }
 
     /** The fields of every type a controller reads as a request body, and of the types nested in them. */
