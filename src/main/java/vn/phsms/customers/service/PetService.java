@@ -71,6 +71,12 @@ public class PetService {
         return pets.findAllById(ids).stream().collect(Collectors.toMap(Pet::id, Pet::name));
     }
 
+    /** The name of each of these Pets that is active by its id, whoever their Customer is. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesOfActive(Collection<UUID> ids) {
+        return pets.findByIdInAndStatus(ids, PetStatus.ACTIVE).stream().collect(Collectors.toMap(Pet::id, Pet::name));
+    }
+
     /** Adds a Pet to this Customer, who may have no Customer Account; fails with customer-not-found. */
     @Transactional
     public Pet addToCustomer(UUID customerId, PetDetails details) {

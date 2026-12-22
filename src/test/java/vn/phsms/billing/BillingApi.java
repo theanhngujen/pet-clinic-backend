@@ -101,7 +101,7 @@ public final class BillingApi {
         return staffMember.delete().uri(INVOICE, invoiceId).exchange();
     }
 
-    static ResponseSpec requestOwnInvoices(RestTestClient customer) {
+    public static ResponseSpec requestOwnInvoices(RestTestClient customer) {
         return customer.get().uri(OWN_INVOICES).exchange();
     }
 

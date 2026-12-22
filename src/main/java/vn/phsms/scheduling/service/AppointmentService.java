@@ -194,6 +194,13 @@ public class AppointmentService {
                 clinicId, date.atStartOfDay(), date.plusDays(1).atStartOfDay()));
     }
 
+    /** The Appointments of every Clinic on this date that are still Booked, earliest first. */
+    @Transactional(readOnly = true)
+    public List<Appointment> bookedOn(LocalDate date) {
+        return appointments.findBookedStartingWithin(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+    }
+
     /** Books the Appointment and takes its place in the Time Slot, if the Clinic offers it and it is not full. */
     private Appointment book(
             UUID customerId,

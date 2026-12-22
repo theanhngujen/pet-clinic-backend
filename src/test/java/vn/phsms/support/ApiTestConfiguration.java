@@ -29,6 +29,7 @@ class ApiTestConfiguration {
     }
 
     @Bean
+    @Primary
     FakePushSender fakePushSender() {
         return new FakePushSender();
     }

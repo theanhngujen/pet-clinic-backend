@@ -64,7 +64,7 @@ public final class SchedulingApi {
     }
 
     /** Books an Appointment and returns its id, failing the test if it is refused. */
-    static UUID bookAppointment(
+    public static UUID bookAppointment(
             RestTestClient customer, UUID petId, UUID clinicId, UUID serviceCategoryId, String startsAt) {
         return requestBookAppointment(customer, petId, clinicId, serviceCategoryId, startsAt)
                 .expectStatus()
@@ -200,7 +200,7 @@ public final class SchedulingApi {
     }
 
     /** Cancels an Appointment as the signed-in Customer. */
-    static ResponseSpec requestCancelOwnAppointment(RestTestClient customer, UUID appointmentId) {
+    public static ResponseSpec requestCancelOwnAppointment(RestTestClient customer, UUID appointmentId) {
         return customer.post()
                 .uri(OWN_APPOINTMENTS + "/{id}/cancel", appointmentId)
                 .exchange();
