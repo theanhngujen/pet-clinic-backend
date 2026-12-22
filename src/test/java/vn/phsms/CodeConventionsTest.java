@@ -118,6 +118,32 @@ class CodeConventionsTest {
     }
 
     /**
+     * Spring runs every fixedDelay job on the one thread of the scheduler, and each other run on a thread of its own.
+     */
+    @Test
+    void a_slow_scheduled_job_holds_up_no_other() {
+        methods()
+                .that()
+                .areAnnotatedWith(Scheduled.class)
+                .should(leaveTheSchedulerThreadFree())
+                .because("CONTRIBUTING.md › Java: a job runs at a fixedRate")
+                .check(CLASSES);
+    }
+
+    /** The fakes are what shows the mistake: a call inside a transaction works until the real service is slow. */
+    @Test
+    void fakes_of_external_services_refuse_calls_inside_a_transaction() {
+        methods()
+                .that()
+                .areDeclaredInClassesThat()
+                .resideInAPackage("vn.phsms.support.fakes")
+                .and(implementAnInterfaceOfTheApplication())
+                .should(refuseToRunInsideATransaction())
+                .because("CONTRIBUTING.md › Java: an external service is called with no transaction open")
+                .check(CLASSES);
+    }
+
+    /**
      * Spring injects the application pool when a job asks for a repository, a service or a transaction manager without
      * {@code @JobsDatabase}, and every other test still passes.
      */
@@ -327,6 +353,45 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    private static DescribedPredicate<JavaMethod> implementAnInterfaceOfTheApplication() {
+        return DescribedPredicate.describe(
+                "implement an interface of the application",
+                method -> method.getOwner().getAllRawInterfaces().stream()
+                        .filter(type -> type.getPackageName().startsWith("vn.phsms"))
+                        .anyMatch(type -> type.tryGetMethod(
+                                        method.getName(),
+                                        method.getRawParameterTypes().stream()
+                                                .map(JavaClass::getName)
+                                                .toArray(String[]::new))
+                                .isPresent()));
+    }
+
+    private static ArchCondition<JavaMethod> refuseToRunInsideATransaction() {
+        return new ArchCondition<>("call ExternalCall.refuseInsideTransaction") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                if (method.getMethodCallsFromSelf().stream()
+                        .noneMatch(call -> call.getName().equals("refuseInsideTransaction"))) {
+                    events.add(SimpleConditionEvent.violated(
+                            method, method.getFullName() + " accepts a call inside a transaction"));
+                }
+            }
+        };
+    }
+
+    private static ArchCondition<JavaMethod> leaveTheSchedulerThreadFree() {
+        return new ArchCondition<>("run at a fixedRate") {
+            @Override
+            public void check(JavaMethod job, ConditionEvents events) {
+                var annotation = job.getAnnotationOfType(Scheduled.class);
+                if (annotation.fixedDelay() >= 0
+                        || !annotation.fixedDelayString().isEmpty()) {
+                    events.add(SimpleConditionEvent.violated(job, job.getFullName() + " runs at a fixedDelay"));
+                }
+            }
+        };
     }
 
     private static DescribedPredicate<JavaClass> haveAScheduledMethod() {

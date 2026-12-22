@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
@@ -80,6 +81,25 @@ class RefuseLooselyTypedInputTest extends ApiTest {
 
         // then
         response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("invalid-request");
+    }
+
+    /** Spring reads and writes XML as soon as a dependency brings an XML library, with none of the rules above. */
+    @Test
+    void body_in_xml_is_refused() {
+        // when
+        var response = asFirstAdmin()
+                .post()
+                .uri(ProbeController.TYPED_INPUT_PATH + "?date=2026-06-02")
+                .contentType(MediaType.APPLICATION_XML)
+                .body("<TypedInput><number>2</number></TypedInput>")
+                .exchange();
+
+        // then
+        response.expectStatus()
+                .isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("unsupported-media-type");
     }
 
     private ResponseSpec send(String date, String body) {
