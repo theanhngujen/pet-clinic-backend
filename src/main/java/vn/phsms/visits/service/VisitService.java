@@ -30,7 +30,7 @@ import vn.phsms.visits.repository.PrescribedMedicineRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
-/** Visits, as the staff of their Clinic reach them. */
+/** Visits, as the staff of their Clinic reach them, and the history of a Pet, as staff of every Clinic read it. */
 @Service
 public class VisitService {
 

@@ -7,7 +7,7 @@ import vn.phsms.visits.entity.MedicalRecord;
 
 /**
  * The whole Medical Record of a Visit, which replaces what was written before, and the {@code version} of the Visit the
- * client last read. A part left out or null is not written yet.
+ * client last read. A part left out, null or blank is not written yet.
  */
 public record WriteMedicalRecordRequest(
         @Size(max = 4000) @Nullable String symptoms,
@@ -17,6 +17,14 @@ public record WriteMedicalRecordRequest(
         @NotNull Long version) {
 
     public MedicalRecord medicalRecord() {
-        return new MedicalRecord(symptoms, diagnosis, treatmentPlan, internalNote);
+        return new MedicalRecord(
+                writtenOrNull(symptoms),
+                writtenOrNull(diagnosis),
+                writtenOrNull(treatmentPlan),
+                writtenOrNull(internalNote));
+    }
+
+    private static @Nullable String writtenOrNull(@Nullable String part) {
+        return part == null || part.isBlank() ? null : part;
     }
 }

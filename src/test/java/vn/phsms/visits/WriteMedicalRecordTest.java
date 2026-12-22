@@ -1,5 +1,6 @@
 package vn.phsms.visits;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.medicalRecord;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -143,6 +144,24 @@ class WriteMedicalRecordTest extends ApiTest {
                 .isEqualTo("validation-failed")
                 .jsonPath("$.errors[0].field")
                 .isEqualTo(part);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"symptoms", "diagnosis", "treatmentPlan", "internalNote"})
+    void blank_part_of_the_medical_record_is_not_written(String part) {
+        // given
+        var medicalRecord = new HashMap<>(medicalRecord("Otitis externa", 0));
+        medicalRecord.put(part, " \n");
+
+        // when
+        var response = requestWriteMedicalRecord(veterinarian, visitId, medicalRecord);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.medicalRecord." + part)
+                .value(written -> assertThat(written).isNull());
     }
 
     @Test

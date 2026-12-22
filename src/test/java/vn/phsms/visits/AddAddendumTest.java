@@ -17,6 +17,7 @@ import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
@@ -119,13 +120,13 @@ class AddAddendumTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 4001})
-    void addendum_has_text_that_is_not_blank_and_at_most_4000_characters(int length) {
+    @MethodSource("refusedTexts")
+    void addendum_has_text_that_is_not_blank_and_at_most_4000_characters(String text) {
         // given
         completeVisit(staffMember, visitId);
 
         // when
-        var response = requestAddAddendum(veterinarian, visitId, Map.of("text", " ".repeat(length)));
+        var response = requestAddAddendum(veterinarian, visitId, Map.of("text", text));
 
         // then
         response.expectStatus()
@@ -135,6 +136,10 @@ class AddAddendumTest extends ApiTest {
                 .isEqualTo("validation-failed")
                 .jsonPath("$.errors[0].field")
                 .isEqualTo("text");
+    }
+
+    static List<String> refusedTexts() {
+        return List.of("", " ", "a".repeat(4001));
     }
 
     @Test
