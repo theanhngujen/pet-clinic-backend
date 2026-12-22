@@ -23,6 +23,7 @@ public final class FakeFirebaseTokenVerifier implements FirebaseTokenVerifier {
 
     @Override
     public Optional<String> verifiedPhoneNumber(String idToken) {
+        ExternalCall.refuseInsideTransaction();
         return Optional.ofNullable(phoneNumbersByToken.get(idToken));
     }
 

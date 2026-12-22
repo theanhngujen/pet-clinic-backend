@@ -77,12 +77,14 @@ Refs #14
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
 - A change another module makes in reply travels as a domain event (ADR 0004): a record in the publishing module's root package, such as `VisitCompleted`, received with `@ApplicationModuleListener`. The listener runs on another thread after the publishing transaction commits. It may receive the same event twice: `FailedEventRetry` publishes a failed one again every minute, and a start of the application publishes those a stop cut off. A second delivery changes nothing, as in `AppointmentService.completeAfterVisit`.
-- A scheduled job reads and changes its own module's records on the jobs connection pool: it takes its repositories from the `@JobsDatabase JpaRepositoryFactory` and opens its transaction with the `@JobsDatabase PlatformTransactionManager`, as `NoShowJob` does. It reads another module through that module's facade (ADR 0004), which uses the application pool, before it opens its own transaction. A migration grants `phsms_jobs` what the job reads and writes. Every job first runs after `phsms.jobs.initial-delay`, under a `@SchedulerLock`, and a second run changes nothing.
+- A scheduled job reads and changes its own module's records on the jobs connection pool: it takes its repositories from the `@JobsDatabase JpaRepositoryFactory` and opens its transaction with the `@JobsDatabase PlatformTransactionManager`, as `NoShowJob` does. It reads another module through that module's facade (ADR 0004), which uses the application pool, before it opens its own transaction. A migration grants `phsms_jobs` what the job reads and writes. Every job runs at a `fixedRate`, which gives each run its own thread, so a slow job holds up no other. It first runs after `phsms.jobs.initial-delay`, under a `@SchedulerLock`, and a second run changes nothing.
+- Call an external service, such as Firebase or PayOS, with no transaction open, so a slow one keeps no database connection busy: read in one transaction, call, then record the result in another, as `NotificationDelivery` does. A listener that calls one takes `@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)`, as `InvoiceReadyListener` does.
 - Expose an entity's `@Version` under another name, such as `savedVersion()`: Spring Data calls a method named after the field to tell new entities from saved ones.
 
 ### Tests
 
 - Test through the REST API against PostgreSQL in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
+- Every fake of an external service starts each call with `ExternalCall.refuseInsideTransaction()`.
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.
 - Separate each test into given, when, and then sections.
@@ -94,7 +96,7 @@ Refs #14
 - A lock or other guard against a race has a test that sends the racing requests with `ApiTest.atOnce` and fails without the guard. If it passes without the guard, race more records at once, as `MarkNoShowsTest` does. When no response can show the race, say so in the pull request.
 - A test of one constraint sends a value that breaks only that constraint: 4001 letters for a maximum length, since 4001 spaces are refused as blank already.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
-- To run one test class from PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. Its result is in `target/surefire-reports/<package>.<test class>.txt`.
+- `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) runs these test classes and prints only failures and totals; without arguments it runs `verify`. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
 
 ### Logging

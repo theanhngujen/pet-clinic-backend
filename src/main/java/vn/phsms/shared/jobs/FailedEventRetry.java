@@ -20,7 +20,7 @@ class FailedEventRetry {
         this.failedEvents = failedEvents;
     }
 
-    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedDelayString = "PT1M")
+    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedRateString = "PT1M")
     @SchedulerLock(name = "retry-failed-events")
     void retry() {
         failedEvents.resubmit(ResubmissionOptions.defaults());
