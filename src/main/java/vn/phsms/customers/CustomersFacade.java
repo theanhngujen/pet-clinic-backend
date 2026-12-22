@@ -103,6 +103,11 @@ public class CustomersFacade {
         return customers.namesOf(customerIds);
     }
 
+    /** The phone number of each of these Customers by their id, in E.164 form. Only for staff, and never logged. */
+    public Map<UUID, String> phoneNumbers(Collection<UUID> customerIds) {
+        return customers.phoneNumbersOf(customerIds);
+    }
+
     /** The current name of each of these Pets that is active by its id: the others get no reminders. */
     public Map<UUID, String> activePetNames(Collection<UUID> petIds) {
         return pets.namesOfActive(petIds);

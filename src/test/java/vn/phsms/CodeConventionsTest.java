@@ -54,6 +54,7 @@ import org.springframework.data.repository.core.support.RepositoryFactorySupport
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionManager;
 import org.springframework.transaction.support.TransactionOperations;
@@ -144,13 +145,13 @@ class CodeConventionsTest {
     }
 
     /**
-     * Spring injects the application pool when a job asks for a repository, a service or a transaction manager without
-     * {@code @JobsDatabase}, and every other test still passes.
+     * Spring injects the application pool when a job, or a component it takes, asks for a repository, a service or a
+     * transaction manager without {@code @JobsDatabase}, and every other test still passes.
      */
     @Test
     void scheduled_jobs_reach_their_records_on_the_jobs_connection_pool() {
         classes()
-                .that(haveAScheduledMethod())
+                .that(areScheduledJobsOrComponentsTheyTake())
                 .should(takeDatabaseAccessOnlyFromTheJobsPool())
                 .because("CONTRIBUTING.md › Java: a job uses the jobs connection pool and the facades of other modules")
                 .check(CLASSES);
@@ -394,10 +395,22 @@ class CodeConventionsTest {
         };
     }
 
-    private static DescribedPredicate<JavaClass> haveAScheduledMethod() {
-        return DescribedPredicate.describe(
-                "have a @Scheduled method",
-                type -> type.getMethods().stream().anyMatch(method -> method.isAnnotatedWith(Scheduled.class)));
+    private static DescribedPredicate<JavaClass> areScheduledJobsOrComponentsTheyTake() {
+        var found = new HashSet<JavaClass>();
+        CLASSES.stream()
+                .filter(type -> type.getMethods().stream().anyMatch(method -> method.isAnnotatedWith(Scheduled.class)))
+                .forEach(job -> addWithComponentsTaken(job, found));
+        return DescribedPredicate.describe("are scheduled jobs or components they take", found::contains);
+    }
+
+    /** Facades are {@code @Service}, not {@code @Component}: they use the application pool, as they may. */
+    private static void addWithComponentsTaken(JavaClass type, Set<JavaClass> found) {
+        if (found.add(type)) {
+            type.getConstructors().stream()
+                    .flatMap(constructor -> constructor.getRawParameterTypes().stream())
+                    .filter(taken -> taken.isAnnotatedWith(Component.class))
+                    .forEach(taken -> addWithComponentsTaken(taken, found));
+        }
     }
 
     /** Looks at what the constructor takes, since fields are never injected. */

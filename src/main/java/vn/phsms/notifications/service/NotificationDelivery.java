@@ -18,7 +18,7 @@ import vn.phsms.notifications.repository.SentNotificationRepository;
 
 /**
  * Sends a Customer each notification once, on the connection pool of the repositories and transaction manager it is
- * given: the reminder job runs on the jobs pool and the listeners of domain events on the application pool. No
+ * given: the reminder jobs run on the jobs pool and the listeners of domain events on the application pool. No
  * transaction is open while Firebase is asked, which may take long when it is unavailable, so the caller opens none.
  */
 class NotificationDelivery {
@@ -45,9 +45,9 @@ class NotificationDelivery {
     }
 
     /**
-     * Notifies this Customer of the Appointment or Invoice with the id {@code subjectId}, in the language of their app.
-     * Does nothing when they were notified of it before or have no device, and removes a device that notifications no
-     * longer reach. Fails with {@link PushFailedException} when a later attempt may work.
+     * Notifies this Customer of the Appointment, Invoice or Vaccination with the id {@code subjectId}, in the language
+     * of their app. Does nothing when they were notified of it before or have no device, and removes a device that
+     * notifications no longer reach. Fails with {@link PushFailedException} when a later attempt may work.
      *
      * <p>It is recorded once Firebase took it, so a stop of the application in between sends it again rather than
      * never.

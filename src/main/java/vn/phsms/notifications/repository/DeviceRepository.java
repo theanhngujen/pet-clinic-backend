@@ -1,6 +1,8 @@
 package vn.phsms.notifications.repository;
 
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,6 +20,10 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
     void lockForRegistration();
 
     Optional<Device> findByCustomerId(UUID customerId);
+
+    /** The ids of those of these Customers who have a device, so notifications can reach them. */
+    @Query("select device.customerId from Device device where device.customerId in :customerIds")
+    Set<UUID> findCustomerIdsWithDevice(Collection<UUID> customerIds);
 
     /** Deletes the device of this Customer and the one with this push token, whoever registered it. */
     @Modifying

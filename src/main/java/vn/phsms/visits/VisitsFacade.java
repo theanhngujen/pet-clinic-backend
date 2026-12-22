@@ -1,7 +1,10 @@
 package vn.phsms.visits;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import vn.phsms.visits.service.VaccinationRecordService;
 import vn.phsms.visits.service.VisitService;
 
 /** What other modules may ask of the visits module. */
@@ -9,9 +12,11 @@ import vn.phsms.visits.service.VisitService;
 public class VisitsFacade {
 
     private final VisitService visits;
+    private final VaccinationRecordService vaccinationRecords;
 
-    VisitsFacade(VisitService visits) {
+    VisitsFacade(VisitService visits, VaccinationRecordService vaccinationRecords) {
         this.visits = visits;
+        this.vaccinationRecords = vaccinationRecords;
     }
 
     /**
@@ -30,5 +35,14 @@ public class VisitsFacade {
      */
     public VisitToInvoice toInvoice(UUID visitId) {
         return visits.toInvoice(visitId);
+    }
+
+    /**
+     * The Vaccinations of every Clinic whose Next Due Date is from {@code from} to {@code to}, both included, earliest
+     * due first. Superseded ones are left out; those of Pets that are no longer active are not. Not limited to a
+     * Clinic: the caller checks who may see them.
+     */
+    public List<DueVaccination> vaccinationsDue(LocalDate from, LocalDate to) {
+        return vaccinationRecords.dueWithin(from, to);
     }
 }

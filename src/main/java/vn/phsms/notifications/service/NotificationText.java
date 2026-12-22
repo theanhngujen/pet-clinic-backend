@@ -1,5 +1,6 @@
 package vn.phsms.notifications.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import vn.phsms.notifications.entity.Language;
@@ -26,6 +27,23 @@ final class NotificationText {
                 new PushMessage(
                         "Appointment tomorrow",
                         "%s has an Appointment at %s at %s on %s.".formatted(petName, clinicName, time, date));
+        };
+    }
+
+    static PushMessage vaccinationReminder(
+            Language language, String petName, String vaccineName, LocalDate nextDueDate) {
+        var date = DATE.format(nextDueDate);
+        return switch (language) {
+            case VIETNAMESE ->
+                new PushMessage(
+                        "Sắp đến ngày tiêm vắc-xin",
+                        "%s cần tiêm mũi %s tiếp theo vào ngày %s. Mở ứng dụng để đặt lịch hẹn."
+                                .formatted(petName, vaccineName, date));
+            case ENGLISH ->
+                new PushMessage(
+                        "Vaccination due soon",
+                        "%s is due for its next dose of %s on %s. Open the app to book an Appointment."
+                                .formatted(petName, vaccineName, date));
         };
     }
 

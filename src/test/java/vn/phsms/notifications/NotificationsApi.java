@@ -11,6 +11,8 @@ public final class NotificationsApi {
 
     static final String OWN_DEVICES = "/api/v1/customers/me/devices";
 
+    private static final String VACCINATION_CALLS = "/api/v1/clinics/{id}/vaccination-calls";
+
     private NotificationsApi() {}
 
     /** A push token no other test uses, so a test finds the notifications sent to its own devices. */
@@ -41,6 +43,10 @@ public final class NotificationsApi {
 
     static ResponseSpec requestUnregisterDevice(RestTestClient customer, UUID deviceId) {
         return customer.delete().uri(OWN_DEVICES + "/{id}", deviceId).exchange();
+    }
+
+    static ResponseSpec requestVaccinationCalls(RestTestClient staffMember, UUID clinicId) {
+        return staffMember.get().uri(VACCINATION_CALLS, clinicId).exchange();
     }
 
     /** The id of a device. */
