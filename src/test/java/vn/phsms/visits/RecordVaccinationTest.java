@@ -18,7 +18,6 @@ import static vn.phsms.visits.VisitsApi.requestPetVaccinations;
 import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.startVisit;
-import static vn.phsms.visits.VisitsApi.vaccinate;
 
 import java.time.Instant;
 import java.util.List;
@@ -199,24 +198,27 @@ class RecordVaccinationTest extends ApiTest {
     @Test
     void vaccine_billed_by_weight_tier_cannot_be_given_before_the_weight_is_recorded() {
         // given
-        var billedByWeight = createService(
-                        admin,
-                        weightTieredService(
-                                createUniqueServiceCategory(),
-                                uniqueServiceName(),
-                                List.of(weightTier("0", "10", 200_000), weightTierFrom("10", 300_000))))
-                .id();
-        var vaccineBilledByWeight = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, billedByWeight))
-                .id();
+        var vaccineBilledByWeight = createVaccineBilledByWeight();
 
         // when
-        var beforeWeight = requestVaccinate(veterinarian, visitId, vaccineBilledByWeight);
+        var response = requestVaccinate(veterinarian, visitId, vaccineBilledByWeight);
 
         // then
-        expectRefused(beforeWeight, 409, "weight-not-recorded");
+        expectRefused(response, 409, "weight-not-recorded");
         requestPetVaccinations(veterinarian, petId).expectBody().jsonPath("$").isEmpty();
+    }
+
+    @Test
+    void vaccine_billed_by_weight_tier_charges_the_price_for_the_weight_at_the_visit() {
+        // given
+        var vaccineBilledByWeight = createVaccineBilledByWeight();
         recordWeight(customerServiceStaff, visitId, 12.5);
-        vaccinate(veterinarian, visitId, vaccineBilledByWeight);
+
+        // when
+        var response = requestVaccinate(veterinarian, visitId, vaccineBilledByWeight);
+
+        // then
+        response.expectStatus().isCreated();
         requestServicesPerformed(customerServiceStaff, visitId)
                 .expectBody()
                 .jsonPath("$[0].price")
@@ -272,6 +274,19 @@ class RecordVaccinationTest extends ApiTest {
         // then
         expectForbidden(response);
         expectNoServicePerformed();
+    }
+
+    /** A Vaccine for dogs at 200,000 VND below 10 kg and 300,000 VND from 10 kg up. */
+    private UUID createVaccineBilledByWeight() {
+        var billedByWeight = createService(
+                        admin,
+                        weightTieredService(
+                                createUniqueServiceCategory(),
+                                uniqueServiceName(),
+                                List.of(weightTier("0", "10", 200_000), weightTierFrom("10", 300_000))))
+                .id();
+        return createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, billedByWeight))
+                .id();
     }
 
     private void expectNoServicePerformed() {

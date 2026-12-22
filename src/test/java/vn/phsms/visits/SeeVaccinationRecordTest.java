@@ -13,6 +13,7 @@ import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.visits.VisitsApi.requestOwnPetVaccinations;
 import static vn.phsms.visits.VisitsApi.requestPetVaccinations;
 import static vn.phsms.visits.VisitsApi.startVisit;
@@ -187,6 +188,22 @@ class SeeVaccinationRecordTest extends ApiTest {
                 .jsonPath("$[0].nextDueDate")
                 .isEqualTo("2027-06-01");
         expectRefused(unknownPet, 404, "pet-not-found");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mark-deceased", "mark-no-longer-owned"})
+    void vaccinations_of_a_pet_that_is_no_longer_active_stay_readable(String stateChange) {
+        // given
+        vaccinateAtNewVisit(createUniqueClinic(), petId, rabies);
+        requestMarkPet(customer(), petId, stateChange).expectStatus().isOk();
+
+        // when
+        var asCustomer = requestOwnPetVaccinations(customer(), petId);
+        var asStaff = requestPetVaccinations(asNewStaffMember("VETERINARIAN"), petId);
+
+        // then
+        asCustomer.expectStatus().isOk().expectBody().jsonPath("$.length()").isEqualTo(1);
+        asStaff.expectStatus().isOk().expectBody().jsonPath("$.length()").isEqualTo(1);
     }
 
     @Test

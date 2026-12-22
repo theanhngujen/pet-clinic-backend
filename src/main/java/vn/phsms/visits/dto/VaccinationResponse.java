@@ -3,7 +3,7 @@ package vn.phsms.visits.dto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import vn.phsms.visits.service.VaccinationService.RecordedVaccination;
+import vn.phsms.visits.service.VaccinationAtClinic;
 
 /**
  * A Vaccination of a Pet: when and where it was given, and the Vaccine with the name it had then. The Pet needs its
@@ -21,17 +21,17 @@ public record VaccinationResponse(
         LocalDate nextDueDate,
         boolean superseded) {
 
-    public static VaccinationResponse of(RecordedVaccination recorded) {
-        var vaccination = recorded.vaccination();
+    public static VaccinationResponse of(VaccinationAtClinic given) {
+        var vaccination = given.vaccination();
         return new VaccinationResponse(
                 vaccination.id(),
                 vaccination.visitId(),
-                recorded.clinicId(),
-                recorded.clinicName(),
+                given.clinicId(),
+                given.clinicName(),
                 vaccination.vaccineId(),
                 vaccination.vaccineName(),
                 vaccination.vaccinatedAt(),
                 vaccination.nextDueDate(),
-                recorded.superseded());
+                given.superseded());
     }
 }

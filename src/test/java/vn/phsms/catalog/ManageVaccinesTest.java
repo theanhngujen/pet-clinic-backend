@@ -272,6 +272,21 @@ class ManageVaccinesTest extends ApiTest {
                 .isEqualTo(serviceId.toString());
     }
 
+    @Test
+    void edit_that_keeps_a_service_deactivated_since_is_refused() {
+        // given
+        var admin = asFirstAdmin();
+        var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 365, serviceId));
+        requestDeactivate(admin, DEACTIVATE_SERVICE, serviceId).expectStatus().isOk();
+
+        // when
+        var response = requestEdit(
+                admin, VACCINE, vaccine.id(), vaccineEdit(uniqueVaccineName(), 365, serviceId), vaccine.version());
+
+        // then
+        expectRefused(response, 409, "service-deactivated");
+    }
+
     private UUID createUniqueService() {
         return createService(
                         asFirstAdmin(), fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 150_000))
