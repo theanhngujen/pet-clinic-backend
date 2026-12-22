@@ -1,6 +1,5 @@
 package vn.phsms.auth.controller;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +19,6 @@ class StaffSignInController {
         this.staffSignIn = staffSignIn;
     }
 
-    @SecurityRequirements
     @PostMapping("/sign-in")
     AccessTokenResponse signIn(@Valid @RequestBody StaffSignInRequest request) {
         return staffSignIn.signIn(request.username(), request.password());

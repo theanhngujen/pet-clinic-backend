@@ -1,6 +1,5 @@
 package vn.phsms.auth.controller;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +20,6 @@ class CustomerSignInController {
     }
 
     /** Exchanges a Firebase ID token for an access token of the API; the API never sends OTPs itself. */
-    @SecurityRequirements
     @PostMapping("/sign-in")
     AccessTokenResponse signIn(@Valid @RequestBody CustomerSignInRequest request) {
         return customerSignIn.signIn(request.idToken());
