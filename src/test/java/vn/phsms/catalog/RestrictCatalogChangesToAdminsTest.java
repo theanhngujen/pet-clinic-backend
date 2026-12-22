@@ -47,7 +47,7 @@ class RestrictCatalogChangesToAdminsTest extends ApiTest {
         var medicineName = uniqueMedicineName();
         var medicine = createMedicine(admin, medicine(medicineName, 1));
         var vaccineName = uniqueVaccineName();
-        var vaccine = createVaccine(admin, vaccine(vaccineName, "DOG", 365));
+        var vaccine = createVaccine(admin, vaccine(vaccineName, "DOG", 365, service.id()));
         var nonAdmin = signedInAs(role);
 
         // when
@@ -63,8 +63,13 @@ class RestrictCatalogChangesToAdminsTest extends ApiTest {
                 requestCreateMedicine(nonAdmin, medicine(uniqueMedicineName(), 1)),
                 requestEdit(nonAdmin, MEDICINE, medicine.id(), medicine(uniqueMedicineName(), 2), medicine.version()),
                 requestDeactivate(nonAdmin, DEACTIVATE_MEDICINE, medicine.id()),
-                requestCreateVaccine(nonAdmin, vaccine(uniqueVaccineName(), "DOG", 365)),
-                requestEdit(nonAdmin, VACCINE, vaccine.id(), vaccineEdit(uniqueVaccineName(), 28), vaccine.version()),
+                requestCreateVaccine(nonAdmin, vaccine(uniqueVaccineName(), "DOG", 365, service.id())),
+                requestEdit(
+                        nonAdmin,
+                        VACCINE,
+                        vaccine.id(),
+                        vaccineEdit(uniqueVaccineName(), 28, service.id()),
+                        vaccine.version()),
                 requestDeactivate(nonAdmin, DEACTIVATE_VACCINE, vaccine.id()));
 
         // then
@@ -81,7 +86,7 @@ class RestrictCatalogChangesToAdminsTest extends ApiTest {
         var admin = asFirstAdmin();
         var service = createService(admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 1));
         var medicine = createMedicine(admin, medicine(uniqueMedicineName(), 1));
-        var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "CAT", 21));
+        var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "CAT", 21, service.id()));
         var staffMember = signedInAs(role);
 
         // when
@@ -97,7 +102,7 @@ class RestrictCatalogChangesToAdminsTest extends ApiTest {
         var admin = asFirstAdmin();
         var service = createService(admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 1));
         var medicine = createMedicine(admin, medicine(uniqueMedicineName(), 1));
-        var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "CAT", 21));
+        var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "CAT", 21, service.id()));
         var customer = signedInAs("CUSTOMER");
 
         // when

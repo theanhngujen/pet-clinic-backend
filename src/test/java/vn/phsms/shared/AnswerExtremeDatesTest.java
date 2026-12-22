@@ -2,8 +2,14 @@ package vn.phsms.shared;
 
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
+import static vn.phsms.catalog.CatalogApi.createVaccine;
+import static vn.phsms.catalog.CatalogApi.fixedPriceService;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
+import static vn.phsms.catalog.CatalogApi.uniqueVaccineName;
+import static vn.phsms.catalog.CatalogApi.vaccine;
 import static vn.phsms.clinics.ClinicsApi.addClosureDay;
 import static vn.phsms.clinics.ClinicsApi.capacityOf;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
@@ -24,6 +30,8 @@ import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
 import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
+import static vn.phsms.visits.VisitsApi.requestVaccinate;
+import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.util.HashSet;
 import java.util.List;
@@ -98,6 +106,14 @@ class AnswerExtremeDatesTest extends ApiTest {
         var customer = signedInAs("CUSTOMER");
         var petId = addOwnPet(customer, dog("Vàng"));
         var petVersion = versionOf(customer, petId);
+        var newVeterinarian = createStaffMember("VETERINARIAN", clinic.id());
+        var veterinarian = signedIn(signIn(newVeterinarian.username(), newVeterinarian.password()));
+        var visitId = startVisit(
+                asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id()), clinic.id(), petId, newVeterinarian.id());
+        var serviceId = createService(admin, fixedPriceService(serviceCategoryId, uniqueServiceName(), 250_000))
+                .id();
+        var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, serviceId))
+                .id();
         return List.of(
                 new DateRequest(
                         "GET /api/v1/clinics/{id}/time-slots",
@@ -144,8 +160,12 @@ class AnswerExtremeDatesTest extends ApiTest {
                 new DateRequest(
                         "GET /api/v1/clinics/{id}/appointments",
                         "2026-06-02",
-                        date -> requestDailySchedule(
-                                asNewStaffMember("VETERINARIAN", clinic.id()), clinic.id(), date)));
+                        date -> requestDailySchedule(asNewStaffMember("VETERINARIAN", clinic.id()), clinic.id(), date)),
+                new DateRequest(
+                        "POST /api/v1/visits/{id}/vaccinations",
+                        "2026-06-22",
+                        date -> requestVaccinate(
+                                veterinarian, visitId, Map.of("vaccineId", vaccineId, "nextDueDate", date))));
     }
 
     private static Map<String, Object> petBornOn(String date) {
