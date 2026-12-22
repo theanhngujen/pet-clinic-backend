@@ -34,6 +34,8 @@ spring:
 
 phsms:
   security:
+    # Web origins, comma-separated, whose pages may call the API from a browser. None when empty.
+    cors-origins: ${PHSMS_CORS_ORIGINS:}
     # Keys every password hash; at least 32 random characters.
     hash-pepper: ${PHSMS_HASH_PEPPER}
     # Signs access tokens: a private P-256 JWK with a kid.
