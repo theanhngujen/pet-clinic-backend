@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.util.List;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import vn.phsms.billing.InvoiceIssued;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
@@ -28,14 +30,17 @@ class InvoiceReadyListener {
             ClinicsFacade clinics,
             DeviceRepository devices,
             SentNotificationRepository sentNotifications,
+            PlatformTransactionManager transactionManager,
             PushSender pushSender,
             Clock clock) {
         this.customers = customers;
         this.clinics = clinics;
-        this.notifications = new NotificationDelivery(devices, sentNotifications, pushSender, clock);
+        this.notifications =
+                new NotificationDelivery(devices, sentNotifications, transactionManager, pushSender, clock);
     }
 
-    @ApplicationModuleListener
+    /** Without a transaction of its own, which would keep a connection of the application pool while it is sent. */
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
     void on(InvoiceIssued event) {
         var petName = customers.petNames(List.of(event.petId())).get(event.petId());
         var clinicName = clinics.clinicNames(List.of(event.clinicId())).get(event.clinicId());

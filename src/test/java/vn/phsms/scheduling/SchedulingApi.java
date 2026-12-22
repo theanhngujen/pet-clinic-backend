@@ -32,7 +32,17 @@ public final class SchedulingApi {
     /** Creates a Clinic with these Opening Hours and this Slot Capacity for one Service Category. */
     public static UUID createBookableClinic(
             RestTestClient admin, UUID serviceCategoryId, int capacity, List<Map<String, String>> openingHours) {
-        var clinic = createClinic(admin, uniqueClinicName());
+        return createBookableClinic(admin, uniqueClinicName(), serviceCategoryId, capacity, openingHours);
+    }
+
+    /** Creates a Clinic with this name, these Opening Hours and this Slot Capacity for one Service Category. */
+    public static UUID createBookableClinic(
+            RestTestClient admin,
+            String clinicName,
+            UUID serviceCategoryId,
+            int capacity,
+            List<Map<String, String>> openingHours) {
+        var clinic = createClinic(admin, clinicName);
         var version = setOpeningHours(admin, clinic.id(), clinic.version(), openingHours);
         setSlotCapacities(admin, clinic.id(), version, List.of(capacityOf(serviceCategoryId, capacity)));
         return clinic.id();

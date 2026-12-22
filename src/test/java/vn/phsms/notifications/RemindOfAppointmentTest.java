@@ -159,4 +159,46 @@ class RemindOfAppointmentTest extends WithBookedAppointment {
         // then
         assertThat(pushSender.attemptsFor(pushToken)).isEqualTo(1);
     }
+
+    @Test
+    void customer_who_registers_a_new_device_after_the_former_was_unreachable_is_still_reminded() {
+        // given
+        var pushToken = uniquePushToken();
+        registerDevice(customer, pushToken, "ENGLISH");
+        clock.set(EVENING_BEFORE);
+        pushSender.uninstallApp(pushToken);
+        remindOfAppointments();
+        var newPushToken = uniquePushToken();
+        registerDevice(signedIn(signInCustomer(phoneNumber)), newPushToken, "ENGLISH");
+
+        // when
+        remindOfAppointments();
+
+        // then
+        assertThat(pushSender.sentTo(newPushToken)).hasSize(1);
+    }
+
+    /** The jobs share one thread, so a run that takes long would hold up the marking of No-Shows. */
+    @Test
+    void slow_run_leaves_the_remaining_reminders_to_the_next_one() {
+        // given
+        var pushToken = uniquePushToken();
+        registerDevice(customer, pushToken, "ENGLISH");
+        var laterCustomer = signedIn(signInCustomer(uniquePhoneNumber()));
+        var laterPushToken = uniquePushToken();
+        registerDevice(laterCustomer, laterPushToken, "ENGLISH");
+        bookAppointment(laterCustomer, addOwnPet(laterCustomer, dog("Mực")), clinicId, grooming, "2026-06-02T08:30");
+        clock.set(EVENING_BEFORE);
+        pushSender.onArrival(pushToken, () -> clock.advance(Duration.ofMinutes(2)));
+
+        // when
+        remindOfAppointments();
+        var sentByFirstRun = pushSender.sentTo(laterPushToken);
+        remindOfAppointments();
+
+        // then
+        assertThat(pushSender.sentTo(pushToken)).hasSize(1);
+        assertThat(sentByFirstRun).isEmpty();
+        assertThat(pushSender.sentTo(laterPushToken)).hasSize(1);
+    }
 }

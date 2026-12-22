@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 class FirebaseConfiguration {
 
-    /** A notification is sent while a database transaction is open, so an unanswered request must not hold it long. */
+    /** For one request; the SDK repeats one that Firebase answers with an error of its own up to four times. */
     private static final int TIMEOUT_MILLIS = (int) Duration.ofSeconds(5).toMillis();
 
     /** The SDK keeps its apps in a static registry, so each application context names its own. */

@@ -1,17 +1,13 @@
 package vn.phsms.notifications;
 
-import static vn.phsms.clinics.ClinicsApi.capacityOf;
-import static vn.phsms.clinics.ClinicsApi.createClinic;
-import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
-import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
+import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -36,13 +32,9 @@ abstract class WithBookedAppointment extends ApiTest {
 
     @BeforeEach
     void bookAppointmentForTuesdayAtEight() {
-        var admin = asFirstAdmin();
         grooming = createUniqueServiceCategory();
         clinicName = uniqueClinicName();
-        var clinic = createClinic(admin, clinicName);
-        clinicId = clinic.id();
-        var version = setOpeningHours(admin, clinicId, clinic.version(), TUESDAY_MORNING);
-        setSlotCapacities(admin, clinicId, version, List.of(capacityOf(grooming, 5)));
+        clinicId = createBookableClinic(asFirstAdmin(), clinicName, grooming, 5, TUESDAY_MORNING);
         phoneNumber = uniquePhoneNumber();
         customer = signedIn(signInCustomer(phoneNumber));
         petId = addOwnPet(customer, dog("Vàng"));

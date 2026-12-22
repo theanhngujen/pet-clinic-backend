@@ -6,13 +6,15 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.phsms.notifications.push.PushFailedException;
 import vn.phsms.notifications.push.PushMessage;
 import vn.phsms.notifications.push.PushSender;
 
 /**
  * The push sender fake: it records the notifications sent to each push token instead of sending them. A job also
- * notifies the Customers of other tests, so everything here is asked and set for one push token.
+ * notifies the Customers of other tests, so everything here is asked and set for one push token. It refuses to send
+ * while a transaction is open, because the real one may take long and would keep a database connection.
  */
 public final class FakePushSender implements PushSender {
 
@@ -53,6 +55,9 @@ public final class FakePushSender implements PushSender {
 
     @Override
     public boolean send(String pushToken, PushMessage message) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("A notification is sent while a database transaction is open");
+        }
         attempts.computeIfAbsent(pushToken, _ -> new AtomicInteger()).incrementAndGet();
         if (failing.contains(pushToken)) {
             throw new PushFailedException("Firebase is unavailable", new IllegalStateException("Set by the test"));
