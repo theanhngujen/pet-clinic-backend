@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.ParameterizedTypeReference;
 import vn.phsms.catalog.CatalogApi.Created;
 import vn.phsms.support.ApiTest;
@@ -130,14 +131,15 @@ class ManageServicesTest extends ApiTest {
                 .isEqualTo("service-category-deactivated");
     }
 
-    @Test
-    void service_with_a_negative_price_is_refused() {
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 1_000_000_001})
+    void service_whose_price_is_negative_or_above_a_billion_dong_is_refused(long price) {
         // given
         var admin = asFirstAdmin();
 
         // when
-        var response =
-                requestCreateService(admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), -1));
+        var response = requestCreateService(
+                admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), price));
 
         // then
         response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("validation-failed");

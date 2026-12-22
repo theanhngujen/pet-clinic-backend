@@ -110,19 +110,20 @@ class OverrideServicePriceTest extends ApiTest {
         expectForbidden(response);
     }
 
-    static Stream<Arguments> overridesWithoutAReasonOrAPrice() {
+    static Stream<Arguments> overridesWithoutAReasonOrAnAcceptedPrice() {
         return Stream.of(
                 Arguments.of(Map.of("price", 90_000, "version", 0)),
                 Arguments.of(Map.of("price", 90_000, "reason", " ", "version", 0)),
                 Arguments.of(Map.of("price", 90_000, "reason", "x".repeat(501), "version", 0)),
                 Arguments.of(Map.of("reason", "Regular Customer", "version", 0)),
                 Arguments.of(Map.of("price", -1, "reason", "Regular Customer", "version", 0)),
+                Arguments.of(Map.of("price", 1_000_000_001, "reason", "Regular Customer", "version", 0)),
                 Arguments.of(Map.of("price", 90_000, "reason", "Regular Customer")));
     }
 
     @ParameterizedTest
-    @MethodSource("overridesWithoutAReasonOrAPrice")
-    void override_needs_a_reason_a_price_of_zero_or_more_and_a_version(Map<String, Object> override) {
+    @MethodSource("overridesWithoutAReasonOrAnAcceptedPrice")
+    void override_needs_a_reason_a_price_from_zero_to_a_billion_dong_and_a_version(Map<String, Object> override) {
         // given
         var unchanged = 150_000;
 
