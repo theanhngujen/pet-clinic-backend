@@ -34,9 +34,19 @@ Create a GitHub issue.
 
 1. Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work.
 2. List its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. The ticket builds on what they add.
-3. List the open tickets it blocks: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocking --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. They build on what this ticket adds: read their acceptance criteria and note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another open ticket** says.
-4. Trace every acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. A criterion that names several states or roles is traced for each of them. Trace the same way each Domain rule of the parent spec that names a record this ticket creates or changes, including what a later correction of that record does to it.
-5. Post the trace to the user before the first file edit, together with the open blockers and the needs of the tickets it blocks. It has one row per criterion:
+3. Find open tickets with work that is not on `main` yet, on local and remote branches:
+
+   ```bash
+   git fetch origin
+   for n in $(gh issue list --state open --limit 200 --json number --jq '.[].number'); do
+     git log --branches --remotes --not origin/main -E --grep="#$n([^0-9]|\$)" --format="#$n %h %D %s"
+   done
+   ```
+
+   When this ticket is among them, ask the user whether to continue that branch before any work. For another one, compare `git diff --name-only origin/main...<branch>` with the files this ticket will change, and name the branch and the shared files with the trace of step 6, so the user can choose which lands first.
+4. List the open tickets it blocks: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocking --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. They build on what this ticket adds: read their acceptance criteria and note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another open ticket** says.
+5. Trace every acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. A criterion that names several states or roles is traced for each of them. Trace the same way each Domain rule of the parent spec that names a record this ticket creates or changes, including what a later correction of that record does to it.
+6. Post the trace to the user before the first file edit, together with the open blockers, the unmerged work of step 3 and the needs of the tickets it blocks. It has one row per criterion:
 
    | Criterion | Endpoint | Role | Missing |
    |---|---|---|---|
