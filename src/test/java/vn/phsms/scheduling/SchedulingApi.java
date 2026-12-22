@@ -115,12 +115,18 @@ public final class SchedulingApi {
     /** Waits until the daily schedule shows the Appointment in this state, failing the test if it never does. */
     static void awaitAppointmentState(
             RestTestClient staffMember, UUID clinicId, String date, UUID appointmentId, String state) {
-        await().untilAsserted(() -> requestDailySchedule(staffMember, clinicId, date)
+        await().untilAsserted(() -> expectAppointmentState(staffMember, clinicId, date, appointmentId, state));
+    }
+
+    /** Fails the test unless the daily schedule shows the Appointment in this state. */
+    static void expectAppointmentState(
+            RestTestClient staffMember, UUID clinicId, String date, UUID appointmentId, String state) {
+        requestDailySchedule(staffMember, clinicId, date)
                 .expectStatus()
                 .isOk()
                 .expectBody()
                 .jsonPath("$[*].appointments[?(@.id == '" + appointmentId + "')].state")
-                .isEqualTo(List.of(state)));
+                .isEqualTo(List.of(state));
     }
 
     /** Cancels an Appointment for this reason as the signed-in Customer Service Staff member. */

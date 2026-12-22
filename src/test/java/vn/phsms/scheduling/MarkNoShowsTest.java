@@ -7,9 +7,9 @@ import static vn.phsms.scheduling.SchedulingApi.bookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.checkIn;
 import static vn.phsms.scheduling.SchedulingApi.checkInStateOrCode;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
+import static vn.phsms.scheduling.SchedulingApi.expectAppointmentState;
 import static vn.phsms.scheduling.SchedulingApi.expectRemainingCapacities;
 import static vn.phsms.scheduling.SchedulingApi.requestCancelAppointment;
-import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 
@@ -17,7 +17,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
@@ -29,7 +28,8 @@ import vn.phsms.support.ApiTest;
 
 /**
  * Every test starts at 09:00 in Vietnam on Monday 1 June 2026, with a Booked Appointment for Tuesday 2 June at 08:00 in
- * one of the two places of that Time Slot.
+ * one of the two places of that Time Slot. The results are read with the clock set back to then: once the Time Slot has
+ * started it is offered no more, and the access token of the staff member has expired.
  */
 class MarkNoShowsTest extends ApiTest {
 
@@ -58,6 +58,7 @@ class MarkNoShowsTest extends ApiTest {
         markNoShows();
 
         // then
+        clock.set(DEFAULT_NOW);
         expectState(appointmentId, "NO_SHOW");
     }
 
@@ -76,6 +77,7 @@ class MarkNoShowsTest extends ApiTest {
         markNoShows();
 
         // then
+        clock.set(DEFAULT_NOW);
         expectState(appointmentId, "NO_SHOW");
         expectRemainingCapacities(staffMember, clinicId, grooming, 1, 2);
     }
@@ -89,6 +91,7 @@ class MarkNoShowsTest extends ApiTest {
         markNoShows();
 
         // then
+        clock.set(DEFAULT_NOW);
         expectState(appointmentId, "BOOKED");
         expectRemainingCapacities(staffMember, clinicId, grooming, 1, 2);
     }
@@ -114,13 +117,14 @@ class MarkNoShowsTest extends ApiTest {
         markNoShows();
 
         // then
+        clock.set(DEFAULT_NOW);
         expectState(checkedInId, "CHECKED_IN");
         expectState(cancelledId, "CANCELLED");
         expectState(completedId, "COMPLETED");
         expectRemainingCapacities(staffMember, clinicId, grooming, 1, 2);
     }
 
-    /** Several are checked in, so that some are while the job is between reading the Appointments and saving them. */
+    /** With one Appointment alone, the check-in would rarely fall between the job reading it and saving it. */
     @RepeatedTest(5)
     void appointments_checked_in_while_no_shows_are_marked_are_either_one_or_the_other() throws Exception {
         // given
@@ -150,14 +154,9 @@ class MarkNoShowsTest extends ApiTest {
         var checkInAnswers = answers.subList(1, answers.size());
         assertThat(checkInAnswers).isSubsetOf("CHECKED_IN", "concurrent-modification", "appointment-not-booked");
         clock.set(DEFAULT_NOW);
-        var dailySchedule = requestDailySchedule(bookingStaffMember, busyClinicId, "2026-06-02")
-                .expectStatus()
-                .isOk()
-                .expectBody();
         for (var i = 0; i < places; i++) {
-            dailySchedule
-                    .jsonPath("$[*].appointments[?(@.id == '" + appointmentIds.get(i) + "')].state")
-                    .isEqualTo(List.of(checkInAnswers.get(i).equals("CHECKED_IN") ? "CHECKED_IN" : "NO_SHOW"));
+            var state = checkInAnswers.get(i).equals("CHECKED_IN") ? "CHECKED_IN" : "NO_SHOW";
+            expectAppointmentState(bookingStaffMember, busyClinicId, "2026-06-02", appointmentIds.get(i), state);
         }
         var checkedIn = Collections.frequency(checkInAnswers, "CHECKED_IN");
         expectRemainingCapacities(bookingStaffMember, busyClinicId, grooming, places - checkedIn, places);
@@ -171,14 +170,7 @@ class MarkNoShowsTest extends ApiTest {
         runJob("NoShowJob.markNoShows");
     }
 
-    /** Reads the state with the clock set back, when the access token of the staff member is still valid. */
     private void expectState(UUID id, String state) {
-        clock.set(DEFAULT_NOW);
-        requestDailySchedule(staffMember, clinicId, "2026-06-02")
-                .expectStatus()
-                .isOk()
-                .expectBody()
-                .jsonPath("$[*].appointments[?(@.id == '" + id + "')].state")
-                .isEqualTo(List.of(state));
+        expectAppointmentState(staffMember, clinicId, "2026-06-02", id, state);
     }
 }
