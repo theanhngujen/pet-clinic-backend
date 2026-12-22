@@ -35,7 +35,7 @@ class AppointmentReminderJob {
     /** When the reminders of an evening start, in local time in Vietnam. */
     private static final LocalTime EVENING = LocalTime.of(19, 0);
 
-    /** The jobs share one thread, so a longer run would hold up the others, such as the marking of No-Shows. */
+    /** Appointments are read once per run, so a longer run would remind of more that were cancelled meanwhile. */
     private static final Duration LONGEST_RUN = Duration.ofMinutes(1);
 
     private final SchedulingFacade scheduling;
@@ -64,7 +64,7 @@ class AppointmentReminderJob {
         this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
-    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedDelayString = "PT1M")
+    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedRateString = "PT1M")
     @SchedulerLock(name = "remind-of-appointments")
     void remind() {
         var now = LocalDateTime.now(clock);

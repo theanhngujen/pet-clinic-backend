@@ -40,7 +40,7 @@ class NoShowJob {
         this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
-    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedDelayString = "PT1M")
+    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedRateString = "PT1M")
     @SchedulerLock(name = "mark-no-shows")
     void markNoShows() {
         var now = LocalDateTime.now(clock);
