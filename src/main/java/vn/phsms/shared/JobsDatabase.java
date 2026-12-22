@@ -8,8 +8,9 @@ import java.lang.annotation.Target;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 /**
- * Selects the jobs connection pool, which runs as the jobs database role. Scheduled jobs inject their
- * {@code JdbcClient} or transaction manager with this qualifier instead of using the application pool.
+ * Selects the jobs connection pool, which runs as the jobs database role. Scheduled jobs that read or change records
+ * inject their transaction manager and their {@code JpaRepositoryFactory} or {@code JdbcClient} with this qualifier
+ * instead of using the application pool.
  */
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)

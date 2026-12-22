@@ -27,6 +27,9 @@ public class Appointment {
     /** How long before its Time Slot a Customer may still cancel an Appointment in the app. */
     private static final Duration CUSTOMER_CANCELLATION_NOTICE = Duration.ofHours(2);
 
+    /** How long after the start of its Time Slot an Appointment that is still Booked becomes a No-Show. */
+    private static final Duration NO_SHOW_DELAY = Duration.ofMinutes(30);
+
     @Id
     private UUID id;
 
@@ -125,6 +128,20 @@ public class Appointment {
             throw new IllegalStateException("The Appointment " + id + " is not CheckedIn: its state is " + state);
         }
         state = AppointmentState.COMPLETED;
+    }
+
+    /** The latest start of a Time Slot whose Appointments are No-Shows at {@code now} when they are still Booked. */
+    public static LocalDateTime latestNoShowStart(LocalDateTime now) {
+        return now.minus(NO_SHOW_DELAY);
+    }
+
+    /** Its Pet did not arrive. Marking one that is not Booked, or whose Pet may still arrive, is a defect. */
+    public void markNoShow(LocalDateTime now) {
+        if (state != AppointmentState.BOOKED || startsAt.isAfter(latestNoShowStart(now))) {
+            throw new IllegalStateException("The Appointment " + id + " is not a No-Show at " + now + ": its state is "
+                    + state + " and its Time Slot starts at " + startsAt);
+        }
+        state = AppointmentState.NO_SHOW;
     }
 
     private void requireBooked() {

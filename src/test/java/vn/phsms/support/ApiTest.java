@@ -35,6 +35,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -125,7 +127,9 @@ public abstract class ApiTest {
                 "PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD,
                 "PHSMS_HASH_PEPPER", HASH_PEPPER,
                 "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK,
-                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test");
+                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test",
+                // Jobs run only when a test runs them, so none changes the records of another test in the background.
+                "phsms.jobs.initial-delay", "P1D");
     }
 
     protected RestTestClient api;
@@ -133,6 +137,7 @@ public abstract class ApiTest {
     protected FakePayOs payOs;
     protected FakeFirebaseTokenVerifier firebaseTokenVerifier;
     protected FakePushSender pushSender;
+    private ScheduledTaskHolder scheduledTasks;
 
     /** Takes the client and the fakes from the application context and puts every fake back in its initial state. */
     @BeforeEach
@@ -141,16 +146,32 @@ public abstract class ApiTest {
             @Autowired MutableClock clock,
             @Autowired FakePayOs payOs,
             @Autowired FakeFirebaseTokenVerifier firebaseTokenVerifier,
-            @Autowired FakePushSender pushSender) {
+            @Autowired FakePushSender pushSender,
+            @Autowired ScheduledTaskHolder scheduledTasks) {
         this.api = api;
         this.clock = clock;
         this.payOs = payOs;
         this.firebaseTokenVerifier = firebaseTokenVerifier;
         this.pushSender = pushSender;
+        this.scheduledTasks = scheduledTasks;
         clock.set(DEFAULT_NOW);
         payOs.reset();
         firebaseTokenVerifier.reset();
         pushSender.reset();
+    }
+
+    /**
+     * Runs the scheduled job with this class and method name, such as {@code NoShowJob.markNoShows}, as the scheduler
+     * does: on the jobs connection pool and under its lock. Fails the test when the job fails.
+     */
+    protected void runJob(String name) {
+        scheduledTasks.getScheduledTasks().stream()
+                .map(ScheduledTask::getTask)
+                .filter(job -> job.toString().endsWith("." + name))
+                .findAny()
+                .orElseThrow(() -> new AssertionError("No scheduled job is named " + name))
+                .getRunnable()
+                .run();
     }
 
     /** Signs in as the first Admin and returns a client that sends the Admin's access token on every request. */

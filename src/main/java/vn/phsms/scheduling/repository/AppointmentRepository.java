@@ -1,11 +1,13 @@
 package vn.phsms.scheduling.repository;
 
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import vn.phsms.scheduling.entity.Appointment;
 
@@ -30,4 +32,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             order by appointment.startsAt, appointment.createdAt, appointment.id
             """)
     List<Appointment> findAtClinicStartingWithin(UUID clinicId, LocalDateTime from, LocalDateTime until);
+
+    /**
+     * The Appointments of every Clinic that are still Booked and whose Time Slot started by {@code latestStart}, locked
+     * until the transaction ends: one that is checked in or cancelled at once is left out, or that change is refused.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select appointment from Appointment appointment
+            where appointment.state = BOOKED
+              and appointment.startsAt <= :latestStart
+            """)
+    List<Appointment> findLockedBookedStartedBy(LocalDateTime latestStart);
 }

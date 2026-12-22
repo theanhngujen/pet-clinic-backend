@@ -34,7 +34,15 @@ public interface SlotUsageRepository extends Repository<SlotUsage, SlotUsage.Key
             """)
     int takePlace(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt, int slotCapacity);
 
-    /** Frees one place in the Time Slot and returns how many it freed: zero only when none was ever taken. */
+    /** Frees one place in the Time Slot. That none was ever taken there is a defect. */
+    default void freePlace(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt) {
+        if (lowerPlacesTaken(clinicId, serviceCategoryId, startsAt) == 0) {
+            throw new IllegalStateException("No place was taken in the Time Slot " + startsAt + " of Clinic " + clinicId
+                    + " for Service Category " + serviceCategoryId);
+        }
+    }
+
+    /** For {@link #freePlace} only. */
     @Modifying
     @Query("""
             update SlotUsage usage set usage.placesTaken = usage.placesTaken - 1
@@ -42,5 +50,5 @@ public interface SlotUsageRepository extends Repository<SlotUsage, SlotUsage.Key
               and usage.key.serviceCategoryId = :serviceCategoryId
               and usage.key.startsAt = :startsAt
             """)
-    int freePlace(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt);
+    int lowerPlacesTaken(UUID clinicId, UUID serviceCategoryId, LocalDateTime startsAt);
 }

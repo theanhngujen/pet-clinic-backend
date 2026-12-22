@@ -111,11 +111,7 @@ public class TimeSlotService {
     /** Frees the place that an Appointment of the Service Category took in the Time Slot. */
     @Transactional
     public void freePlace(UUID clinicId, UUID serviceCategoryId, TimeSlot timeSlot) {
-        var freed = slotUsages.freePlace(clinicId, serviceCategoryId, timeSlot.startsAt());
-        if (freed == 0) {
-            throw new IllegalStateException("No place was taken in the Time Slot " + timeSlot.startsAt() + " of Clinic "
-                    + clinicId + " for Service Category " + serviceCategoryId);
-        }
+        slotUsages.freePlace(clinicId, serviceCategoryId, timeSlot.startsAt());
     }
 
     /** Why an active Clinic does not offer this Time Slot on that day for an active Service Category, if it doesn't. */
