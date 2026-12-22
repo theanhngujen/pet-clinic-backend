@@ -27,6 +27,7 @@
         <springdoc.version>3.3.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
         <firebase-admin.version>9.12.0</firebase-admin.version>
+        <guava.version>33.7.2-jre</guava.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
@@ -37,6 +38,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- firebase-admin brings 33.6.0, which has CVE-2026-102554. Remove this once it brings 33.7.2 or later. -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
