@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import vn.phsms.catalog.service.MedicineService;
 import vn.phsms.catalog.service.ServiceCategoryService;
 import vn.phsms.catalog.service.ServiceService;
+import vn.phsms.catalog.service.VaccineService;
 
 /** What other modules may ask of the catalog module. */
 @Service
@@ -17,11 +18,17 @@ public class CatalogFacade {
     private final ServiceCategoryService categories;
     private final ServiceService services;
     private final MedicineService medicines;
+    private final VaccineService vaccines;
 
-    CatalogFacade(ServiceCategoryService categories, ServiceService services, MedicineService medicines) {
+    CatalogFacade(
+            ServiceCategoryService categories,
+            ServiceService services,
+            MedicineService medicines,
+            VaccineService vaccines) {
         this.categories = categories;
         this.services = services;
         this.medicines = medicines;
+        this.vaccines = vaccines;
     }
 
     /**
@@ -32,6 +39,17 @@ public class CatalogFacade {
         var medicine = medicines.get(medicineId);
         medicine.requireActive();
         return new PricedMedicine(medicine.id(), medicine.name(), medicine.price());
+    }
+
+    /**
+     * The Vaccine with this id, to give it now. Fails with vaccine-not-found when there is no such Vaccine, and with
+     * vaccine-deactivated when it is deactivated.
+     */
+    public ActiveVaccine activeVaccine(UUID vaccineId) {
+        var vaccine = vaccines.get(vaccineId);
+        vaccine.requireActive();
+        return new ActiveVaccine(
+                vaccine.id(), vaccine.name(), vaccine.species(), vaccine.nextDoseIntervalDays(), vaccine.serviceId());
     }
 
     /**

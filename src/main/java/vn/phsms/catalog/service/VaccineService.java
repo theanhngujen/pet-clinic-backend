@@ -15,16 +15,23 @@ import vn.phsms.shared.Species;
 public class VaccineService {
 
     private final VaccineRepository vaccines;
+    private final ServiceService services;
     private final Clock clock;
 
-    VaccineService(VaccineRepository vaccines, Clock clock) {
+    VaccineService(VaccineRepository vaccines, ServiceService services, Clock clock) {
         this.vaccines = vaccines;
+        this.services = services;
         this.clock = clock;
     }
 
+    /**
+     * A new Vaccine whose Vaccinations are billed as this Service, which fails with service-not-found when it does not
+     * exist and with service-deactivated when it is deactivated.
+     */
     @Transactional
-    public Vaccine create(String name, Species species, int nextDoseIntervalDays) {
-        return vaccines.save(Vaccine.create(name, species, nextDoseIntervalDays, clock.instant()));
+    public Vaccine create(String name, Species species, int nextDoseIntervalDays, UUID serviceId) {
+        services.get(serviceId).requireActive();
+        return vaccines.save(Vaccine.create(name, species, nextDoseIntervalDays, serviceId, clock.instant()));
     }
 
     /** Every Vaccine, active or not, ordered by name. */
@@ -39,11 +46,15 @@ public class VaccineService {
         return vaccines.findById(id).orElseThrow(() -> notFound(id));
     }
 
-    /** Edits the Vaccine, if {@code expectedVersion} is still its version. */
+    /**
+     * Edits the Vaccine, if {@code expectedVersion} is still its version. Its Service must be active even when it stays
+     * the same, as a Vaccine billed as a deactivated one cannot be given.
+     */
     @Transactional
-    public Vaccine edit(UUID id, String name, int nextDoseIntervalDays, long expectedVersion) {
+    public Vaccine edit(UUID id, String name, int nextDoseIntervalDays, UUID serviceId, long expectedVersion) {
         var vaccine = get(id);
-        vaccine.edit(name, nextDoseIntervalDays, expectedVersion);
+        services.get(serviceId).requireActive();
+        vaccine.edit(name, nextDoseIntervalDays, serviceId, expectedVersion);
         // Flushed now, so the returned Vaccine carries its new version.
         return vaccines.saveAndFlush(vaccine);
     }

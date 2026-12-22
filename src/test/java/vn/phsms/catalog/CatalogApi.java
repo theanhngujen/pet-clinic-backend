@@ -25,9 +25,9 @@ public final class CatalogApi {
     public static final String MEDICINE = MEDICINES + "/{id}";
     public static final String DEACTIVATE_MEDICINE = MEDICINE + "/deactivate";
 
-    static final String VACCINES = "/api/v1/vaccines";
-    static final String VACCINE = VACCINES + "/{id}";
-    static final String DEACTIVATE_VACCINE = VACCINE + "/deactivate";
+    public static final String VACCINES = "/api/v1/vaccines";
+    public static final String VACCINE = VACCINES + "/{id}";
+    public static final String DEACTIVATE_VACCINE = VACCINE + "/deactivate";
 
     private CatalogApi() {}
 
@@ -103,18 +103,22 @@ public final class CatalogApi {
     }
 
     /** A uniquely named Vaccine, since the test database is shared and never reset. */
-    static String uniqueVaccineName() {
+    public static String uniqueVaccineName() {
         return "Vaccine " + UUID.randomUUID();
     }
 
-    /** The body of a request for a Vaccine for this species, {@code DOG} or {@code CAT}. */
-    static Map<String, Object> vaccine(String name, String species, int nextDoseIntervalDays) {
-        return Map.of("name", name, "species", species, "nextDoseIntervalDays", nextDoseIntervalDays);
+    /**
+     * The body of a request for a Vaccine for this species, {@code DOG} or {@code CAT}, whose Vaccinations are billed
+     * as this Service.
+     */
+    public static Map<String, Object> vaccine(String name, String species, int nextDoseIntervalDays, UUID serviceId) {
+        return Map.of(
+                "name", name, "species", species, "nextDoseIntervalDays", nextDoseIntervalDays, "serviceId", serviceId);
     }
 
     /** The body of a request that edits a Vaccine, whose species stays the one it was created for. */
-    static Map<String, Object> vaccineEdit(String name, int nextDoseIntervalDays) {
-        return Map.of("name", name, "nextDoseIntervalDays", nextDoseIntervalDays);
+    public static Map<String, Object> vaccineEdit(String name, int nextDoseIntervalDays, UUID serviceId) {
+        return Map.of("name", name, "nextDoseIntervalDays", nextDoseIntervalDays, "serviceId", serviceId);
     }
 
     static ResponseSpec requestCreateVaccine(RestTestClient client, Map<String, Object> vaccine) {
@@ -126,7 +130,7 @@ public final class CatalogApi {
     }
 
     /** Creates a Vaccine, failing the test if it is refused. */
-    static Created createVaccine(RestTestClient admin, Map<String, Object> vaccine) {
+    public static Created createVaccine(RestTestClient admin, Map<String, Object> vaccine) {
         return requestCreateVaccine(admin, vaccine)
                 .expectStatus()
                 .isCreated()

@@ -13,8 +13,11 @@ public final class VisitsApi {
     static final String VISIT = "/api/v1/visits/{id}";
     static final String SERVICES_PERFORMED = VISIT + "/services";
     static final String PRESCRIPTION = VISIT + "/prescription/medicines";
+    static final String VACCINATIONS = VISIT + "/vaccinations";
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
+    static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
+    static final String PET_VACCINATIONS = "/api/v1/pets/{id}/vaccinations";
 
     private VisitsApi() {}
 
@@ -143,6 +146,34 @@ public final class VisitsApi {
 
     static ResponseSpec requestPrescription(RestTestClient staffMember, UUID visitId) {
         return staffMember.get().uri(PRESCRIPTION, visitId).exchange();
+    }
+
+    /** Records a Vaccination whose Next Due Date is the one its Vaccine suggests. */
+    static ResponseSpec requestVaccinate(RestTestClient staffMember, UUID visitId, UUID vaccineId) {
+        return requestVaccinate(staffMember, visitId, Map.of("vaccineId", vaccineId));
+    }
+
+    public static ResponseSpec requestVaccinate(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> vaccination) {
+        return staffMember
+                .post()
+                .uri(VACCINATIONS, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(vaccination)
+                .exchange();
+    }
+
+    /** Records a Vaccination at an open Visit, failing the test if it is refused. */
+    public static void vaccinate(RestTestClient veterinarian, UUID visitId, UUID vaccineId) {
+        requestVaccinate(veterinarian, visitId, vaccineId).expectStatus().isCreated();
+    }
+
+    static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {
+        return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
+    }
+
+    static ResponseSpec requestPetVaccinations(RestTestClient staffMember, UUID petId) {
+        return staffMember.get().uri(PET_VACCINATIONS, petId).exchange();
     }
 
     static ResponseSpec requestOwnPetPrescriptions(RestTestClient customer, UUID petId) {

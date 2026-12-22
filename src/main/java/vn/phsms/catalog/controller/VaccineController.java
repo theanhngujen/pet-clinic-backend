@@ -32,7 +32,8 @@ class VaccineController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<VaccineResponse> create(@Valid @RequestBody CreateVaccineRequest request) {
-        var vaccine = vaccines.create(request.name(), request.toSpecies(), request.nextDoseIntervalDays());
+        var vaccine = vaccines.create(
+                request.name(), request.toSpecies(), request.nextDoseIntervalDays(), request.serviceId());
         var location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(vaccine.id())
@@ -56,7 +57,8 @@ class VaccineController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     VaccineResponse edit(@PathVariable UUID id, @Valid @RequestBody EditVaccineRequest request) {
-        return VaccineResponse.of(vaccines.edit(id, request.name(), request.nextDoseIntervalDays(), request.version()));
+        return VaccineResponse.of(vaccines.edit(
+                id, request.name(), request.nextDoseIntervalDays(), request.serviceId(), request.version()));
     }
 
     /** The Vaccine stays readable, flagged inactive, and can no longer be given. */

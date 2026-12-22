@@ -17,6 +17,7 @@ import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.scheduling.entity.SlotUsage;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.SlotUsageRepository;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DomainException;
 
 @Service
@@ -34,7 +35,7 @@ public class TimeSlotService {
         this.clinics = clinics;
         this.catalog = catalog;
         this.slotUsages = slotUsages;
-        this.clock = clock.withZone(TimeSlot.ZONE);
+        this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
     /**

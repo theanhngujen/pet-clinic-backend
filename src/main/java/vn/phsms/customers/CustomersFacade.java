@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
 import vn.phsms.customers.service.PetService;
+import vn.phsms.shared.Species;
 
 /** What other modules may ask of the customers module. */
 @Service
@@ -74,6 +75,22 @@ public class CustomersFacade {
         var pet = pets.get(petId);
         pet.requireActive();
         return pet.customerId();
+    }
+
+    /**
+     * Checks that this Pet exists, active or not: it fails with pet-not-found otherwise. Only for staff: a Customer
+     * reaches no Pet but their own.
+     */
+    public void requirePet(UUID petId) {
+        pets.get(petId);
+    }
+
+    /**
+     * The species of this Pet, active or not: it fails with pet-not-found when there is no such Pet. Only for staff: a
+     * Customer reaches no Pet but their own.
+     */
+    public Species petSpecies(UUID petId) {
+        return pets.get(petId).species();
     }
 
     /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */

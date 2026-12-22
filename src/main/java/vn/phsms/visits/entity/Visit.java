@@ -9,15 +9,19 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import vn.phsms.catalog.ActiveVaccine;
 import vn.phsms.catalog.PricedMedicine;
 import vn.phsms.catalog.PricedService;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Species;
 
 /**
  * One occasion on which a Pet is actually present at a Clinic, where a Veterinarian of that Clinic is assigned to it.
@@ -138,6 +142,36 @@ public class Visit {
             PricedMedicine medicine, String dosage, int quantity, UUID veterinarianId, Instant now) {
         requireOpen();
         return new PrescribedMedicine(id, medicine, dosage, quantity, veterinarianId, now);
+    }
+
+    /**
+     * Records that this Vaccine was given to the Pet, which is of this species. The Next Due Date defaults to the
+     * Vaccination date plus the interval of the Vaccine. Fails with visit-not-open once the Visit is completed, with
+     * vaccine-for-other-species, and with next-due-date-not-after-vaccination.
+     */
+    public Vaccination vaccinate(
+            ActiveVaccine vaccine,
+            Species petSpecies,
+            @Nullable LocalDate nextDueDate,
+            UUID veterinarianId,
+            Instant now) {
+        requireOpen();
+        if (vaccine.species() != petSpecies) {
+            throw new DomainException(
+                    "vaccine-for-other-species",
+                    HttpStatus.CONFLICT,
+                    "The Vaccine " + vaccine.vaccineId() + " is for a " + vaccine.species() + ", not for a "
+                            + petSpecies);
+        }
+        var vaccinatedOn = LocalDate.ofInstant(now, ClinicTime.ZONE);
+        var due = nextDueDate == null ? vaccinatedOn.plusDays(vaccine.nextDoseIntervalDays()) : nextDueDate;
+        if (!due.isAfter(vaccinatedOn)) {
+            throw new DomainException(
+                    "next-due-date-not-after-vaccination",
+                    HttpStatus.BAD_REQUEST,
+                    "The Next Due Date must be after the Vaccination on " + vaccinatedOn);
+        }
+        return new Vaccination(id, petId, vaccine, veterinarianId, now, due);
     }
 
     /**
