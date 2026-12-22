@@ -2,5 +2,19 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "GIT_TERMINAL_PROMPT=0 git fetch -q origin main 2>/dev/null; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] && echo \"This checkout is $n commits behind origin/main, so its docs and code may be out of date. Start a ticket in a worktree cut from origin/main.\"; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
   }
 }
