@@ -16,8 +16,8 @@ import org.springframework.http.HttpStatus;
 import vn.phsms.shared.DomainException;
 
 /**
- * A promise to bring a Pet to a Clinic in a Time Slot for a Service Category. It records the Customer rather than
- * their Customer Account, because a Customer served at the front desk may have none.
+ * A promise to bring a Pet to a Clinic in a Time Slot for a Service Category. It records the Customer rather than their
+ * Customer Account, because a Customer served at the front desk may have none.
  */
 @Entity
 @Table(schema = "scheduling", name = "appointment")

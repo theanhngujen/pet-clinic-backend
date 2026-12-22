@@ -113,6 +113,21 @@ class SetSlotCapacityTest extends ApiTest {
     }
 
     @Test
+    void slot_capacity_above_a_thousand_appointments_is_rejected() {
+        // given
+        var admin = asFirstAdmin();
+        var clinic = createClinic(admin, uniqueClinicName());
+        var grooming = createUniqueServiceCategory();
+
+        // when
+        var response =
+                requestSetSlotCapacities(admin, clinic.id(), clinic.version(), List.of(capacityOf(grooming, 1_001)));
+
+        // then
+        response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("validation-failed");
+    }
+
+    @Test
     void naming_the_same_service_category_twice_is_rejected() {
         // given
         var admin = asFirstAdmin();

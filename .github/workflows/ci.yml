@@ -21,7 +21,8 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - run: ./mvnw -B verify
+      # The runner has 4 cores, which the applications under test share with their databases.
+      - run: ./mvnw -B verify -Dsurefire.forkCount=2
 
   secrets:
     name: Secret scan

@@ -8,10 +8,10 @@ import vn.phsms.visits.entity.VisitState;
 import vn.phsms.visits.service.NamedVisit;
 
 /**
- * A Visit as staff see it, with its Medical Record and the current names of its Clinic, Customer, Pet and
- * Veterinarian. {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a
- * Customer who signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording
- * it sends back the {@code version} it is based on, as writing the Medical Record does.
+ * A Visit as staff see it, with its Medical Record and the current names of its Clinic, Customer, Pet and Veterinarian.
+ * {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a Customer who
+ * signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording it sends back
+ * the {@code version} it is based on, as writing the Medical Record does.
  */
 public record VisitResponse(
         UUID id,

@@ -18,8 +18,5 @@ create table visits.addendum (
     constraint addendum_position_check check (position >= 0)
 );
 
--- A Pet's Visits at every Clinic, latest started first.
-create index visit_pet_id_started_at_idx on visits.visit (pet_id, started_at);
-
 -- An Addendum is never changed or removed.
 grant select, insert on visits.addendum to phsms_app;

@@ -84,6 +84,10 @@ _Avoid_: Product, item
 A range of Pet weight that sets the price of a grooming Service.
 _Avoid_: Size, size class
 
+**Service Performed**:
+A Service done for a Pet at a Visit, at the price it had then, or at a price a Veterinarian set with a reason. The Invoice charges it.
+_Avoid_: Line item, charge
+
 ## Treatment
 
 **Medical Record**:
@@ -107,7 +111,7 @@ The list of Medicines and dosages a Veterinarian prescribes in a Visit.
 _Avoid_: Order, script
 
 **Vaccine**:
-A vaccine type in the catalog, for one species, with a default interval to the next dose.
+A vaccine type in the catalog, for one species, with a default interval to the next dose and the Service its Vaccinations are billed as.
 _Avoid_: Shot type
 
 **Vaccination**:
@@ -115,7 +119,7 @@ The administration of one Vaccine to one Pet during a Visit, with its Next Due D
 _Avoid_: Injection, shot
 
 **Next Due Date**:
-The date a Pet needs its next dose, confirmed by a Veterinarian and defaulted from the Vaccine.
+The date a Pet needs its next dose, confirmed by a Veterinarian and defaulted from the Vaccine. It is superseded, no longer due, once a later Vaccination of the same Vaccine is recorded for the Pet.
 _Avoid_: Reminder date
 
 **Vaccination Record**:

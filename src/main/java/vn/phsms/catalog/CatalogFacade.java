@@ -1,19 +1,75 @@
 package vn.phsms.catalog;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import vn.phsms.catalog.service.MedicineService;
 import vn.phsms.catalog.service.ServiceCategoryService;
+import vn.phsms.catalog.service.ServiceService;
+import vn.phsms.catalog.service.VaccineService;
 
 /** What other modules may ask of the catalog module. */
 @Service
 public class CatalogFacade {
 
     private final ServiceCategoryService categories;
+    private final ServiceService services;
+    private final MedicineService medicines;
+    private final VaccineService vaccines;
 
-    CatalogFacade(ServiceCategoryService categories) {
+    CatalogFacade(
+            ServiceCategoryService categories,
+            ServiceService services,
+            MedicineService medicines,
+            VaccineService vaccines) {
         this.categories = categories;
+        this.services = services;
+        this.medicines = medicines;
+        this.vaccines = vaccines;
+    }
+
+    /**
+     * What a unit of this Medicine costs now. Fails with medicine-not-found when there is no such Medicine, and with
+     * medicine-deactivated when it is deactivated.
+     */
+    public PricedMedicine priceMedicine(UUID medicineId) {
+        var medicine = medicines.get(medicineId);
+        medicine.requireActive();
+        return new PricedMedicine(medicine.id(), medicine.name(), medicine.price());
+    }
+
+    /**
+     * The Vaccine with this id, to give it now. Fails with vaccine-not-found when there is no such Vaccine, and with
+     * vaccine-deactivated when it is deactivated.
+     */
+    public ActiveVaccine activeVaccine(UUID vaccineId) {
+        var vaccine = vaccines.get(vaccineId);
+        vaccine.requireActive();
+        return new ActiveVaccine(
+                vaccine.id(), vaccine.name(), vaccine.species(), vaccine.nextDoseIntervalDays(), vaccine.serviceId());
+    }
+
+    /**
+     * What this Service costs now for a Pet of this weight: its fixed price, or the price of the Weight Tier the weight
+     * falls in. Fails with service-not-found when there is no such Service, and with service-deactivated when it is
+     * deactivated.
+     */
+    public PricedService priceService(UUID serviceId, @Nullable BigDecimal weightKg) {
+        var service = services.get(serviceId);
+        service.requireActive();
+        return new PricedService(service.id(), service.name(), service.priceFor(weightKg), service.pricedByWeight());
+    }
+
+    /**
+     * What this Service costs now for a Pet of this weight, as {@link #priceService} says, also once it is deactivated:
+     * a Service already performed keeps following the weight it is priced by. Fails with service-not-found when there
+     * is no such Service.
+     */
+    public long priceForWeight(UUID serviceId, BigDecimal weightKg) {
+        return services.get(serviceId).priceFor(weightKg);
     }
 
     /**

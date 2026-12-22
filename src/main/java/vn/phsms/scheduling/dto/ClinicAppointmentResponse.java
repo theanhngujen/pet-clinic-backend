@@ -9,9 +9,9 @@ import vn.phsms.scheduling.service.NamedAppointment;
 
 /**
  * An Appointment as the staff of its Clinic see it, with the current names of its Customer, Pet and Service Category.
- * {@code customerName} is null for a Customer who signed up in the app and has not given it yet.
- * {@code startsAt} is the start of its Time Slot, local time in Asia/Ho_Chi_Minh. {@code cancellationReason} is set
- * only when Customer Service Staff cancelled it.
+ * {@code customerName} is null for a Customer who signed up in the app and has not given it yet. {@code startsAt} is
+ * the start of its Time Slot, local time in Asia/Ho_Chi_Minh. {@code cancellationReason} is set only when Customer
+ * Service Staff cancelled it.
  */
 public record ClinicAppointmentResponse(
         UUID id,

@@ -17,6 +17,7 @@ import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.scheduling.entity.SlotUsage;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.SlotUsageRepository;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DomainException;
 
 @Service
@@ -34,7 +35,7 @@ public class TimeSlotService {
         this.clinics = clinics;
         this.catalog = catalog;
         this.slotUsages = slotUsages;
-        this.clock = clock.withZone(TimeSlot.ZONE);
+        this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
     /**
@@ -73,8 +74,8 @@ public class TimeSlotService {
     }
 
     /**
-     * Checks that the Clinic offers this Time Slot for the Service Category, full or not, and returns the Slot
-     * Capacity to take a place with. Fails with time-slot-not-offered and the reason when it does not, and with
+     * Checks that the Clinic offers this Time Slot for the Service Category, full or not, and returns the Slot Capacity
+     * to take a place with. Fails with time-slot-not-offered and the reason when it does not, and with
      * clinic-not-found, clinic-deactivated, service-category-not-found or service-category-deactivated.
      */
     @Transactional(readOnly = true)

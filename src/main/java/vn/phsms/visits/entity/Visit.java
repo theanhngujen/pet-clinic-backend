@@ -13,6 +13,7 @@ import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -20,8 +21,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import vn.phsms.catalog.ActiveVaccine;
+import vn.phsms.catalog.PricedMedicine;
+import vn.phsms.catalog.PricedService;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Species;
 
 /**
  * One occasion on which a Pet is actually present at a Clinic, where a Veterinarian of that Clinic is assigned to it.
@@ -129,9 +135,9 @@ public class Visit {
 
     /**
      * Replaces the Medical Record, provided the edit is based on the version that is stored; otherwise another change
-     * came first and this one fails with concurrent-modification. Only the assigned Veterinarian writes it: anyone
-     * else fails with not-assigned-veterinarian. Fails with medical-record-locked once the Visit is completed: from
-     * then on only Addenda can be added.
+     * came first and this one fails with concurrent-modification. Only the assigned Veterinarian writes it: anyone else
+     * fails with not-assigned-veterinarian. Fails with medical-record-locked once the Visit is completed: from then on
+     * only Addenda can be added.
      */
     public void writeMedicalRecord(UUID writtenBy, MedicalRecord medicalRecord, long expectedVersion) {
         if (!writtenBy.equals(veterinarianId)) {
@@ -178,6 +184,82 @@ public class Visit {
         }
         state = VisitState.COMPLETED;
         completedAt = now;
+    }
+
+    /**
+     * Records that this Service was performed for the Pet, at the price it costs now. Fails with visit-not-open once
+     * the Visit is completed.
+     */
+    public ServicePerformed performService(PricedService service, UUID staffMemberId, Instant now) {
+        requireOpen();
+        return new ServicePerformed(id, service, staffMemberId, now);
+    }
+
+    /**
+     * Adds a Medicine to the Prescription of this Visit, dispensed at the unit price it costs now. Fails with
+     * visit-not-open once the Visit is completed.
+     */
+    public PrescribedMedicine prescribe(
+            PricedMedicine medicine, String dosage, int quantity, UUID veterinarianId, Instant now) {
+        requireOpen();
+        return new PrescribedMedicine(id, medicine, dosage, quantity, veterinarianId, now);
+    }
+
+    /**
+     * Records that this Vaccine was given to the Pet, which is of this species. The Next Due Date defaults to the
+     * Vaccination date plus the interval of the Vaccine. Fails with visit-not-open once the Visit is completed, with
+     * vaccine-for-other-species, and with next-due-date-not-after-vaccination.
+     */
+    public Vaccination vaccinate(
+            ActiveVaccine vaccine,
+            Species petSpecies,
+            @Nullable LocalDate nextDueDate,
+            UUID veterinarianId,
+            Instant now) {
+        requireOpen();
+        if (vaccine.species() != petSpecies) {
+            throw new DomainException(
+                    "vaccine-for-other-species",
+                    HttpStatus.CONFLICT,
+                    "The Vaccine " + vaccine.vaccineId() + " is for a " + vaccine.species() + ", not for a "
+                            + petSpecies);
+        }
+        var vaccinatedOn = LocalDate.ofInstant(now, ClinicTime.ZONE);
+        var due = nextDueDate == null ? vaccinatedOn.plusDays(vaccine.nextDoseIntervalDays()) : nextDueDate;
+        if (!due.isAfter(vaccinatedOn)) {
+            throw new DomainException(
+                    "next-due-date-not-after-vaccination",
+                    HttpStatus.BAD_REQUEST,
+                    "The Next Due Date must be after the Vaccination on " + vaccinatedOn);
+        }
+        return new Vaccination(id, petId, vaccine, veterinarianId, now, due);
+    }
+
+    /**
+     * Prices a Service performed at this Visit again at the list price of the Weight Tier for the weight now recorded.
+     * Fails with visit-not-open once the Visit is completed.
+     */
+    public void repriceForWeight(ServicePerformed performed, long listPrice) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.repriceForWeight(listPrice);
+    }
+
+    /**
+     * Charges another price for a Service performed at this Visit, for this reason, if {@code expectedVersion} is still
+     * the version of the Service performed. Fails with visit-not-open once the Visit is completed.
+     */
+    public void overridePrice(
+            ServicePerformed performed, long price, String reason, UUID veterinarianId, long expectedVersion) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.overridePrice(price, reason, veterinarianId, expectedVersion);
+    }
+
+    private void requireAtThisVisit(ServicePerformed performed) {
+        if (!performed.visitId().equals(id)) {
+            throw new IllegalArgumentException("The Service performed " + performed.id() + " is not at Visit " + id);
+        }
     }
 
     private void requireVersion(long expectedVersion) {

@@ -6,8 +6,8 @@ import org.jspecify.annotations.Nullable;
 import vn.phsms.visits.entity.MedicalRecord;
 
 /**
- * The whole Medical Record of a Visit, which replaces what was written before, and the {@code version} of the Visit
- * the client last read. A part left out or null is not written yet.
+ * The whole Medical Record of a Visit, which replaces what was written before, and the {@code version} of the Visit the
+ * client last read. A part left out or null is not written yet.
  */
 public record WriteMedicalRecordRequest(
         @Size(max = 4000) @Nullable String symptoms,

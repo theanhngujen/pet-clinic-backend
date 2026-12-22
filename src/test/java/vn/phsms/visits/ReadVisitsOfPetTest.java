@@ -5,7 +5,7 @@ import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.visits.VisitsApi.addAddendum;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
-import static vn.phsms.visits.VisitsApi.requestVisitsOfPet;
+import static vn.phsms.visits.VisitsApi.requestPetVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 
@@ -62,7 +62,7 @@ class ReadVisitsOfPetTest extends ApiTest {
         var staffOfAThirdClinic = asNewStaffMember(role);
 
         // when
-        var response = requestVisitsOfPet(staffOfAThirdClinic, petId);
+        var response = requestPetVisits(staffOfAThirdClinic, petId);
 
         // then
         response.expectStatus()
@@ -101,8 +101,8 @@ class ReadVisitsOfPetTest extends ApiTest {
         var withoutVisits = addPetOfNewCustomer(staffMember);
 
         // when
-        var empty = requestVisitsOfPet(staffMember, withoutVisits);
-        var unknown = requestVisitsOfPet(staffMember, UUID.randomUUID());
+        var empty = requestPetVisits(staffMember, withoutVisits);
+        var unknown = requestPetVisits(staffMember, UUID.randomUUID());
 
         // then
         empty.expectStatus().isOk().expectBody().json("[]", JsonCompareMode.STRICT);
@@ -116,7 +116,7 @@ class ReadVisitsOfPetTest extends ApiTest {
         var notStaffOfAClinic = signedInAs(role);
 
         // when
-        var response = requestVisitsOfPet(notStaffOfAClinic, petId);
+        var response = requestPetVisits(notStaffOfAClinic, petId);
 
         // then
         expectForbidden(response);

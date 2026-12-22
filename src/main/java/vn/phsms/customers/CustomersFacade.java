@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
 import vn.phsms.customers.service.PetService;
+import vn.phsms.shared.Species;
 
 /** What other modules may ask of the customers module. */
 @Service
@@ -26,9 +27,9 @@ public class CustomersFacade {
     }
 
     /**
-     * The id of the Customer Account of the Customer with this phone number, which Firebase verified.
-     * The account attaches to the Customer who already has the number, so they keep their Pets and history; the
-     * Customer and the account are created when they do not exist yet.
+     * The id of the Customer Account of the Customer with this phone number, which Firebase verified. The account
+     * attaches to the Customer who already has the number, so they keep their Pets and history; the Customer and the
+     * account are created when they do not exist yet.
      */
     public UUID customerAccountIdFor(String verifiedPhoneNumber) {
         var phoneNumber = PhoneNumber.parse(verifiedPhoneNumber);
@@ -58,6 +59,14 @@ public class CustomersFacade {
     }
 
     /**
+     * Checks that the Customer of this Customer Account owns this Pet, active or not, so they may read its history: it
+     * fails with pet-not-found when there is no such Pet or it is another Customer's.
+     */
+    public void requireOwnPet(UUID customerAccountId, UUID petId) {
+        pets.getOwn(customerAccountId, petId);
+    }
+
+    /**
      * The id of the Customer of this Pet, whoever they are: it fails with pet-not-found when there is no such Pet, and
      * with pet-not-active when the Pet is deceased or no longer owned. Only for staff: a Customer reaches no Pet but
      * their own.
@@ -77,11 +86,11 @@ public class CustomersFacade {
     }
 
     /**
-     * Checks that this Pet, active or not, belongs to the Customer of this Customer Account: it fails with
-     * pet-not-found when there is no such Pet or it is another Customer's.
+     * The species of this Pet, active or not: it fails with pet-not-found when there is no such Pet. Only for staff: a
+     * Customer reaches no Pet but their own.
      */
-    public void requireOwnPet(UUID customerAccountId, UUID petId) {
-        pets.getOwn(customerAccountId, petId);
+    public Species petSpecies(UUID petId) {
+        return pets.get(petId).species();
     }
 
     /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */

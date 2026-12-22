@@ -3,6 +3,7 @@ package vn.phsms.visits.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -13,6 +14,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
@@ -23,6 +25,7 @@ import vn.phsms.visits.entity.Addendum;
 import vn.phsms.visits.entity.MedicalRecord;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
+import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
 /** Visits, as the staff of their Clinic reach them. */
@@ -32,6 +35,8 @@ public class VisitService {
     private static final Logger log = LoggerFactory.getLogger(VisitService.class);
 
     private final VisitRepository visits;
+    private final ServicePerformedRepository servicesPerformed;
+    private final CatalogFacade catalog;
     private final ClinicsFacade clinics;
     private final CustomersFacade customers;
     private final StaffFacade staff;
@@ -40,12 +45,16 @@ public class VisitService {
 
     VisitService(
             VisitRepository visits,
+            ServicePerformedRepository servicesPerformed,
+            CatalogFacade catalog,
             ClinicsFacade clinics,
             CustomersFacade customers,
             StaffFacade staff,
             ApplicationEventPublisher events,
             Clock clock) {
         this.visits = visits;
+        this.servicesPerformed = servicesPerformed;
+        this.catalog = catalog;
         this.clinics = clinics;
         this.customers = customers;
         this.staff = staff;
@@ -80,13 +89,21 @@ public class VisitService {
 
     /**
      * Records the weight of the Pet at a Visit of this staff member's Clinic, if {@code expectedVersion} is still the
-     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, and with
-     * visit-not-open once it is completed.
+     * version of the Visit, and prices the Services performed that are priced by Weight Tiers again for that weight.
+     * Fails with visit-not-found when there is none or it is at another Clinic, and with visit-not-open once it is
+     * completed.
      */
     @Transactional
     public NamedVisit recordWeight(Actor staffMember, UUID id, BigDecimal weightKg, long expectedVersion) {
-        var visit = getAtClinicOf(staffMember, id);
+        // Locked, so a Service priced by Weight Tiers is not added at the old weight meanwhile.
+        var visit = lockAtClinicOf(staffMember, id);
         visit.recordWeight(weightKg, expectedVersion);
+        var recordedKg = visit.weightKg().orElseThrow();
+        for (var performed : servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(id)) {
+            if (performed.pricedByWeight()) {
+                visit.repriceForWeight(performed, catalog.priceForWeight(performed.serviceId(), recordedKg));
+            }
+        }
         // Flushed now, so the returned Visit carries its new version.
         var recorded = visits.saveAndFlush(visit);
         log.info("Staff member {} recorded the weight at Visit {}", staffMember.id(), id);
@@ -158,17 +175,7 @@ public class VisitService {
     @Transactional(readOnly = true)
     public List<NamedVisit> ofPet(UUID petId) {
         customers.requirePet(petId);
-        return withNames(visits.findByPetIdOrderByStartedAtDescIdDesc(petId));
-    }
-
-    /**
-     * The completed Visits of a Pet of the Customer of this Customer Account at every Clinic, latest started first.
-     * Fails with pet-not-found when there is no such Pet or it is another Customer's.
-     */
-    @Transactional(readOnly = true)
-    public List<NamedVisit> completedOfOwnPet(UUID customerAccountId, UUID petId) {
-        customers.requireOwnPet(customerAccountId, petId);
-        return withNames(visits.findByPetIdAndStateOrderByStartedAtDescIdDesc(petId, VisitState.COMPLETED));
+        return withNames(visits.findWithAddendaByPetIdOrderByStartedAtDescIdDesc(petId));
     }
 
     /** Saves a new Visit of an active Pet, assigned to a Veterinarian who works at the Clinic. */
@@ -181,9 +188,20 @@ public class VisitService {
     }
 
     /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */
-    private Visit getAtClinicOf(Actor staffMember, UUID id) {
-        return visits.findWithAddendaById(id)
-                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+    Visit getAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findById(id));
+    }
+
+    /**
+     * As {@link #getAtClinicOf}, and locks the Visit until the transaction ends, so it cannot be completed while
+     * something is added to it.
+     */
+    Visit lockAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findLockedById(id));
+    }
+
+    private static Visit atClinicOf(Actor staffMember, UUID id, Optional<Visit> found) {
+        return found.filter(visit -> visit.clinicId().equals(staffMember.clinicId()))
                 .orElseThrow(() ->
                         new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id));
     }

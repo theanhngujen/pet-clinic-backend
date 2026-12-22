@@ -42,9 +42,9 @@ public class CustomerService {
     }
 
     /**
-     * The Customer Account of the Customer with this verified phone number. The Customer and their
-     * Customer Account are created when they do not exist yet. Fails with a data integrity violation when a concurrent
-     * sign-in with the same phone number created either first; signing in again then finds them.
+     * The Customer Account of the Customer with this verified phone number. The Customer and their Customer Account are
+     * created when they do not exist yet. Fails with a data integrity violation when a concurrent sign-in with the same
+     * phone number created either first; signing in again then finds them.
      */
     @Transactional
     public CustomerAccount findOrOpenCustomerAccount(PhoneNumber phoneNumber) {

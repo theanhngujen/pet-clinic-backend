@@ -23,6 +23,7 @@ import vn.phsms.scheduling.entity.AppointmentState;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.AppointmentRepository;
 import vn.phsms.shared.Actor;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 import vn.phsms.visits.VisitsFacade;
@@ -65,7 +66,7 @@ public class AppointmentService {
         this.clinics = clinics;
         this.catalog = catalog;
         this.visits = visits;
-        this.clock = clock.withZone(TimeSlot.ZONE);
+        this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
     /** Books an Appointment for a Pet of the Customer of this Customer Account. */

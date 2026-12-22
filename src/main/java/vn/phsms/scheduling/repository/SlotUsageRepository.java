@@ -21,9 +21,9 @@ public interface SlotUsageRepository extends Repository<SlotUsage, SlotUsage.Key
     List<SlotUsage> findStartingWithin(UUID clinicId, UUID serviceCategoryId, LocalDateTime from, LocalDateTime until);
 
     /**
-     * Takes one place in the Time Slot unless {@code slotCapacity} places, at least one, are taken already, and
-     * returns how many it took: one or zero. The check and the change are one statement, and it waits for a
-     * concurrent one on the same Time Slot to commit, so the last place is taken once.
+     * Takes one place in the Time Slot unless {@code slotCapacity} places, at least one, are taken already, and returns
+     * how many it took: one or zero. The check and the change are one statement, and it waits for a concurrent one on
+     * the same Time Slot to commit, so the last place is taken once.
      */
     @Modifying
     @Query(nativeQuery = true, value = """

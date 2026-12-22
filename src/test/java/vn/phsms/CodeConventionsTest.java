@@ -9,6 +9,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaField;
@@ -21,11 +22,14 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Version;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,6 +46,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.support.PostgresImage;
@@ -97,6 +102,21 @@ class CodeConventionsTest {
                 .should(holdNoJpaEntityOrEmbeddable())
                 .because("CONTRIBUTING.md › Java: DTOs are Java records, mapped by hand")
                 .allowEmptyShould(true)
+                .check(CLASSES);
+    }
+
+    /** An unbounded number overflows once it is multiplied, summed or added to a date. */
+    @Test
+    void numbers_in_request_bodies_have_an_upper_bound() {
+        fields().that(areInARequestBody())
+                .and(holdANumber())
+                .and()
+                .doNotHaveName("version") // only compared with the stored one
+                .should()
+                .beAnnotatedWith(Max.class)
+                .orShould()
+                .beAnnotatedWith(Digits.class)
+                .because("CONTRIBUTING.md › Java: a number in a request body has an upper bound")
                 .check(CLASSES);
     }
 
@@ -282,6 +302,37 @@ class CodeConventionsTest {
                 .as("docker-compose.yml has a postgres service with an image")
                 .isTrue();
         assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+    }
+
+    /** The fields of every type a controller reads as a request body, and of the types nested in them. */
+    private static DescribedPredicate<JavaField> areInARequestBody() {
+        var bodies = new HashSet<JavaClass>();
+        CLASSES.stream()
+                .filter(controller -> controller.isAnnotatedWith(RestController.class))
+                .filter(controller -> !controller.getPackageName().startsWith("vn.phsms.support"))
+                .flatMap(controller -> controller.getMethods().stream())
+                .flatMap(method -> method.getParameters().stream())
+                .filter(parameter -> parameter.isAnnotatedWith(RequestBody.class))
+                .forEach(parameter -> addWithNestedTypes(parameter.getRawType(), bodies));
+        return DescribedPredicate.describe(
+                "are in a request body",
+                field -> !field.getModifiers().contains(JavaModifier.STATIC) && bodies.contains(field.getOwner()));
+    }
+
+    private static void addWithNestedTypes(JavaClass type, Set<JavaClass> found) {
+        if (type.getPackageName().startsWith("vn.phsms") && found.add(type)) {
+            type.getFields().stream()
+                    .flatMap(field -> field.getAllInvolvedRawTypes().stream())
+                    .forEach(nested -> addWithNestedTypes(nested, found));
+        }
+    }
+
+    private static DescribedPredicate<JavaField> holdANumber() {
+        var primitiveNumbers = Set.of("byte", "short", "int", "long", "float", "double");
+        return DescribedPredicate.describe(
+                "hold a number",
+                field -> field.getRawType().isAssignableTo(Number.class)
+                        || primitiveNumbers.contains(field.getRawType().getName()));
     }
 
     private static String signatureOf(JavaMethod method) {

@@ -14,6 +14,8 @@ import static vn.phsms.catalog.CatalogApi.uniqueMedicineName;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.ParameterizedTypeReference;
 import vn.phsms.catalog.CatalogApi.Created;
 import vn.phsms.support.ApiTest;
@@ -124,13 +126,14 @@ class ManageMedicinesTest extends ApiTest {
         response.expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("medicine-not-found");
     }
 
-    @Test
-    void medicine_with_a_negative_price_is_refused() {
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 1_000_000_001})
+    void medicine_whose_price_is_negative_or_above_a_billion_dong_is_refused(long price) {
         // given
         var admin = asFirstAdmin();
 
         // when
-        var response = requestCreateMedicine(admin, medicine(uniqueMedicineName(), -1));
+        var response = requestCreateMedicine(admin, medicine(uniqueMedicineName(), price));
 
         // then
         response.expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("validation-failed");

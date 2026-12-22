@@ -12,9 +12,20 @@ import static vn.phsms.staff.StaffApi.STAFF;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +39,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
@@ -35,11 +47,11 @@ import vn.phsms.support.fakes.FakePayOs;
 import vn.phsms.support.fakes.FakePushSender;
 
 /**
- * Base for every behaviour test: boots the running application against PostgreSQL in Testcontainers and drives it
- * only over HTTP through {@link #api}. The database is initialised by the real roles script, so Flyway runs as the
- * owner role and the application connects as the app and jobs roles, exactly as in production. Every test context
- * starts with the same first-Admin configuration, so the first Admin is {@link #FIRST_ADMIN_USERNAME} whichever
- * context starts first.
+ * Base for every behaviour test: boots the running application against PostgreSQL in Testcontainers and drives it only
+ * over HTTP through {@link #api}. The database is initialised by the real roles script, so Flyway runs as the owner
+ * role and the application connects as the app and jobs roles, exactly as in production. Every test context starts with
+ * the same first-Admin configuration, so the first Admin is {@link #FIRST_ADMIN_USERNAME} whichever context starts
+ * first.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @AutoConfigureRestTestClient
@@ -71,8 +83,25 @@ public abstract class ApiTest {
             .withEnv("PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD);
 
     static {
-        // One container for the whole test run; Testcontainers' Ryuk removes it when the JVM exits.
+        // One container for each test process; Testcontainers' Ryuk removes it when the JVM exits.
+        connectToDockerOneProcessAtATime();
         POSTGRES.start();
+    }
+
+    /**
+     * Connects Testcontainers to Docker while no other test process does: on Windows, processes that connect at the
+     * same moment may find no Docker environment, which fails every test of the process.
+     */
+    private static void connectToDockerOneProcessAtATime() {
+        try (var channel = FileChannel.open(
+                        Path.of("target", "docker-connection.lock"),
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.WRITE);
+                var _ = channel.lock()) {
+            DockerClientFactory.instance().client();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot take turns connecting to Docker", e);
+        }
     }
 
     @DynamicPropertySource
@@ -258,6 +287,25 @@ public abstract class ApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("idToken", firebaseIdToken))
                 .exchange();
+    }
+
+    /** Runs the requests on one thread each, started together, and returns their results. */
+    protected static List<String> atOnce(List<Callable<String>> requests) throws Exception {
+        var start = new CyclicBarrier(requests.size());
+        try (var threads = Executors.newFixedThreadPool(requests.size())) {
+            var running = new ArrayList<Future<String>>();
+            for (var request : requests) {
+                running.add(threads.submit(() -> {
+                    start.await();
+                    return request.call();
+                }));
+            }
+            var results = new ArrayList<String>();
+            for (var result : running) {
+                results.add(result.get());
+            }
+            return results;
+        }
     }
 
     /** Fails the test unless the request was refused because of the role of the person who sent it. */

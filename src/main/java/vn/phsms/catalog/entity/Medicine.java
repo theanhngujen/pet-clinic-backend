@@ -8,11 +8,13 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
 
 /**
- * An item of the priced medicine catalog, dispensed to a Pet at a Clinic. A deactivated Medicine stays readable, so
- * the Prescriptions and Invoices that name it keep their history.
+ * An item of the priced medicine catalog, dispensed to a Pet at a Clinic. A deactivated Medicine stays readable, so the
+ * Prescriptions and Invoices that name it keep their history.
  */
 @Entity
 @Table(schema = "catalog", name = "medicine")
@@ -64,6 +66,14 @@ public class Medicine {
     /** Stops the Medicine being prescribed; it keeps its history. Deactivating it again changes nothing. */
     public void deactivate() {
         this.active = false;
+    }
+
+    /** Fails with medicine-deactivated unless the Medicine is active. */
+    public void requireActive() {
+        if (!active) {
+            throw new DomainException(
+                    "medicine-deactivated", HttpStatus.CONFLICT, "The Medicine " + id + " is deactivated");
+        }
     }
 
     public UUID id() {
