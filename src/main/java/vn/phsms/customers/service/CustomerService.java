@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,6 +98,14 @@ public class CustomerService {
             customer.name().ifPresent(name -> names.put(customer.id(), name));
         }
         return names;
+    }
+
+    /** The phone number of each of these Customers by their id, in E.164 form. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> phoneNumbersOf(Collection<UUID> ids) {
+        return customers.findAllById(ids).stream()
+                .collect(Collectors.toMap(
+                        Customer::id, customer -> customer.phoneNumber().e164()));
     }
 
     /** The Customer with this phone number, if any. */

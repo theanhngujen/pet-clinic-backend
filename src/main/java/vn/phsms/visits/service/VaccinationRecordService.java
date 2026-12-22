@@ -2,6 +2,7 @@ package vn.phsms.visits.service;
 
 import static java.util.stream.Collectors.toMap;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -11,12 +12,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
+import vn.phsms.visits.DueVaccination;
 import vn.phsms.visits.entity.Vaccination;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.repository.VaccinationRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
-/** The Vaccination Record of a Pet at every Clinic, as its Customer and staff read it. */
+/**
+ * The Vaccination Record of a Pet at every Clinic, as its Customer and staff read it, and the Vaccinations of all Pets
+ * that are due.
+ */
 @Service
 public class VaccinationRecordService {
 
@@ -56,6 +61,13 @@ public class VaccinationRecordService {
         return recordOf(petId);
     }
 
+    /** The Vaccinations of every Clinic whose Next Due Date is within these dates and is not superseded. */
+    @Transactional(readOnly = true)
+    public List<DueVaccination> dueWithin(LocalDate from, LocalDate to) {
+        return vaccinations.findDueWithin(from, to);
+    }
+
+    /** A Vaccination is superseded by the same rule as in {@link VaccinationRepository#findDueWithin}. */
     private List<VaccinationAtClinic> recordOf(UUID petId) {
         var latestFirst = vaccinations.findByPetIdOrderByVaccinatedAtDescIdDesc(petId);
         var clinicIds = visits
