@@ -162,6 +162,16 @@ public final class SchedulingApi {
                 .visitId();
     }
 
+    /** Checks in and returns the state of the Appointment, or the error code when it is refused. */
+    static String checkInStateOrCode(RestTestClient staffMember, UUID appointmentId, UUID veterinarianId) {
+        var answer = requestCheckIn(staffMember, appointmentId, veterinarianId)
+                .returnResult(CheckInAnswer.class)
+                .getResponseBody();
+        return answer.appointment() == null
+                ? answer.code()
+                : answer.appointment().state();
+    }
+
     /** The state of the Appointment a response carries, or the error code when the request was refused. */
     static String stateOrCodeOf(ResponseSpec response) {
         var answer = response.returnResult(StateOrCode.class).getResponseBody();
@@ -195,6 +205,11 @@ public final class SchedulingApi {
 
     /** The id of the Visit a check-in started. */
     private record StartedVisit(UUID visitId) {}
+
+    /** The Appointment a check-in answers, or the error code of a refusal. */
+    private record CheckInAnswer(CheckedIn appointment, String code) {}
+
+    private record CheckedIn(String state) {}
 
     /** The id of an Appointment. */
     private record Identified(UUID id) {}

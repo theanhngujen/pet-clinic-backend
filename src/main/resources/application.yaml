@@ -47,6 +47,8 @@ phsms:
     password: ${PHSMS_FIRST_ADMIN_PASSWORD:}
   # Scheduled jobs and ShedLock use their own pool, under the jobs role.
   jobs:
+    # How long after the start of the application the jobs run for the first time.
+    initial-delay: PT1M
     datasource:
       url: ${spring.datasource.url}
       username: phsms_jobs

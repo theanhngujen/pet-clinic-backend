@@ -1,6 +1,5 @@
 package vn.phsms.shared.jobs;
 
-import java.util.concurrent.TimeUnit;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
@@ -21,7 +20,7 @@ class FailedEventRetry {
         this.failedEvents = failedEvents;
     }
 
-    @Scheduled(initialDelay = 1, fixedDelay = 1, timeUnit = TimeUnit.MINUTES)
+    @Scheduled(initialDelayString = "${phsms.jobs.initial-delay}", fixedDelayString = "PT1M")
     @SchedulerLock(name = "retry-failed-events")
     void retry() {
         failedEvents.resubmit(ResubmissionOptions.defaults());

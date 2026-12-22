@@ -8,6 +8,7 @@ import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.scheduling.SchedulingApi.TUESDAY_MORNING;
 import static vn.phsms.scheduling.SchedulingApi.bookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.checkIn;
+import static vn.phsms.scheduling.SchedulingApi.checkInStateOrCode;
 import static vn.phsms.scheduling.SchedulingApi.createBookableClinic;
 import static vn.phsms.scheduling.SchedulingApi.expectRemainingCapacities;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
@@ -259,19 +260,4 @@ class CheckInAppointmentTest extends ApiTest {
                 .jsonPath("$.length()")
                 .isEqualTo(count);
     }
-
-    /** Checks in and returns the state of the Appointment, or the error code when it is refused. */
-    private static String checkInStateOrCode(RestTestClient staffMember, UUID appointmentId, UUID veterinarianId) {
-        var answer = requestCheckIn(staffMember, appointmentId, veterinarianId)
-                .returnResult(CheckInAnswer.class)
-                .getResponseBody();
-        return answer.appointment() == null
-                ? answer.code()
-                : answer.appointment().state();
-    }
-
-    /** The Appointment a check-in answers, or the error code of a refusal. */
-    private record CheckInAnswer(CheckedIn appointment, String code) {}
-
-    private record CheckedIn(String state) {}
 }
