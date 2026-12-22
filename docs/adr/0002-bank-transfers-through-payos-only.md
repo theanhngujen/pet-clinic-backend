@@ -5,4 +5,4 @@ The only Payment Methods are cash and bank transfer, and every bank transfer is 
 ## Consequences
 
 - An Invoice is settled by exactly one Payment Method; split payments are not supported.
-- A paid Invoice is immutable, so corrections after payment are a Refund plus a new Invoice.
+- A paid Invoice is immutable and a Visit has exactly one Invoice, so the only correction after payment is a Refund of the full amount. A refunded Visit is not invoiced again.
