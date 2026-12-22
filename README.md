@@ -39,12 +39,13 @@ To run the whole stack (API, PostgreSQL and MinIO) in containers:
 docker compose up --build
 ```
 
-To run the API from the Maven Wrapper instead, start only the services, then pass the database passwords, the hash pepper, the signing key, the Firebase project id and (on first start) the first Admin from `.env`:
+To run the API from the Maven Wrapper instead, start only the services, then pass the database passwords, the hash pepper, the signing key, the Firebase project id and service account, and (on first start) the first Admin from `.env`:
 
 ```powershell
 docker compose up -d postgres minio
 $env:PHSMS_DB_OWNER_PASSWORD = '...'; $env:PHSMS_DB_APP_PASSWORD = '...'; $env:PHSMS_DB_JOBS_PASSWORD = '...'
 $env:PHSMS_HASH_PEPPER = '...'; $env:PHSMS_JWT_SIGNING_JWK = '{...}'; $env:PHSMS_FIREBASE_PROJECT_ID = '...'
+$env:PHSMS_FIREBASE_SERVICE_ACCOUNT = '{...}'
 $env:PHSMS_FIRST_ADMIN_USERNAME = 'admin'; $env:PHSMS_FIRST_ADMIN_PASSWORD = '...'
 .\mvnw.cmd spring-boot:run
 ```

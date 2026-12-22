@@ -41,6 +41,8 @@ phsms:
   firebase:
     # The Firebase project whose Phone Auth ID tokens Customers sign in with.
     project-id: ${PHSMS_FIREBASE_PROJECT_ID}
+    # Sends push notifications: the JSON key of a service account of that project.
+    service-account: ${PHSMS_FIREBASE_SERVICE_ACCOUNT}
   # Creates the first Admin on startup if no Admin exists; ignored afterwards and safe to remove.
   first-admin:
     username: ${PHSMS_FIRST_ADMIN_USERNAME:}

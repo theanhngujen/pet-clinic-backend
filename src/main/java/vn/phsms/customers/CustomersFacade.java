@@ -103,6 +103,11 @@ public class CustomersFacade {
         return customers.namesOf(customerIds);
     }
 
+    /** The current name of each of these Pets that is active by its id: the others get no reminders. */
+    public Map<UUID, String> activePetNames(Collection<UUID> petIds) {
+        return pets.namesOfActive(petIds);
+    }
+
     /** The current name of each of these Pets by its id, active or not. */
     public Map<UUID, String> petNames(Collection<UUID> petIds) {
         return pets.namesOf(petIds);

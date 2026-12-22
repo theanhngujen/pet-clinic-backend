@@ -8,9 +8,11 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.phsms.billing.InvoiceIssued;
 import vn.phsms.billing.entity.Invoice;
 import vn.phsms.billing.entity.InvoiceLine;
 import vn.phsms.billing.entity.LineQuantity;
@@ -36,6 +38,7 @@ public class InvoiceService {
     private final VisitsFacade visits;
     private final CustomersFacade customers;
     private final ClinicsFacade clinics;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     InvoiceService(
@@ -43,18 +46,21 @@ public class InvoiceService {
             VisitsFacade visits,
             CustomersFacade customers,
             ClinicsFacade clinics,
+            ApplicationEventPublisher events,
             Clock clock) {
         this.invoices = invoices;
         this.visits = visits;
         this.customers = customers;
         this.clinics = clinics;
+        this.events = events;
         this.clock = clock;
     }
 
     /**
-     * Issues the Invoice of a completed Visit, for its Services performed and its Medicines. Does nothing when the
-     * Visit has one already: the event registry may deliver the same event again after a failure. Two deliveries at
-     * once issue one Invoice, since the database refuses a second one for the same Visit.
+     * Issues the Invoice of a completed Visit, for its Services performed and its Medicines, and publishes
+     * {@link InvoiceIssued}. Does nothing when the Visit has one already: the event registry may deliver the same event
+     * again after a failure. Two deliveries at once issue one Invoice, since the database refuses a second one for the
+     * same Visit.
      */
     @Transactional
     public void issueFor(UUID visitId) {
@@ -78,6 +84,7 @@ public class InvoiceService {
                 .toList();
         var issued = invoices.saveAndFlush(
                 Invoice.issue(visitId, visit.clinicId(), visit.customerId(), visit.petId(), lines, clock.instant()));
+        events.publishEvent(new InvoiceIssued(issued.id(), issued.customerId(), issued.petId(), issued.clinicId()));
         log.info("Issued Invoice {} of Visit {}", issued.id(), visitId);
     }
 

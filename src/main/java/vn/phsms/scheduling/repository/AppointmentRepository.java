@@ -34,6 +34,19 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findAtClinicStartingWithin(UUID clinicId, LocalDateTime from, LocalDateTime until);
 
     /**
+     * The Appointments of every Clinic that are still Booked and whose Time Slot starts from {@code from} until before
+     * {@code until}, earliest first.
+     */
+    @Query("""
+            select appointment from Appointment appointment
+            where appointment.state = BOOKED
+              and appointment.startsAt >= :from
+              and appointment.startsAt < :until
+            order by appointment.startsAt, appointment.id
+            """)
+    List<Appointment> findBookedStartingWithin(LocalDateTime from, LocalDateTime until);
+
+    /**
      * The Appointments of every Clinic that are still Booked and whose Time Slot started by {@code latestStart}, locked
      * until the transaction ends: one that is checked in or cancelled at once is left out, or that change is refused.
      */

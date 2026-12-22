@@ -17,8 +17,11 @@ import java.io.UncheckedIOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -74,6 +77,7 @@ public abstract class ApiTest {
     private static final String JOBS_PASSWORD = "jobs-test-password";
     private static final String HASH_PEPPER = "hash-pepper-for-tests-only-0123456789";
     private static final String SIGNING_JWK = newSigningJwk();
+    private static final String FIREBASE_SERVICE_ACCOUNT = newFirebaseServiceAccount();
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresImage.NAME)
             .withDatabaseName("phsms")
@@ -128,6 +132,7 @@ public abstract class ApiTest {
                 "PHSMS_HASH_PEPPER", HASH_PEPPER,
                 "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK,
                 "PHSMS_FIREBASE_PROJECT_ID", "phsms-test",
+                "PHSMS_FIREBASE_SERVICE_ACCOUNT", FIREBASE_SERVICE_ACCOUNT,
                 // Jobs run only when a test runs them, so none changes the records of another test in the background.
                 "phsms.jobs.initial-delay", "P1D");
     }
@@ -351,6 +356,23 @@ public abstract class ApiTest {
 
     /** A staff member created through the API, with the password they sign in with and the version last read. */
     protected record NewStaffMember(UUID id, String username, String password, UUID clinicId, long version) {}
+
+    /** The JSON key of a service account Google does not know. It is only parsed: the push sender is a fake. */
+    private static String newFirebaseServiceAccount() {
+        try {
+            var key = KeyPairGenerator.getInstance("RSA")
+                    .generateKeyPair()
+                    .getPrivate()
+                    .getEncoded();
+            return """
+                    {"type": "service_account", "client_id": "test", "client_email": "test@example.com",
+                     "private_key_id": "test",
+                     "private_key": "-----BEGIN PRIVATE KEY-----\\n%s\\n-----END PRIVATE KEY-----"}
+                    """.formatted(Base64.getEncoder().encodeToString(key));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Cannot generate the test service account", e);
+        }
+    }
 
     private static String newSigningJwk() {
         try {
