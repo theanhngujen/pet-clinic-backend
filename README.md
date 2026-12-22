@@ -51,9 +51,9 @@ $env:PHSMS_FIRST_ADMIN_USERNAME = 'admin'; $env:PHSMS_FIRST_ADMIN_PASSWORD = '..
 
 On macOS or Linux, export the same variables and run `./mvnw spring-boot:run`.
 
-The API listens on port 8080 and serves its OpenAPI document at [/v3/api-docs](http://localhost:8080/v3/api-docs). Readiness is on the management port, at [http://localhost:8081/actuator/health/readiness](http://localhost:8081/actuator/health/readiness). The MinIO console is at [http://localhost:9001](http://localhost:9001). Logs are JSON, and each line of a request carries its `correlationId`.
+The API listens on port 8080 and serves its OpenAPI document at [/v3/api-docs](http://localhost:8080/v3/api-docs) and Swagger UI at [/swagger-ui.html](http://localhost:8080/swagger-ui.html), where **Authorize** takes the access token of a sign-in. A web page on another origin may call the API only if `PHSMS_CORS_ORIGINS` lists that origin. Readiness is on the management port, at [http://localhost:8081/actuator/health/readiness](http://localhost:8081/actuator/health/readiness). The MinIO console is at [http://localhost:9001](http://localhost:9001). Logs are JSON, and each line of a request carries its `correlationId`.
 
-On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`; it expires after 15 minutes. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every other endpoint except the OpenAPI document needs a token.
+On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`; it expires after 15 minutes. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every other endpoint except the OpenAPI document and Swagger UI needs a token.
 
 ## Verify
 

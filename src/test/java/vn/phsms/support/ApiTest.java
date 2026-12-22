@@ -67,6 +67,9 @@ public abstract class ApiTest {
     /** A path no endpoint answers. */
     protected static final String UNKNOWN_ROUTE = "/api/v1/no-such-resource";
 
+    /** The web origin the applications under test allow to call them from a browser. */
+    protected static final String FRONTEND_ORIGIN = "http://frontend.test";
+
     private static final String OWNER_PASSWORD = "owner-test-password";
     private static final String APP_PASSWORD = "app-test-password";
     private static final String JOBS_PASSWORD = "jobs-test-password";
@@ -125,7 +128,8 @@ public abstract class ApiTest {
                 "PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD,
                 "PHSMS_HASH_PEPPER", HASH_PEPPER,
                 "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK,
-                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test");
+                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test",
+                "PHSMS_CORS_ORIGINS", FRONTEND_ORIGIN);
     }
 
     protected RestTestClient api;

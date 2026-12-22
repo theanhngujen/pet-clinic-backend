@@ -19,6 +19,8 @@ services:
       # Optional: creates the first Admin on startup if none exists.
       PHSMS_FIRST_ADMIN_USERNAME: ${PHSMS_FIRST_ADMIN_USERNAME:-}
       PHSMS_FIRST_ADMIN_PASSWORD: ${PHSMS_FIRST_ADMIN_PASSWORD:-}
+      # Optional: web origins that may call the API from a browser.
+      PHSMS_CORS_ORIGINS: ${PHSMS_CORS_ORIGINS:-}
     ports:
       - "8080:8080"
       - "127.0.0.1:8081:8081"
