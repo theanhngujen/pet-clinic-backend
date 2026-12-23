@@ -33,6 +33,7 @@ public class ProbeController {
     public static final String PATH = "/test/probe";
     public static final String DOMAIN_RULE_PATH = "/test/probe/domain-rule";
     public static final String FAILURE_PATH = "/test/probe/failure";
+    public static final String UNAVAILABLE_SERVICE_PATH = "/test/probe/unavailable-service";
     public static final String DATABASE_FAILURE_PATH = "/test/probe/database-failure";
     public static final String DATABASE_FAILURE_CONSTRAINT = "probe_contact_phone_number_key";
     public static final String CUSTOMERS_ONLY_PATH = "/test/probe/customers-only";
@@ -98,6 +99,16 @@ public class ProbeController {
     @PostMapping(FAILURE_PATH)
     void fail() {
         throw new IllegalStateException(FAILURE_MESSAGE);
+    }
+
+    /** Fails as an endpoint does while an external service it needs does not answer. */
+    @PostMapping(UNAVAILABLE_SERVICE_PATH)
+    void needUnavailableService() {
+        throw new DomainException(
+                "probe-unavailable",
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "The probe is not available right now; try again later",
+                new IllegalStateException(FAILURE_MESSAGE));
     }
 
     /** Saves the phone number twice under a unique constraint, so PostgreSQL quotes it in the error it raises. */

@@ -28,6 +28,7 @@
         <spotless.version>3.12.0</spotless.version>
         <firebase-admin.version>9.12.0</firebase-admin.version>
         <guava.version>33.7.2-jre</guava.version>
+        <awssdk.version>2.61.6</awssdk.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
@@ -123,6 +124,31 @@
                     <artifactId>google-cloud-firestore</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <!-- Signs the URLs of Pet photos and reads object storage. The JDK HTTP client is enough for its rare calls. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${awssdk.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache5-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+            <version>${awssdk.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

@@ -6,8 +6,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
-        condition: service_started
+      minio-bucket:
+        condition: service_completed_successfully
     environment:
       PHSMS_DB_URL: jdbc:postgresql://postgres:5432/phsms
       PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
@@ -17,6 +17,11 @@ services:
       PHSMS_JWT_SIGNING_JWK: ${PHSMS_JWT_SIGNING_JWK:?set in .env}
       PHSMS_FIREBASE_PROJECT_ID: ${PHSMS_FIREBASE_PROJECT_ID:?set in .env}
       PHSMS_FIREBASE_SERVICE_ACCOUNT: ${PHSMS_FIREBASE_SERVICE_ACCOUNT:?set in .env}
+      PHSMS_STORAGE_ENDPOINT: http://minio:9000
+      # Where the web and mobile apps reach MinIO; signed photo URLs work only at this address.
+      PHSMS_STORAGE_PUBLIC_ENDPOINT: ${PHSMS_STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
+      PHSMS_STORAGE_ACCESS_KEY: ${PHSMS_MINIO_ROOT_USER:?set in .env}
+      PHSMS_STORAGE_SECRET_KEY: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
       # Optional: creates the first Admin on startup if none exists.
       PHSMS_FIRST_ADMIN_USERNAME: ${PHSMS_FIRST_ADMIN_USERNAME:-}
       PHSMS_FIRST_ADMIN_PASSWORD: ${PHSMS_FIRST_ADMIN_PASSWORD:-}
@@ -53,9 +58,24 @@ services:
       MINIO_ROOT_PASSWORD: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
     volumes:
       - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
+
+  # Creates the bucket for Pet photos, then exits.
+  minio-bucket:
+    image: cgr.dev/chainguard/minio-client:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://${PHSMS_MINIO_ROOT_USER:?set in .env}:${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}@minio:9000
+    command: mb --ignore-existing local/phsms
 
 volumes:
   postgres-data:

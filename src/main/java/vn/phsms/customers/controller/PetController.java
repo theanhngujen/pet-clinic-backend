@@ -25,9 +25,11 @@ class PetController {
     static final String PET = "/api/v1/pets/{id}";
 
     private final PetService pets;
+    private final PetResponses responses;
 
-    PetController(PetService pets) {
+    PetController(PetService pets, PetResponses responses) {
         this.pets = pets;
+        this.responses = responses;
     }
 
     /** Where a Pet added through another endpoint is read. */
@@ -41,26 +43,26 @@ class PetController {
     @GetMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'CUSTOMER_SERVICE_STAFF')")
     PetResponse get(@PathVariable UUID id) {
-        return PetResponse.of(pets.get(id));
+        return responses.of(pets.get(id));
     }
 
     @PutMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'CUSTOMER_SERVICE_STAFF')")
     PetResponse edit(@PathVariable UUID id, @Valid @RequestBody EditPetRequest request) {
-        return PetResponse.of(pets.edit(id, request.details(), request.version()));
+        return responses.of(pets.edit(id, request.details(), request.version()));
     }
 
     /** The Pet stays on record for its history but leaves the active Pets, which booking and reminders use. */
     @PostMapping("/mark-deceased")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'CUSTOMER_SERVICE_STAFF')")
     PetResponse markDeceased(@PathVariable UUID id) {
-        return PetResponse.of(pets.markDeceased(id));
+        return responses.of(pets.markDeceased(id));
     }
 
     /** The Pet stays on record for its history but leaves the active Pets, which booking and reminders use. */
     @PostMapping("/mark-no-longer-owned")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'CUSTOMER_SERVICE_STAFF')")
     PetResponse markNoLongerOwned(@PathVariable UUID id) {
-        return PetResponse.of(pets.markNoLongerOwned(id));
+        return responses.of(pets.markNoLongerOwned(id));
     }
 }

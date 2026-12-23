@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -45,6 +46,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
@@ -52,11 +54,11 @@ import vn.phsms.support.fakes.FakePayOs;
 import vn.phsms.support.fakes.FakePushSender;
 
 /**
- * Base for every behaviour test: boots the running application against PostgreSQL in Testcontainers and drives it only
- * over HTTP through {@link #api}. The database is initialised by the real roles script, so Flyway runs as the owner
- * role and the application connects as the app and jobs roles, exactly as in production. Every test context starts with
- * the same first-Admin configuration, so the first Admin is {@link #FIRST_ADMIN_USERNAME} whichever context starts
- * first.
+ * Base for every behaviour test: boots the running application against PostgreSQL and MinIO in Testcontainers and
+ * drives it only over HTTP through {@link #api}. The database is initialised by the real roles script, so Flyway runs
+ * as the owner role and the application connects as the app and jobs roles, exactly as in production. Every test
+ * context starts with the same first-Admin configuration, so the first Admin is {@link #FIRST_ADMIN_USERNAME} whichever
+ * context starts first.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @AutoConfigureRestTestClient
@@ -88,10 +90,12 @@ public abstract class ApiTest {
             .withEnv("PHSMS_DB_APP_PASSWORD", APP_PASSWORD)
             .withEnv("PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD);
 
+    private static final MinioStorage STORAGE = new MinioStorage();
+
     static {
-        // One container for each test process; Testcontainers' Ryuk removes it when the JVM exits.
+        // One of each for each test process; Testcontainers' Ryuk removes them when the JVM exits.
         connectToDockerOneProcessAtATime();
-        POSTGRES.start();
+        Startables.deepStart(POSTGRES, STORAGE).join();
     }
 
     /**
@@ -124,7 +128,8 @@ public abstract class ApiTest {
 
     /** The environment every instance of the application needs, whatever its first-Admin configuration. */
     private static Map<String, String> environmentOfEveryInstance() {
-        return Map.of(
+        var environment = new HashMap<>(STORAGE.environment());
+        environment.putAll(Map.of(
                 "PHSMS_DB_URL", POSTGRES.getJdbcUrl(),
                 "PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD,
                 "PHSMS_DB_APP_PASSWORD", APP_PASSWORD,
@@ -134,7 +139,8 @@ public abstract class ApiTest {
                 "PHSMS_FIREBASE_PROJECT_ID", "phsms-test",
                 "PHSMS_FIREBASE_SERVICE_ACCOUNT", FIREBASE_SERVICE_ACCOUNT,
                 // Jobs run only when a test runs them, so none changes the records of another test in the background.
-                "phsms.jobs.initial-delay", "P1D");
+                "phsms.jobs.initial-delay", "P1D"));
+        return environment;
     }
 
     protected RestTestClient api;
@@ -255,17 +261,33 @@ public abstract class ApiTest {
         return addPetOfCustomer(customerServiceStaff, customerId, dog("Vàng"));
     }
 
+    /**
+     * Returns a client of another instance signed in there as this staff member. That instance runs on the real clock,
+     * on which the access tokens of this one have expired.
+     */
+    protected static RestTestClient signedInTo(AnotherInstance instance, NewStaffMember staffMember) {
+        var accessToken = accessTokenIn(requestSignIn(instance.api(), staffMember.username(), staffMember.password()));
+        return withAccessToken(instance.api(), accessToken);
+    }
+
     /** Returns a client that sends the given access token on every request. */
     protected RestTestClient signedIn(String accessToken) {
-        return api.mutate()
+        return withAccessToken(api, accessToken);
+    }
+
+    private static RestTestClient withAccessToken(RestTestClient client, String accessToken) {
+        return client.mutate()
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .build();
     }
 
     /** Signs in a staff member and returns their access token, failing the test if sign-in is refused. */
     protected String signIn(String username, String password) {
-        return requestSignIn(api, username, password)
-                .expectStatus()
+        return accessTokenIn(requestSignIn(api, username, password));
+    }
+
+    private static String accessTokenIn(ResponseSpec signedIn) {
+        return signedIn.expectStatus()
                 .isOk()
                 .returnResult(AccessToken.class)
                 .getResponseBody()
@@ -298,12 +320,7 @@ public abstract class ApiTest {
      * the access token, failing the test if sign-in is refused.
      */
     protected String signInCustomer(String phoneNumber) {
-        return requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber))
-                .expectStatus()
-                .isOk()
-                .returnResult(AccessToken.class)
-                .getResponseBody()
-                .accessToken();
+        return accessTokenIn(requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber)));
     }
 
     /** Sends a Customer sign-in request with this Firebase ID token and returns its response, whatever it is. */

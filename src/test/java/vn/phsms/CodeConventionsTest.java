@@ -62,6 +62,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.JobsDatabase;
+import vn.phsms.support.MinioImage;
 import vn.phsms.support.PostgresImage;
 
 /** Checks the mechanical rules of CONTRIBUTING.md, so they never depend on a reviewer noticing. */
@@ -346,14 +347,21 @@ class CodeConventionsTest {
 
     @Test
     void tests_run_against_the_postgres_image_of_docker_compose() throws IOException {
-        var postgresService = Pattern.compile("(?m)^  postgres:\\R(?:    .*\\R)*?    image: (\\S+)");
+        assertThat(imageInDockerCompose("postgres")).isEqualTo(PostgresImage.NAME);
+    }
 
-        var matcher = postgresService.matcher(Files.readString(Path.of("docker-compose.yml")));
+    @Test
+    void tests_run_against_the_minio_image_of_docker_compose() throws IOException {
+        assertThat(imageInDockerCompose("minio")).isEqualTo(MinioImage.NAME);
+    }
 
+    private static String imageInDockerCompose(String service) throws IOException {
+        var serviceWithImage = Pattern.compile("(?m)^  " + service + ":\\R(?:    .*\\R)*?    image: (\\S+)");
+        var matcher = serviceWithImage.matcher(Files.readString(Path.of("docker-compose.yml")));
         assertThat(matcher.find())
-                .as("docker-compose.yml has a postgres service with an image")
+                .as("docker-compose.yml has a %s service with an image", service)
                 .isTrue();
-        assertThat(matcher.group(1)).isEqualTo(PostgresImage.NAME);
+        return matcher.group(1);
     }
 
     private static DescribedPredicate<JavaMethod> implementAnInterfaceOfTheApplication() {

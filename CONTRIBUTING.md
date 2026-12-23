@@ -83,13 +83,13 @@ Refs #14
 
 ### Tests
 
-- Test through the REST API against PostgreSQL in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
-- Every fake of an external service starts each call with `ExternalCall.refuseInsideTransaction()`.
+- Test through the REST API against PostgreSQL and object storage (MinIO) in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
+- Every fake of an external service starts each call with `ExternalCall.refuseInsideTransaction()`. A service that tests run for real has no fake, so its class in the application does it, as `PhotoStorage.contains` does.
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.
 - Separate each test into given, when, and then sections.
 - Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests and the paths of its endpoints. An endpoint's path is written in one test file only; other tests use that file's request or constant.
-- Test classes run in four processes at once (`surefire.forkCount` in `pom.xml`), each with one application, one fake clock and one PostgreSQL database that is never reset, so classes that share a process share its database. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`.
+- Test classes run in four processes at once (`surefire.forkCount` in `pom.xml`), each with one application, one fake clock, one MinIO and one PostgreSQL database that is never reset, so classes that share a process share its database. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`; it runs on the real clock, so sign in to it with `ApiTest.signedInTo`.
 - What a domain event's listener changes lands after the response. Wait for it with Awaitility, as `SchedulingApi.awaitAppointmentState` does.
 - The fake clock stands still until a test sets or advances it. Code that looks for records older than now, such as Modulith choosing the failed events to publish again, finds none until the clock moves. An access token expires 15 minutes after sign-in on that clock, so a client signed in before the test advances it further answers 401: sign in again after the move. Records made at the same instant are listed in random order: advance the clock between two records whose order a test asserts.
 - Scheduled jobs never run by themselves in a test: move the clock, then run one with `ApiTest.runJob`. It handles the records of every test class that shares the database, so assert on your own.

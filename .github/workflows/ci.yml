@@ -48,7 +48,8 @@ jobs:
           # A pull request is checked out merged into its base, which is the first parent.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
 
-  # Catches a broken docker-compose.yml, a variable missing from .env.example, or a pulled-down image.
+  # Catches a broken docker-compose.yml, a variable missing from .env.example, a pulled-down image, or a PostgreSQL or
+  # MinIO that does not get ready. The image job builds the API's own image.
   compose:
     name: Compose config + images
     runs-on: ubuntu-latest
@@ -56,6 +57,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose --env-file .env.example config --quiet
       - run: docker compose --env-file .env.example pull --ignore-buildable
+      - run: docker compose --env-file .env.example up --wait postgres
+      # Exits with the code of the container that creates the bucket.
+      - run: docker compose --env-file .env.example up --exit-code-from minio-bucket minio-bucket
 
   image:
     name: arm64 image + Trivy

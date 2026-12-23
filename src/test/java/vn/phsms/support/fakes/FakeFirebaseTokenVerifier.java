@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import vn.phsms.auth.firebase.FirebaseTokenVerifier;
+import vn.phsms.shared.ExternalCall;
 
 /**
  * The Firebase ID token verifier fake: it accepts only tokens it issued with {@link #issueToken(String)}, each for the

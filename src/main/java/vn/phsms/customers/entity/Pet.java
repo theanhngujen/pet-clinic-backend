@@ -46,6 +46,8 @@ public class Pet {
     @Enumerated(EnumType.STRING)
     private PetStatus status;
 
+    private @Nullable String photoKey;
+
     private Instant createdAt;
 
     protected Pet() {
@@ -67,13 +69,20 @@ public class Pet {
 
     /**
      * Replaces the Pet's details, provided the edit is based on the version that is stored; otherwise another change
-     * came first and this one fails with concurrent-modification. A detail left out is cleared.
+     * came first and this one fails with concurrent-modification. A detail left out is cleared; the photo stays.
      */
     public void edit(PetDetails details, long expectedVersion) {
-        if (version == null || version != expectedVersion) {
-            throw new ConcurrentModificationException();
-        }
+        requireVersion(expectedVersion);
         apply(details);
+    }
+
+    /**
+     * Shows the photo with this key in object storage, in place of the one the Pet has, provided the change is based on
+     * the version that is stored; otherwise it fails with concurrent-modification.
+     */
+    public void attachPhoto(String photoKey, long expectedVersion) {
+        requireVersion(expectedVersion);
+        this.photoKey = photoKey;
     }
 
     /** The Pet died: it stays on record for its history but is no longer served. */
@@ -90,6 +99,12 @@ public class Pet {
     public void requireActive() {
         if (status != PetStatus.ACTIVE) {
             throw new DomainException("pet-not-active", HttpStatus.CONFLICT, "The Pet " + id + " is no longer active");
+        }
+    }
+
+    private void requireVersion(long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
         }
     }
 
@@ -131,6 +146,11 @@ public class Pet {
 
     public PetStatus status() {
         return status;
+    }
+
+    /** The key of the Pet's photo in object storage; empty when it has none. */
+    public Optional<String> photoKey() {
+        return Optional.ofNullable(photoKey);
     }
 
     /** The optimistic-lock version, which grows with every change. */

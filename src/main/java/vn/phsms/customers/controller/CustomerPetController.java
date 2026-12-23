@@ -21,22 +21,24 @@ import vn.phsms.customers.service.PetService;
 class CustomerPetController {
 
     private final PetService pets;
+    private final PetResponses responses;
 
-    CustomerPetController(PetService pets) {
+    CustomerPetController(PetService pets, PetResponses responses) {
         this.pets = pets;
+        this.responses = responses;
     }
 
     @PostMapping
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     ResponseEntity<PetResponse> add(@PathVariable UUID customerId, @Valid @RequestBody PetRequest request) {
         var pet = pets.addToCustomer(customerId, request.details());
-        return ResponseEntity.created(PetController.locationOf(pet)).body(PetResponse.of(pet));
+        return ResponseEntity.created(PetController.locationOf(pet)).body(responses.of(pet));
     }
 
     /** The Customer's active Pets: deceased Pets and those they no longer own are left out. */
     @GetMapping
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     List<PetResponse> list(@PathVariable UUID customerId) {
-        return pets.listOfCustomer(customerId).stream().map(PetResponse::of).toList();
+        return responses.of(pets.listOfCustomer(customerId));
     }
 }
