@@ -261,17 +261,33 @@ public abstract class ApiTest {
         return addPetOfCustomer(customerServiceStaff, customerId, dog("Vàng"));
     }
 
+    /**
+     * Returns a client of another instance signed in there as this staff member. That instance runs on the real clock,
+     * on which the access tokens of this one have expired.
+     */
+    protected static RestTestClient signedInTo(AnotherInstance instance, NewStaffMember staffMember) {
+        var accessToken = accessTokenIn(requestSignIn(instance.api(), staffMember.username(), staffMember.password()));
+        return withAccessToken(instance.api(), accessToken);
+    }
+
     /** Returns a client that sends the given access token on every request. */
     protected RestTestClient signedIn(String accessToken) {
-        return api.mutate()
+        return withAccessToken(api, accessToken);
+    }
+
+    private static RestTestClient withAccessToken(RestTestClient client, String accessToken) {
+        return client.mutate()
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .build();
     }
 
     /** Signs in a staff member and returns their access token, failing the test if sign-in is refused. */
     protected String signIn(String username, String password) {
-        return requestSignIn(api, username, password)
-                .expectStatus()
+        return accessTokenIn(requestSignIn(api, username, password));
+    }
+
+    private static String accessTokenIn(ResponseSpec signedIn) {
+        return signedIn.expectStatus()
                 .isOk()
                 .returnResult(AccessToken.class)
                 .getResponseBody()
@@ -304,12 +320,7 @@ public abstract class ApiTest {
      * the access token, failing the test if sign-in is refused.
      */
     protected String signInCustomer(String phoneNumber) {
-        return requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber))
-                .expectStatus()
-                .isOk()
-                .returnResult(AccessToken.class)
-                .getResponseBody()
-                .accessToken();
+        return accessTokenIn(requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber)));
     }
 
     /** Sends a Customer sign-in request with this Firebase ID token and returns its response, whatever it is. */

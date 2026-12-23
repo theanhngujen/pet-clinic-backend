@@ -58,6 +58,11 @@ services:
       MINIO_ROOT_PASSWORD: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
     volumes:
       - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
@@ -67,7 +72,7 @@ services:
     image: cgr.dev/chainguard/minio-client:latest
     depends_on:
       minio:
-        condition: service_started
+        condition: service_healthy
     environment:
       MC_HOST_local: http://${PHSMS_MINIO_ROOT_USER:?set in .env}:${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}@minio:9000
     command: mb --ignore-existing local/phsms

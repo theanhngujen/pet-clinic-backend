@@ -20,6 +20,7 @@ import static vn.phsms.customers.PetsApi.requestOwnPets;
 import static vn.phsms.customers.PetsApi.requestPetsOfCustomer;
 import static vn.phsms.customers.PetsApi.versionOf;
 
+import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -91,7 +92,7 @@ class GivePetPhotoTest extends ApiTest {
     }
 
     @Test
-    void photo_url_can_be_used_for_15_minutes() throws Exception {
+    void photo_is_read_for_15_minutes_and_uploaded_within_10_minutes_of_getting_the_url() throws Exception {
         // given
         var customer = signedIn(signInCustomer(uniquePhoneNumber()));
         var petId = addOwnPet(customer, dog("Sữa"));
@@ -99,10 +100,15 @@ class GivePetPhotoTest extends ApiTest {
 
         // when
         var photoUrl = photoUrlOf(customer, petId);
+        var uploadUrl = startPhotoUpload(customer, petId, "image/jpeg", 1000).uploadUrl();
 
         // then
-        var signature = UriComponentsBuilder.fromUri(photoUrl).build().getQueryParams();
-        assertThat(signature.getFirst("X-Amz-Expires")).isEqualTo("900");
+        assertThat(secondsUntilExpiryOf(photoUrl)).isEqualTo("900");
+        assertThat(secondsUntilExpiryOf(uploadUrl)).isEqualTo("600");
+    }
+
+    private static String secondsUntilExpiryOf(URI signedUrl) {
+        return UriComponentsBuilder.fromUri(signedUrl).build().getQueryParams().getFirst("X-Amz-Expires");
     }
 
     @Test

@@ -2,6 +2,8 @@ package vn.phsms.customers.photo;
 
 import java.net.URI;
 import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -16,6 +18,8 @@ import vn.phsms.shared.DomainException;
  */
 @Component
 public class PhotoStorage {
+
+    private static final Logger log = LoggerFactory.getLogger(PhotoStorage.class);
 
     /** Long enough to send a photo over a slow mobile connection. */
     private static final Duration UPLOAD_URL_LIFETIME = Duration.ofMinutes(10);
@@ -63,6 +67,8 @@ public class PhotoStorage {
         } catch (NoSuchKeyException _) {
             return false;
         } catch (SdkException e) {
+            // The response tells the client to try again, which does not help when the settings are wrong.
+            log.warn("Object storage did not answer whether it has a photo", e);
             throw new DomainException(
                     "photo-storage-unavailable",
                     HttpStatus.SERVICE_UNAVAILABLE,
