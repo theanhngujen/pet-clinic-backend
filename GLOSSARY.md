@@ -38,6 +38,10 @@ _Avoid_: Doctor, vet staff
 Staff who handle Customers at the front desk (Appointments, check-in, payment) and who perform grooming Services. Belongs to exactly one Clinic.
 _Avoid_: Receptionist, groomer, CS
 
+**Sign-In**:
+One person being signed in to one of the apps on one device. It ends when they sign out, when it is revoked, or after 30 days without use.
+_Avoid_: Session, login
+
 ## Pets
 
 **Pet**:
