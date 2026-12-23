@@ -148,6 +148,10 @@ _Avoid_: Promotion, voucher, coupon
 The record that money for a paid Invoice was returned, with a reason and the method used. The money itself moves outside the system.
 _Avoid_: Cancellation, void
 
+**Revenue**:
+The money a Clinic received for Invoices, counted on the day each was paid, less its Refunds, counted on the day each was recorded. A Refund comes off the Payment Method its Invoice was paid with, whatever method returned the money.
+_Avoid_: Income, turnover, sales
+
 ## Export and surgery (phase 2)
 
 **Microchip**:
