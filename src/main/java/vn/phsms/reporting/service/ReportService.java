@@ -41,8 +41,8 @@ public class ReportService {
     public List<RevenueResponse> revenue(RevenueGrouping groupBy, LocalDate from, LocalDate to) {
         requireInOrder(from, to);
         return asReportRole("""
-                with movement as (
-                    select clinic_id, payment_method, paid_at as moved_at, total as amount
+                with payment_or_refund as (
+                    select clinic_id, payment_method, paid_at as recorded_at, total as amount
                     from billing.invoice
                     where paid_at >= :start and paid_at < :end
                     union all
@@ -51,11 +51,11 @@ public class ReportService {
                     where refunded_at >= :start and refunded_at < :end
                 )
                 select clinic.id as clinic_id, clinic.name as clinic_name,
-                       date_trunc(:unit, movement.moved_at at time zone :zone)::date as starts_on,
-                       movement.payment_method, sum(movement.amount)::bigint as revenue
-                from movement
-                join clinics.clinic on clinic.id = movement.clinic_id
-                group by clinic.id, clinic.name, starts_on, movement.payment_method
+                       date_trunc(:unit, payment_or_refund.recorded_at at time zone :zone)::date as starts_on,
+                       payment_or_refund.payment_method, sum(payment_or_refund.amount)::bigint as revenue
+                from payment_or_refund
+                join clinics.clinic on clinic.id = payment_or_refund.clinic_id
+                group by clinic.id, clinic.name, starts_on, payment_or_refund.payment_method
                 order by starts_on, clinic_name, clinic_id, payment_method
                 """)
                 .param("unit", groupBy.name())
@@ -68,7 +68,8 @@ public class ReportService {
 
     /**
      * How many Visits, open or completed, started at every Clinic in these dates, by the Service Categories of their
-     * Services performed: a walk-in has no other. Those without a Service come last for their Clinic.
+     * Services performed: a walk-in has no other. A Service counts in the category it has now, also for past Visits.
+     * Visits without a Service come last for their Clinic.
      */
     public List<VisitCountResponse> visitCounts(LocalDate from, LocalDate to) {
         requireInOrder(from, to);

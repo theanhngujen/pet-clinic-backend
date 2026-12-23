@@ -16,7 +16,8 @@ public interface VaccinationRepository extends JpaRepository<Vaccination, UUID> 
     /**
      * The Vaccinations of every Clinic whose Next Due Date is from {@code from} to {@code to}, earliest due first,
      * except those superseded by a later Vaccination of the same Vaccine. Two at the same instant are ordered by id, as
-     * in {@link #findByPetIdOrderByVaccinatedAtDescIdDesc}.
+     * in {@link #findByPetIdOrderByVaccinatedAtDescIdDesc}. The Next Due Date report of the reporting module reads the
+     * table by the same rule.
      */
     @Query("""
             select new vn.phsms.visits.DueVaccination(

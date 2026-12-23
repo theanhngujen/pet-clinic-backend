@@ -60,37 +60,40 @@ class SeeRevenueTest extends ApiTest {
                         new Revenue(clinicId, clinicName, "2026-06-02", "CASH", 70_000));
     }
 
-    /** A month ends at midnight in Vietnam, which is 17:00 of its last day in UTC. */
+    /** A day and a month end at midnight in Vietnam, which is 17:00 in UTC. */
     @Test
-    void admin_sees_the_paid_invoices_of_each_month_in_vietnam() {
+    void days_and_months_are_those_in_vietnam() {
         // given
         paidInCash(clinicId, 150_000);
         clock.set(Instant.parse("2026-06-30T16:59:59Z"));
-        paidInCash(clinicId, 100_000);
+        paidByBankTransfer(clinicId, 100_000);
         clock.set(Instant.parse("2026-06-30T17:00:00Z"));
         paidInCash(clinicId, 70_000);
 
         // when
-        var response = requestRevenue(asFirstAdmin(), "MONTH", "2026-06-01", "2026-07-31");
+        var byDay = requestRevenue(asFirstAdmin(), "DAY", "2026-06-01", "2026-07-31");
+        var byMonth = requestRevenue(asFirstAdmin(), "MONTH", "2026-06-01", "2026-07-31");
 
         // then
-        assertThat(revenueOf(List.of(clinicId), response))
+        assertThat(revenueOf(List.of(clinicId), byDay))
                 .containsExactly(
-                        new Revenue(clinicId, clinicName, "2026-06-01", "CASH", 250_000),
+                        new Revenue(clinicId, clinicName, "2026-06-01", "CASH", 150_000),
+                        new Revenue(clinicId, clinicName, "2026-06-30", "BANK_TRANSFER", 100_000),
+                        new Revenue(clinicId, clinicName, "2026-07-01", "CASH", 70_000));
+        assertThat(revenueOf(List.of(clinicId), byMonth))
+                .containsExactly(
+                        new Revenue(clinicId, clinicName, "2026-06-01", "BANK_TRANSFER", 100_000),
+                        new Revenue(clinicId, clinicName, "2026-06-01", "CASH", 150_000),
                         new Revenue(clinicId, clinicName, "2026-07-01", "CASH", 70_000));
     }
 
     @Test
     void refund_is_taken_off_on_the_day_it_was_recorded_from_the_payment_method_of_its_invoice() {
         // given
-        var refunded = paidInCash(clinicId, 150_000);
-        paidInCash(clinicId, 100_000);
+        var refunded = paidByBankTransfer(clinicId, 150_000);
+        paidByBankTransfer(clinicId, 100_000);
         clock.set(TUESDAY_2_JUNE);
-        refund(
-                asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId),
-                refunded,
-                "Medicine returned unopened",
-                "BANK_TRANSFER");
+        refund(asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId), refunded, "Medicine returned unopened", "CASH");
 
         // when
         var byDay = requestRevenue(asFirstAdmin(), "DAY", "2026-06-01", "2026-06-02");
@@ -99,10 +102,10 @@ class SeeRevenueTest extends ApiTest {
         // then
         assertThat(revenueOf(List.of(clinicId), byDay))
                 .containsExactly(
-                        new Revenue(clinicId, clinicName, "2026-06-01", "CASH", 250_000),
-                        new Revenue(clinicId, clinicName, "2026-06-02", "CASH", -150_000));
+                        new Revenue(clinicId, clinicName, "2026-06-01", "BANK_TRANSFER", 250_000),
+                        new Revenue(clinicId, clinicName, "2026-06-02", "BANK_TRANSFER", -150_000));
         assertThat(revenueOf(List.of(clinicId), byMonth))
-                .containsExactly(new Revenue(clinicId, clinicName, "2026-06-01", "CASH", 100_000));
+                .containsExactly(new Revenue(clinicId, clinicName, "2026-06-01", "BANK_TRANSFER", 100_000));
     }
 
     @Test
