@@ -1,5 +1,6 @@
 package vn.phsms.customers.dto;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -9,8 +10,9 @@ import vn.phsms.customers.entity.Sex;
 import vn.phsms.shared.Species;
 
 /**
- * A Pet as the API shows it. {@code breed}, {@code sex} and {@code dateOfBirth} are null until given. An edit sends
- * back the {@code version} it is based on.
+ * A Pet as the API shows it. {@code breed}, {@code sex} and {@code dateOfBirth} are null until given. {@code photoUrl}
+ * reads the photo without an access token for 15 minutes, and is null when the Pet has none. An edit sends back the
+ * {@code version} it is based on.
  */
 public record PetResponse(
         UUID id,
@@ -21,9 +23,10 @@ public record PetResponse(
         @Nullable Sex sex,
         @Nullable LocalDate dateOfBirth,
         PetStatus status,
+        @Nullable URI photoUrl,
         long version) {
 
-    public static PetResponse of(Pet pet) {
+    public static PetResponse of(Pet pet, @Nullable URI photoUrl) {
         return new PetResponse(
                 pet.id(),
                 pet.customerId(),
@@ -33,6 +36,7 @@ public record PetResponse(
                 pet.sex().orElse(null),
                 pet.dateOfBirth().orElse(null),
                 pet.status(),
+                photoUrl,
                 pet.savedVersion());
     }
 }

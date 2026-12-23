@@ -20,10 +20,12 @@ import vn.phsms.shared.CurrentActor;
 class OwnPetController {
 
     private final PetService pets;
+    private final PetResponses responses;
     private final CurrentActor currentActor;
 
-    OwnPetController(PetService pets, CurrentActor currentActor) {
+    OwnPetController(PetService pets, PetResponses responses, CurrentActor currentActor) {
         this.pets = pets;
+        this.responses = responses;
         this.currentActor = currentActor;
     }
 
@@ -31,15 +33,13 @@ class OwnPetController {
     @PreAuthorize("hasRole('CUSTOMER')")
     ResponseEntity<PetResponse> add(@Valid @RequestBody PetRequest request) {
         var pet = pets.addOwn(currentActor.get().id(), request.details());
-        return ResponseEntity.created(PetController.locationOf(pet)).body(PetResponse.of(pet));
+        return ResponseEntity.created(PetController.locationOf(pet)).body(responses.of(pet));
     }
 
     /** The Customer's active Pets: deceased Pets and those they no longer own are left out. */
     @GetMapping
     @PreAuthorize("hasRole('CUSTOMER')")
     List<PetResponse> list() {
-        return pets.listOwn(currentActor.get().id()).stream()
-                .map(PetResponse::of)
-                .toList();
+        return responses.of(pets.listOwn(currentActor.get().id()));
     }
 }

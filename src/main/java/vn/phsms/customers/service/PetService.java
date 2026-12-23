@@ -106,6 +106,16 @@ public class PetService {
         return edited;
     }
 
+    /** Shows the photo with this key in object storage for the Pet, if {@code expectedVersion} is still its own. */
+    @Transactional
+    public Pet attachPhoto(UUID id, String photoKey, long expectedVersion) {
+        var pet = get(id);
+        pet.attachPhoto(photoKey, expectedVersion);
+        var changed = pets.saveAndFlush(pet);
+        log.info("Attached a photo to Pet {}", pet.id());
+        return changed;
+    }
+
     /** Marks the Pet as deceased, which leaves it out of the lists of active Pets. */
     @Transactional
     public Pet markDeceased(UUID id) {

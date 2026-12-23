@@ -24,7 +24,7 @@ src/main/resources/
 ├── application.yaml
 └── db/migration/    # Flyway migrations, run by the owner role
 src/test/java/vn/phsms/
-└── support/ApiTest.java   # base for tests: the app on Testcontainers PostgreSQL, driven over HTTP
+└── support/ApiTest.java   # base for tests: the app on Testcontainers PostgreSQL and MinIO, driven over HTTP
 ```
 
 Inside a module, put HTTP controllers in its `controller` package. Mirror the module layout under `src/test/java`.
@@ -39,13 +39,14 @@ To run the whole stack (API, PostgreSQL and MinIO) in containers:
 docker compose up --build
 ```
 
-To run the API from the Maven Wrapper instead, start only the services, then pass the database passwords, the hash pepper, the signing key, the Firebase project id and service account, and (on first start) the first Admin from `.env`:
+To run the API from the Maven Wrapper instead, start only the services, then pass the database passwords, the hash pepper, the signing key, the Firebase project id and service account, the MinIO user and password, and (on first start) the first Admin from `.env`:
 
 ```powershell
-docker compose up -d postgres minio
+docker compose up -d postgres minio minio-bucket
 $env:PHSMS_DB_OWNER_PASSWORD = '...'; $env:PHSMS_DB_APP_PASSWORD = '...'; $env:PHSMS_DB_JOBS_PASSWORD = '...'
 $env:PHSMS_HASH_PEPPER = '...'; $env:PHSMS_JWT_SIGNING_JWK = '{...}'; $env:PHSMS_FIREBASE_PROJECT_ID = '...'
 $env:PHSMS_FIREBASE_SERVICE_ACCOUNT = '{...}'
+$env:PHSMS_STORAGE_ACCESS_KEY = '...'; $env:PHSMS_STORAGE_SECRET_KEY = '...'
 $env:PHSMS_FIRST_ADMIN_USERNAME = 'admin'; $env:PHSMS_FIRST_ADMIN_PASSWORD = '...'
 .\mvnw.cmd spring-boot:run
 ```
@@ -56,9 +57,11 @@ The API listens on port 8080 and serves its OpenAPI document at [/v3/api-docs](h
 
 On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`; it expires after 15 minutes. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every other endpoint except the OpenAPI document needs a token.
 
+The apps upload and read Pet photos directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
+
 ## Verify
 
-Docker must be running: tests start PostgreSQL in Testcontainers.
+Docker must be running: tests start PostgreSQL and MinIO in Testcontainers.
 
 ```powershell
 .\mvnw.cmd clean verify
