@@ -64,7 +64,11 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
                         .requestMatchers(
-                                HttpMethod.POST, "/api/v1/auth/staff/sign-in", "/api/v1/auth/customers/sign-in")
+                                HttpMethod.POST,
+                                "/api/v1/auth/staff/sign-in",
+                                "/api/v1/auth/customers/sign-in",
+                                // Signed by PayOS instead.
+                                "/api/v1/payos-webhooks")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**")
                         .permitAll()

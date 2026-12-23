@@ -81,6 +81,37 @@ public final class BillingApi {
         requestPayInCash(customerServiceStaff, invoiceId, total).expectStatus().isCreated();
     }
 
+    static ResponseSpec requestPaymentLink(RestTestClient staffMember, UUID invoiceId) {
+        return staffMember.post().uri(INVOICE + "/payment-links", invoiceId).exchange();
+    }
+
+    static ResponseSpec requestOwnPaymentLink(RestTestClient customer, UUID invoiceId) {
+        return customer.post()
+                .uri(OWN_INVOICES + "/{id}/payment-links", invoiceId)
+                .exchange();
+    }
+
+    /**
+     * Requests a Payment Link of an Unpaid Invoice, failing the test if it is refused, and returns its checkout page.
+     */
+    static String checkoutUrlFor(RestTestClient customerServiceStaff, UUID invoiceId) {
+        return requestPaymentLink(customerServiceStaff, invoiceId)
+                .expectStatus()
+                .isCreated()
+                .returnResult(PaymentLink.class)
+                .getResponseBody()
+                .checkoutUrl();
+    }
+
+    /** Sends a webhook to the API as PayOS does, without signing in. */
+    static ResponseSpec requestPayOsWebhook(RestTestClient api, Map<String, Object> webhook) {
+        return api.post()
+                .uri("/api/v1/payos-webhooks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(webhook)
+                .exchange();
+    }
+
     static ResponseSpec requestRefund(RestTestClient staffMember, UUID invoiceId, Map<String, Object> refund) {
         return staffMember
                 .post()
@@ -113,6 +144,9 @@ public final class BillingApi {
 
     /** The parts of an Invoice the tests need. */
     public record Invoice(UUID id, List<Line> lines, long version) {}
+
+    /** Where a Payment Link is paid. */
+    private record PaymentLink(String checkoutUrl) {}
 
     /** The id of a line of an Invoice. */
     public record Line(UUID id) {}

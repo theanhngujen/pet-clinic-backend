@@ -6,6 +6,7 @@ import static vn.phsms.billing.BillingApi.requestDeleteInvoice;
 import static vn.phsms.billing.BillingApi.requestEditInvoice;
 import static vn.phsms.billing.BillingApi.requestInvoiceOfVisit;
 import static vn.phsms.billing.BillingApi.requestPayInCash;
+import static vn.phsms.billing.BillingApi.requestPaymentLink;
 import static vn.phsms.billing.BillingApi.requestRefund;
 
 import java.util.List;
@@ -69,6 +70,7 @@ class RestrictInvoicesToTheirClinicTest extends WithUnpaidInvoice {
                 requestEditInvoice(client, invoiceId, invoiceEdit(List.of(line(medicineLine, 4)), null, 0)),
                 requestDeleteInvoice(client, invoiceId),
                 requestPayInCash(client, invoiceId, 270_000),
+                requestPaymentLink(client, invoiceId),
                 requestRefund(client, invoiceId, Map.of("reason", "Medicine returned", "method", "CASH")));
     }
 }

@@ -52,6 +52,15 @@ phsms:
     bucket: ${PHSMS_STORAGE_BUCKET:phsms}
     access-key: ${PHSMS_STORAGE_ACCESS_KEY}
     secret-key: ${PHSMS_STORAGE_SECRET_KEY}
+  # Bank transfers. The ids and keys are those of a payment channel at https://my.payos.vn.
+  payos:
+    base-url: ${PHSMS_PAYOS_BASE_URL:https://api-merchant.payos.vn}
+    client-id: ${PHSMS_PAYOS_CLIENT_ID}
+    api-key: ${PHSMS_PAYOS_API_KEY}
+    # Signs Payment Links and the webhook that confirms a transfer.
+    checksum-key: ${PHSMS_PAYOS_CHECKSUM_KEY}
+    # Where the checkout page leads the Customer once they paid or gave up; PayOS adds which of the two to its query.
+    return-url: ${PHSMS_PAYOS_RETURN_URL}
   # Creates the first Admin on startup if no Admin exists; ignored afterwards and safe to remove.
   first-admin:
     username: ${PHSMS_FIRST_ADMIN_USERNAME:}

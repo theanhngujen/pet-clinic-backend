@@ -29,6 +29,7 @@ import vn.phsms.support.ApiTest;
 abstract class WithUnpaidInvoice extends ApiTest {
 
     protected UUID clinicId;
+    protected NewStaffMember customerServiceStaffMember;
     protected RestTestClient customerServiceStaff;
     protected NewStaffMember assignedVeterinarian;
     protected RestTestClient customer;
@@ -41,7 +42,9 @@ abstract class WithUnpaidInvoice extends ApiTest {
     @BeforeEach
     void completeVisitWithServiceAndMedicine() {
         clinicId = createUniqueClinic();
-        customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+        customerServiceStaffMember = createStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+        customerServiceStaff =
+                signedIn(signIn(customerServiceStaffMember.username(), customerServiceStaffMember.password()));
         assignedVeterinarian = createStaffMember("VETERINARIAN", clinicId);
         customer = signedIn(signInCustomer(uniquePhoneNumber()));
         petId = addOwnPet(customer, dog("Vàng"));

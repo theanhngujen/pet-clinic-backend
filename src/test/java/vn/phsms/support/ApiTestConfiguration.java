@@ -18,8 +18,9 @@ class ApiTestConfiguration {
     }
 
     @Bean
+    @Primary
     FakePayOs fakePayOs() {
-        return new FakePayOs();
+        return new FakePayOs(ApiTest.PAYOS_CHECKSUM_KEY);
     }
 
     @Bean

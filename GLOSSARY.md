@@ -136,6 +136,10 @@ _Avoid_: Bill, receipt, order
 Either cash or bank transfer; bank transfers always go through PayOS.
 _Avoid_: Card payment, e-wallet
 
+**Payment Link**:
+A request at PayOS to transfer the full amount of one Unpaid Invoice, shown as a QR code or a checkout page. An Invoice has at most one open Payment Link; editing or paying it cancels the link.
+_Avoid_: Checkout link, transfer request
+
 **Manual Discount**:
 A reduction on an Invoice entered by Customer Service Staff, always with a reason. There are no automatic promotions.
 _Avoid_: Promotion, voucher, coupon
