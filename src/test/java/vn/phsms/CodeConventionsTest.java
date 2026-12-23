@@ -41,6 +41,7 @@ import java.util.TreeSet;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Gatherers;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
@@ -57,6 +58,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -155,6 +157,42 @@ class CodeConventionsTest {
                 .that(areScheduledJobsOrComponentsTheyTake())
                 .should(takeDatabaseAccessOnlyFromTheJobsPool())
                 .because("CONTRIBUTING.md › Java: a job uses the jobs connection pool and the facades of other modules")
+                .check(CLASSES);
+    }
+
+    /** The application role reads the same tables, so a report that forgets the report role passes every other test. */
+    @Test
+    void reports_run_every_query_under_the_report_role() throws IOException {
+        var takesReportRole = Pattern.compile("\\.sql\\(\"set local role phsms_report\"\\)\\.update\\(\\);");
+        var reportingModule = Path.of("src", "main", "java", "vn", "phsms", "reporting");
+
+        var linesWithQuery = javaSourceLines().stream()
+                .filter(line -> line.path().startsWith(reportingModule))
+                .gather(Gatherers.windowSliding(2))
+                .filter(lines -> lines.getLast().text().contains(".sql("))
+                .filter(lines ->
+                        !takesReportRole.matcher(lines.getLast().text()).find())
+                .toList();
+        assertThat(linesWithQuery).as("queries read from the reporting module").isNotEmpty();
+
+        assertThat(linesWithQuery)
+                .as("ADR 0004: take the report role on the line before each query, as ReportService.asReportRole does")
+                .allMatch(lines ->
+                        takesReportRole.matcher(lines.getFirst().text()).find());
+    }
+
+    /** PostgreSQL ignores {@code set local} outside a transaction, and the query runs as the application role. */
+    @Test
+    void reports_query_inside_a_transaction() {
+        noClasses()
+                .that()
+                .resideInAPackage("vn.phsms.reporting..")
+                .and()
+                .areNotAnnotatedWith(Transactional.class)
+                .should()
+                .dependOnClassesThat()
+                .areAssignableTo(JdbcClient.class)
+                .because("ADR 0004: reports run under the report role, which lasts for one transaction")
                 .check(CLASSES);
     }
 

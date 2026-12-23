@@ -28,6 +28,14 @@ if [[ -n $running ]]; then
   exit 2
 fi
 
+# Maven copies migrations but never removes the copy of one that was renamed or belongs to another branch. Flyway would
+# then find a version twice, or one that is not in this checkout.
+for compiled in target/classes/db/migration/*.sql; do
+  if [[ -e $compiled && ! -e src/main/resources/db/migration/${compiled##*/} ]]; then
+    rm "$compiled"
+  fi
+done
+
 log=target/run-tests.log
 mkdir -p target
 if (($#)); then
@@ -39,9 +47,20 @@ fi
 ./mvnw -B "${goal[@]}" >"$log" 2>&1
 status=$?
 
+# When the application does not start, every test of the process fails alike: they are counted, and the root cause, which
+# is the last one of the stack trace, is printed once.
 awk '
+  /^java\.lang\.IllegalStateException: Failed to load ApplicationContext/ { starting = 1; cause = ""; next }
+  starting && /^\[/ { starting = 0; if (!known[cause]++) causes = causes cause }
+  starting && /^Caused by: / { cause = $0 "\n"; message = 1; next }
+  starting && /^[[:space:]]+(at |\.\.\. )/ { message = 0; next }
+  starting { if (message && NF) cause = cause "  " $0 "\n"; next }
   /^\[INFO\] Results:/ { results = 1; next }
-  results && /Tests run:/ { results = 0; print; next }
+  results && /ApplicationContext failure threshold|Failed to load ApplicationContext/ { notStarted++; next }
+  results && /Tests run:/ {
+    if (notStarted) printf "%d tests failed because the application did not start:\n%s", notStarted, causes
+    results = 0; print; next
+  }
   results { if ($0 !~ /^\[(INFO|ERROR)\] *$/) print; next }
   /^\[ERROR\][[:space:]]+at / || /<<< (FAILURE|ERROR)!/ || /^\[ERROR\] *$/ { next }
   /^\[ERROR\] (To see the full|Re-run Maven|For more information|See |-> \[Help|\[Help)/ { next }
