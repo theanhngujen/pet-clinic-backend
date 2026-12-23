@@ -121,6 +121,37 @@ public class Invoice {
      * payment-not-full-amount for any other amount.
      */
     public void payInCash(long amount, UUID staffMemberId, Instant now) {
+        pay(PaymentMethod.CASH, amount, now);
+        paymentTakenBy = staffMemberId;
+    }
+
+    /**
+     * What a bank transfer has to pay, in whole VND. Fails with invoice-already-paid, and with invoice-nothing-to-pay
+     * when the total is zero, which no bank transfers.
+     */
+    public long amountToTransfer() {
+        requireUnpaid();
+        if (total == 0) {
+            throw new DomainException(
+                    "invoice-nothing-to-pay", HttpStatus.CONFLICT, "The Invoice " + id + " has a total of 0 VND");
+        }
+        return total;
+    }
+
+    /** Whether a bank transfer of this amount pays the Invoice: it is Unpaid and this is its whole total. */
+    public boolean wouldBePaidBy(long transferredAmount) {
+        return state == InvoiceState.UNPAID && transferredAmount == total;
+    }
+
+    /**
+     * Records that PayOS confirmed a transfer of the whole total. Fails with invoice-already-paid, and with
+     * payment-not-full-amount for any other amount.
+     */
+    public void payByBankTransfer(long amount, Instant now) {
+        pay(PaymentMethod.BANK_TRANSFER, amount, now);
+    }
+
+    private void pay(PaymentMethod method, long amount, Instant now) {
         requireUnpaid();
         if (amount != total) {
             throw new DomainException(
@@ -129,9 +160,8 @@ public class Invoice {
                     "The Invoice " + id + " is paid with its total of " + total + " VND at once");
         }
         state = InvoiceState.PAID;
-        paymentMethod = PaymentMethod.CASH;
+        paymentMethod = method;
         paidAt = now;
-        paymentTakenBy = staffMemberId;
     }
 
     /**

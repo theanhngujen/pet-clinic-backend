@@ -1,0 +1,153 @@
+package vn.phsms.billing.service;
+
+import java.time.Clock;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import vn.phsms.billing.entity.Invoice;
+import vn.phsms.billing.entity.PaymentLink;
+import vn.phsms.billing.entity.PaymentLinkState;
+import vn.phsms.billing.payos.PayOsClient;
+import vn.phsms.billing.repository.InvoiceRepository;
+import vn.phsms.billing.repository.PaymentLinkRepository;
+import vn.phsms.customers.CustomersFacade;
+import vn.phsms.shared.Actor;
+import vn.phsms.shared.ConcurrentModificationException;
+import vn.phsms.shared.DomainException;
+
+/**
+ * The Payment Links with which Invoices are paid by bank transfer. No transaction is open while PayOS is asked, which
+ * may take long when it is unavailable.
+ */
+@Service
+public class PaymentLinkService {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentLinkService.class);
+
+    private final InvoiceRepository invoices;
+    private final PaymentLinkRepository links;
+    private final CustomersFacade customers;
+    private final PayOsClient payOs;
+    private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    PaymentLinkService(
+            InvoiceRepository invoices,
+            PaymentLinkRepository links,
+            CustomersFacade customers,
+            PayOsClient payOs,
+            PlatformTransactionManager transactionManager,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.invoices = invoices;
+        this.links = links;
+        this.customers = customers;
+        this.payOs = payOs;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * The open Payment Link of an Unpaid Invoice of this staff member's Clinic, or a new one when it has none. Fails
+     * with invoice-not-found when there is no such Invoice or it is at another Clinic, with invoice-already-paid, with
+     * invoice-nothing-to-pay, with bank-transfer-in-progress when the Customer transferred the money but PayOS has not
+     * confirmed it yet, with concurrent-modification when the Invoice was edited or paid in the meantime, and with
+     * payos-unavailable.
+     */
+    public PaymentLink request(Actor staffMember, UUID invoiceId) {
+        return request(invoiceId, invoice -> invoice.clinicId().equals(staffMember.clinicId()));
+    }
+
+    /**
+     * As {@link #request(Actor, UUID)}, for an Invoice of this account's Customer. Another Customer's is not found.
+     * Fails as unauthenticated when the account does not exist.
+     */
+    public PaymentLink requestOwn(UUID customerAccountId, UUID invoiceId) {
+        var customerId = customers.customerIdOf(customerAccountId);
+        return request(invoiceId, invoice -> invoice.customerId().equals(customerId));
+    }
+
+    private PaymentLink request(UUID invoiceId, Predicate<Invoice> isReachable) {
+        var requested = transaction.execute(_ -> read(invoiceId, isReachable));
+        var openLink = requested.openLink();
+        if (openLink != null) {
+            switch (payOs.statusOf(openLink.orderCode())) {
+                case OPEN -> {
+                    requireStillOpen(openLink);
+                    return openLink;
+                }
+                case TRANSFERRED ->
+                    throw new DomainException(
+                            "bank-transfer-in-progress",
+                            HttpStatus.CONFLICT,
+                            "The Invoice " + invoiceId + " is Paid once PayOS confirms the transfer that was made");
+                case CLOSED -> log.info("PayOS closed Payment Link {}; replacing it", openLink.orderCode());
+            }
+        }
+        var orderCode = PaymentLink.newOrderCode();
+        var created = payOs.create(orderCode, requested.amount());
+        var newLink = PaymentLink.open(
+                orderCode, invoiceId, requested.amount(), created.checkoutUrl(), created.qrCode(), clock.instant());
+        return transaction
+                .execute(_ -> keep(newLink, invoiceId, requested.invoiceVersion(), openLink))
+                .orElseThrow(ConcurrentModificationException::new);
+    }
+
+    private RequestedLink read(UUID invoiceId, Predicate<Invoice> isReachable) {
+        var invoice = invoices.findById(invoiceId)
+                .filter(isReachable)
+                .orElseThrow(() -> InvoiceService.invoiceNotFound("No Invoice has the id " + invoiceId));
+        return new RequestedLink(
+                invoice.amountToTransfer(),
+                invoice.savedVersion(),
+                links.findOpenByInvoiceId(invoiceId).orElse(null));
+    }
+
+    /** Fails with concurrent-modification when the Invoice was edited or paid while PayOS answered. */
+    private void requireStillOpen(PaymentLink link) {
+        if (!links.existsByOrderCodeAndState(link.orderCode(), PaymentLinkState.OPEN)) {
+            throw new ConcurrentModificationException();
+        }
+    }
+
+    /**
+     * Saves the link PayOS created, in place of the one it closed, if any. When another request opened a link first,
+     * that one is returned and the new one cancelled. When the Invoice is no longer at this version, it was edited or
+     * paid while PayOS answered: the new link is cancelled and nothing is returned.
+     */
+    private Optional<PaymentLink> keep(
+            PaymentLink newLink, UUID invoiceId, long invoiceVersion, @Nullable PaymentLink closedLink) {
+        var invoice = invoices.findLockedById(invoiceId).orElseThrow();
+        if (invoice.savedVersion() != invoiceVersion) {
+            events.publishEvent(new PaymentLinkCancelled(newLink.orderCode()));
+            return Optional.empty();
+        }
+        var openLink = links.findOpenByInvoiceId(invoiceId);
+        if (openLink.isPresent()) {
+            var link = openLink.get();
+            if (closedLink == null || link.orderCode() != closedLink.orderCode()) {
+                events.publishEvent(new PaymentLinkCancelled(newLink.orderCode()));
+                return openLink;
+            }
+            link.cancel();
+            // Flushed before the new link is inserted, since the database allows one open link for each Invoice.
+            links.saveAndFlush(link);
+        }
+        log.info("Created Payment Link {} of Invoice {}", newLink.orderCode(), invoiceId);
+        return Optional.of(links.save(newLink));
+    }
+
+    /** What an Invoice at this version asks to be transferred, and the link that is open for it, if any. */
+    private record RequestedLink(
+            long amount, long invoiceVersion, @Nullable PaymentLink openLink) {}
+}

@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.billing.dto.EditInvoiceRequest;
 import vn.phsms.billing.dto.InvoiceResponse;
 import vn.phsms.billing.dto.PayInCashRequest;
+import vn.phsms.billing.dto.PaymentLinkResponse;
 import vn.phsms.billing.dto.RefundRequest;
 import vn.phsms.billing.service.InvoiceService;
+import vn.phsms.billing.service.PaymentLinkService;
 import vn.phsms.shared.CurrentActor;
 
 /** One Invoice, as the Customer Service Staff of its Clinic settle it. */
@@ -25,10 +27,12 @@ import vn.phsms.shared.CurrentActor;
 class InvoiceController {
 
     private final InvoiceService invoices;
+    private final PaymentLinkService paymentLinks;
     private final CurrentActor currentActor;
 
-    InvoiceController(InvoiceService invoices, CurrentActor currentActor) {
+    InvoiceController(InvoiceService invoices, PaymentLinkService paymentLinks, CurrentActor currentActor) {
         this.invoices = invoices;
+        this.paymentLinks = paymentLinks;
         this.currentActor = currentActor;
     }
 
@@ -54,6 +58,17 @@ class InvoiceController {
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     InvoiceResponse payInCash(@PathVariable UUID id, @Valid @RequestBody PayInCashRequest request) {
         return InvoiceResponse.of(invoices.payInCash(currentActor.get(), id, request.amount()));
+    }
+
+    /**
+     * Where the Customer transfers the whole total at the front desk. The Invoice is Paid once PayOS confirms the
+     * transfer, shortly after it is made.
+     */
+    @PostMapping("/payment-links")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
+    PaymentLinkResponse requestPaymentLink(@PathVariable UUID id) {
+        return PaymentLinkResponse.of(paymentLinks.request(currentActor.get(), id));
     }
 
     /** Records that the whole total was returned; the money itself moves outside the system. */

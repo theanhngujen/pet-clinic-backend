@@ -79,6 +79,10 @@ public abstract class ApiTest {
     private static final String JOBS_PASSWORD = "jobs-test-password";
     private static final String HASH_PEPPER = "hash-pepper-for-tests-only-0123456789";
     private static final String SIGNING_JWK = newSigningJwk();
+    /** The key PayOS signs the example webhook of its documentation with. */
+    static final String PAYOS_CHECKSUM_KEY =
+            "1a54716c8f0efb2744fb28b6e38b25da7f67a925d98bc1c18bd8faaecadd7675"; // gitleaks:allow
+
     private static final String FIREBASE_SERVICE_ACCOUNT = newFirebaseServiceAccount();
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresImage.NAME)
@@ -129,6 +133,11 @@ public abstract class ApiTest {
     /** The environment every instance of the application needs, whatever its first-Admin configuration. */
     private static Map<String, String> environmentOfEveryInstance() {
         var environment = new HashMap<>(STORAGE.environment());
+        environment.putAll(Map.of(
+                "PHSMS_PAYOS_CLIENT_ID", "phsms-test",
+                "PHSMS_PAYOS_API_KEY", "test",
+                "PHSMS_PAYOS_CHECKSUM_KEY", PAYOS_CHECKSUM_KEY,
+                "PHSMS_PAYOS_RETURN_URL", "https://app.example.com/payments"));
         environment.putAll(Map.of(
                 "PHSMS_DB_URL", POSTGRES.getJdbcUrl(),
                 "PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD,
