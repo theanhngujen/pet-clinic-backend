@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import vn.phsms.support.fakes.FakePayOs;
 
 /** Requests to the Invoice endpoints that several tests share, also those of other modules. */
 public final class BillingApi {
@@ -101,6 +102,15 @@ public final class BillingApi {
                 .returnResult(PaymentLink.class)
                 .getResponseBody()
                 .checkoutUrl();
+    }
+
+    /** Pays an Unpaid Invoice by a bank transfer that PayOS confirms, failing the test if it is refused. */
+    public static void payByBankTransfer(
+            RestTestClient customerServiceStaff, UUID invoiceId, RestTestClient api, FakePayOs payOs) {
+        var checkoutUrl = checkoutUrlFor(customerServiceStaff, invoiceId);
+        requestPayOsWebhook(api, payOs.confirmationOf(checkoutUrl))
+                .expectStatus()
+                .isNoContent();
     }
 
     /** Sends a webhook to the API as PayOS does, without signing in. */

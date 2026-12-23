@@ -1,13 +1,20 @@
 package vn.phsms.support;
 
+import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
+import static vn.phsms.catalog.CatalogApi.createVaccine;
+import static vn.phsms.catalog.CatalogApi.fixedPriceService;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
+import static vn.phsms.catalog.CatalogApi.vaccine;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.CustomersApi.createCustomer;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.staff.StaffApi.STAFF;
+import static vn.phsms.visits.VisitsApi.startVisit;
+import static vn.phsms.visits.VisitsApi.vaccinate;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
@@ -268,6 +275,27 @@ public abstract class ApiTest {
     protected static UUID addPetOfNewCustomer(RestTestClient customerServiceStaff) {
         var customerId = createCustomer(customerServiceStaff, "Nguyễn Thị Hoa", uniquePhoneNumber());
         return addPetOfCustomer(customerServiceStaff, customerId, dog("Vàng"));
+    }
+
+    /** Creates a Vaccine for dogs whose next dose is due after this many days and returns its id. */
+    protected UUID createVaccineForDogs(String name, int nextDoseIntervalDays) {
+        var admin = asFirstAdmin();
+        var serviceId = createService(
+                        admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 250_000))
+                .id();
+        return createVaccine(admin, vaccine(name, "DOG", nextDoseIntervalDays, serviceId))
+                .id();
+    }
+
+    /** Gives this Pet the Vaccine now, at a new walk-in Visit at this Clinic. */
+    protected void vaccinateAt(UUID vaccinatingClinicId, UUID petId, UUID givenVaccineId) {
+        var veterinarian = createStaffMember("VETERINARIAN", vaccinatingClinicId);
+        var visitId = startVisit(
+                asNewStaffMember("CUSTOMER_SERVICE_STAFF", vaccinatingClinicId),
+                vaccinatingClinicId,
+                petId,
+                veterinarian.id());
+        vaccinate(signedIn(signIn(veterinarian.username(), veterinarian.password())), visitId, givenVaccineId);
     }
 
     /**
