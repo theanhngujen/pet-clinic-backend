@@ -42,8 +42,15 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         this.clock = clock;
     }
 
+    /**
+     * A server error, such as an external service that does not answer, is logged with its cause: the client is only
+     * told to try again, which never helps when our settings are wrong.
+     */
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ProblemDetail> handleDomainException(DomainException ex, WebRequest request) {
+        if (ex.status().is5xxServerError()) {
+            log.error("A request failed with {}", ex.code(), ex);
+        }
         return respond(ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage()), ex.code(), request);
     }
 

@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import vn.phsms.notifications.push.PushFailedException;
 import vn.phsms.notifications.push.PushMessage;
 import vn.phsms.notifications.push.PushSender;
+import vn.phsms.shared.ExternalCall;
 
 /**
  * The push sender fake: it records the notifications sent to each push token instead of sending them. A job also
