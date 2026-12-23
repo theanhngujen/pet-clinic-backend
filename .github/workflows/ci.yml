@@ -23,6 +23,11 @@ jobs:
           cache: maven
       # The runner has 4 cores, which the applications under test share with their databases.
       - run: ./mvnw -B verify -Dsurefire.forkCount=2
+      # The image job scans the libraries too, but only after a merge: this finds a vulnerable one in its pull request.
+      - name: Trivy scan of the libraries (fails on fixable critical/high)
+        run: >
+          docker run --rm -v "$(ls "$PWD"/target/*.jar):/app.jar:ro" aquasec/trivy:latest rootfs
+          --scanners vuln --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH /app.jar
 
   secrets:
     name: Secret scan
