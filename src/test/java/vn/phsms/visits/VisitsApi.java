@@ -240,7 +240,7 @@ public final class VisitsApi {
         return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
     }
 
-    static ResponseSpec requestPetVaccinations(RestTestClient staffMember, UUID petId) {
+    public static ResponseSpec requestPetVaccinations(RestTestClient staffMember, UUID petId) {
         return staffMember.get().uri(PET_VACCINATIONS, petId).exchange();
     }
 

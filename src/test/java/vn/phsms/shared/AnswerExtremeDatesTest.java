@@ -26,6 +26,9 @@ import static vn.phsms.customers.PetsApi.requestAddOwnPet;
 import static vn.phsms.customers.PetsApi.requestAddPetOfCustomer;
 import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.versionOf;
+import static vn.phsms.reporting.ReportsApi.requestNextDueDates;
+import static vn.phsms.reporting.ReportsApi.requestRevenue;
+import static vn.phsms.reporting.ReportsApi.requestVisitCounts;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
@@ -165,7 +168,13 @@ class AnswerExtremeDatesTest extends ApiTest {
                         "POST /api/v1/visits/{id}/vaccinations",
                         "2026-06-22",
                         date -> requestVaccinate(
-                                veterinarian, visitId, Map.of("vaccineId", vaccineId, "nextDueDate", date))));
+                                veterinarian, visitId, Map.of("vaccineId", vaccineId, "nextDueDate", date))),
+                new DateRequest(
+                        "GET /api/v1/reports/revenue", "2026-06-01", date -> requestRevenue(admin, "DAY", date, date)),
+                new DateRequest(
+                        "GET /api/v1/reports/visits", "2026-06-01", date -> requestVisitCounts(admin, date, date)),
+                new DateRequest(
+                        "GET /api/v1/reports/next-due-dates", "2026-06-01", date -> requestNextDueDates(admin, date)));
     }
 
     private static Map<String, Object> petBornOn(String date) {
