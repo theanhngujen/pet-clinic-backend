@@ -26,8 +26,8 @@ public class ServiceCategoryService {
     }
 
     @Transactional
-    public ServiceCategory create(String name) {
-        return categories.save(ServiceCategory.create(name, clock.instant()));
+    public ServiceCategory create(String name, boolean bookedByStaffOnly) {
+        return categories.save(ServiceCategory.create(name, bookedByStaffOnly, clock.instant()));
     }
 
     @Transactional(readOnly = true)
@@ -58,11 +58,11 @@ public class ServiceCategoryService {
         });
     }
 
-    /** Renames the Service Category, if {@code expectedVersion} is still its version. */
+    /** Edits the Service Category, if {@code expectedVersion} is still its version. */
     @Transactional
-    public ServiceCategory rename(UUID id, String name, long expectedVersion) {
+    public ServiceCategory edit(UUID id, String name, boolean bookedByStaffOnly, long expectedVersion) {
         var category = get(id);
-        category.rename(name, expectedVersion);
+        category.edit(name, bookedByStaffOnly, expectedVersion);
         // Flushed now, so the returned Service Category carries its new version.
         return categories.saveAndFlush(category);
     }

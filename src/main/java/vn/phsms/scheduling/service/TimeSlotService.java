@@ -17,8 +17,10 @@ import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.scheduling.entity.SlotUsage;
 import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.repository.SlotUsageRepository;
+import vn.phsms.shared.Actor;
 import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Role;
 
 @Service
 public class TimeSlotService {
@@ -42,14 +44,19 @@ public class TimeSlotService {
      * The Time Slots the Clinic offers for the Service Category on this date, earliest first; a full one is among them
      * with no remaining capacity. There are none when the Clinic is closed or deactivated, the Service Category is
      * deactivated or has no Slot Capacity there, or the date is past or too far ahead. Fails with clinic-not-found or
-     * service-category-not-found when one does not exist.
+     * service-category-not-found when one does not exist. A Customer is refused a Service Category that only staff book
+     * with service-category-booked-by-staff-only on every date, unless it or the Clinic is deactivated: phoning the
+     * Clinic would not help then.
      */
     @Transactional(readOnly = true)
-    public List<OfferedTimeSlot> offered(UUID clinicId, UUID serviceCategoryId, LocalDate date) {
+    public List<OfferedTimeSlot> offered(Actor reader, UUID clinicId, UUID serviceCategoryId, LocalDate date) {
         var day = clinics.bookingDay(clinicId, serviceCategoryId, date);
         var categoryActive = catalog.isServiceCategoryActive(serviceCategoryId);
         if (!categoryActive || !day.clinicActive()) {
             return List.of();
+        }
+        if (reader.role() == Role.CUSTOMER) {
+            catalog.requireServiceCategoryBookableByCustomers(serviceCategoryId);
         }
         var now = LocalDateTime.now(clock);
         var timeSlots = day.openingHours().stream()

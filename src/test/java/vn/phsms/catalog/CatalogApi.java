@@ -139,8 +139,8 @@ public final class CatalogApi {
     }
 
     /**
-     * Edits the Service, Medicine or Vaccine at {@code path}, such as {@link #SERVICE}, to the values of {@code body},
-     * based on the {@code version} the client last read.
+     * Edits the Service Category, Service, Medicine or Vaccine at {@code path}, such as {@link #SERVICE}, to the values
+     * of {@code body}, based on the {@code version} the client last read.
      */
     public static ResponseSpec requestEdit(
             RestTestClient client, String path, UUID id, Map<String, Object> body, long version) {
@@ -163,29 +163,49 @@ public final class CatalogApi {
         return "Service Category " + UUID.randomUUID();
     }
 
+    /** The body of a request for a Service Category that says whether only staff book it. */
+    static Map<String, Object> serviceCategory(String name, boolean bookedByStaffOnly) {
+        return Map.of("name", name, "bookedByStaffOnly", bookedByStaffOnly);
+    }
+
     static ResponseSpec requestCreateServiceCategory(RestTestClient client, String name) {
+        return requestCreateServiceCategory(client, Map.of("name", name));
+    }
+
+    static ResponseSpec requestCreateServiceCategory(RestTestClient client, Map<String, Object> category) {
         return client.post()
                 .uri(SERVICE_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", name))
+                .body(category)
                 .exchange();
     }
 
-    /** Creates a Service Category, failing the test if it is refused. */
+    /** Creates a Service Category that Customers book too, failing the test if it is refused. */
     public static CreatedServiceCategory createServiceCategory(RestTestClient admin, String name) {
-        return requestCreateServiceCategory(admin, name)
+        return createServiceCategory(admin, Map.of("name", name));
+    }
+
+    /** Creates a uniquely named Service Category that only staff book, failing the test if it is refused. */
+    public static CreatedServiceCategory createServiceCategoryBookedByStaffOnly(RestTestClient admin) {
+        return createServiceCategory(admin, serviceCategory(uniqueServiceCategoryName(), true));
+    }
+
+    private static CreatedServiceCategory createServiceCategory(RestTestClient admin, Map<String, Object> category) {
+        return requestCreateServiceCategory(admin, category)
                 .expectStatus()
                 .isCreated()
                 .returnResult(CreatedServiceCategory.class)
                 .getResponseBody();
     }
 
+    /** Gives a Service Category this name and leaves its booking to staff only. */
+    public static ResponseSpec requestLeaveBookingToStaff(RestTestClient client, UUID id, String name, long version) {
+        return requestEdit(client, SERVICE_CATEGORY, id, serviceCategory(name, true), version);
+    }
+
+    /** Gives a Service Category this name and lets Customers book it. */
     public static ResponseSpec requestRenameServiceCategory(RestTestClient client, UUID id, String name, long version) {
-        return client.put()
-                .uri(SERVICE_CATEGORY, id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", name, "version", version))
-                .exchange();
+        return requestEdit(client, SERVICE_CATEGORY, id, serviceCategory(name, false), version);
     }
 
     public static ResponseSpec requestDeactivateServiceCategory(RestTestClient client, UUID id) {

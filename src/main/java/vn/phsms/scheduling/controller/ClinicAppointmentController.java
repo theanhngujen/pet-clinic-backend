@@ -34,7 +34,10 @@ class ClinicAppointmentController {
         this.currentActor = currentActor;
     }
 
-    /** Books for a Customer who phones in, with or without a Customer Account, by the same rules as in the app. */
+    /**
+     * Books for a Customer who phones in, with or without a Customer Account, by the same rules as in the app, also of
+     * a Service Category that only staff book.
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")

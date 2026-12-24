@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import vn.phsms.catalog.dto.CreateServiceCategoryRequest;
-import vn.phsms.catalog.dto.RenameServiceCategoryRequest;
+import vn.phsms.catalog.dto.EditServiceCategoryRequest;
 import vn.phsms.catalog.dto.ServiceCategoryResponse;
 import vn.phsms.catalog.service.ServiceCategoryService;
 
@@ -32,7 +32,7 @@ class ServiceCategoryController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<ServiceCategoryResponse> create(@Valid @RequestBody CreateServiceCategoryRequest request) {
-        var category = categories.create(request.name());
+        var category = categories.create(request.name(), Boolean.TRUE.equals(request.bookedByStaffOnly()));
         var location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(category.id())
@@ -55,8 +55,9 @@ class ServiceCategoryController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    ServiceCategoryResponse rename(@PathVariable UUID id, @Valid @RequestBody RenameServiceCategoryRequest request) {
-        return ServiceCategoryResponse.of(categories.rename(id, request.name(), request.version()));
+    ServiceCategoryResponse edit(@PathVariable UUID id, @Valid @RequestBody EditServiceCategoryRequest request) {
+        return ServiceCategoryResponse.of(
+                categories.edit(id, request.name(), request.bookedByStaffOnly(), request.version()));
     }
 
     /** The Service Category stays readable, flagged inactive, and can no longer be booked. */
