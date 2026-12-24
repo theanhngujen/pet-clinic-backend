@@ -34,7 +34,7 @@ spring:
 
 phsms:
   security:
-    # Keys every password hash; at least 32 random characters.
+    # Keys the hashes of passwords and refresh tokens; at least 32 random characters.
     hash-pepper: ${PHSMS_HASH_PEPPER}
     # Signs access tokens: a private P-256 JWK with a kid.
     jwt-signing-jwk: ${PHSMS_JWT_SIGNING_JWK}

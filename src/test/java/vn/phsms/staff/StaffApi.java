@@ -23,7 +23,8 @@ public final class StaffApi {
                 .exchange();
     }
 
-    static ResponseSpec requestMoveStaffMember(RestTestClient client, UUID staffMemberId, UUID clinicId, long version) {
+    public static ResponseSpec requestMoveStaffMember(
+            RestTestClient client, UUID staffMemberId, UUID clinicId, long version) {
         return client.post()
                 .uri(STAFF_MEMBER + "/move", staffMemberId)
                 .contentType(MediaType.APPLICATION_JSON)

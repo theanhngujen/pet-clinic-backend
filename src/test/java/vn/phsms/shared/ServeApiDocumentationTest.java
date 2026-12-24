@@ -51,4 +51,27 @@ class ServeApiDocumentationTest extends ApiTest {
                 .jsonPath(startsAt + ".example")
                 .isEqualTo("2026-12-20T09:00");
     }
+
+    /** The controller takes it as a servlet cookie, whose own fields would be documented otherwise. */
+    @Test
+    void refresh_token_cookie_of_the_web_app_is_documented_as_a_string() {
+        // given
+        var cookie = "$.paths['/api/v1/auth/staff/refresh'].post.parameters[0]";
+
+        // when
+        var response = api.get().uri("/v3/api-docs").exchange();
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath(cookie + ".in")
+                .isEqualTo("cookie")
+                .jsonPath(cookie + ".name")
+                .isEqualTo("phsms_refresh_token")
+                .jsonPath(cookie + ".schema.type")
+                .isEqualTo("string")
+                .jsonPath(cookie + ".schema.properties")
+                .doesNotExist();
+    }
 }

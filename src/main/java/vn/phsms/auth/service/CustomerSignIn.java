@@ -1,10 +1,12 @@
 package vn.phsms.auth.service;
 
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import vn.phsms.auth.dto.AccessTokenResponse;
+import vn.phsms.auth.entity.App;
 import vn.phsms.auth.firebase.FirebaseTokenVerifier;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
@@ -18,11 +20,17 @@ public class CustomerSignIn {
 
     private final FirebaseTokenVerifier firebaseTokens;
     private final CustomersFacade customers;
+    private final SignInService signIns;
     private final AccessTokens accessTokens;
 
-    CustomerSignIn(FirebaseTokenVerifier firebaseTokens, CustomersFacade customers, AccessTokens accessTokens) {
+    CustomerSignIn(
+            FirebaseTokenVerifier firebaseTokens,
+            CustomersFacade customers,
+            SignInService signIns,
+            AccessTokens accessTokens) {
         this.firebaseTokens = firebaseTokens;
         this.customers = customers;
+        this.signIns = signIns;
         this.accessTokens = accessTokens;
     }
 
@@ -30,13 +38,25 @@ public class CustomerSignIn {
      * Signs a Customer in with the Firebase ID token proving they own a phone number. The access token acts for the
      * Customer Account of the Customer with that number, which is created on the first sign-in.
      */
-    public AccessTokenResponse signIn(String firebaseIdToken) {
+    public IssuedTokens signIn(String firebaseIdToken) {
         var phoneNumber = firebaseTokens
                 .verifiedPhoneNumber(firebaseIdToken)
                 .orElseThrow(() -> new DomainException(
                         "invalid-firebase-token", HttpStatus.UNAUTHORIZED, "The Firebase ID token is not valid"));
         var customerAccountId = customers.customerAccountIdFor(phoneNumber);
         log.info("Customer Account {} signed in", customerAccountId);
-        return accessTokens.issue(new Actor(customerAccountId, Role.CUSTOMER, null));
+        return issue(customerAccountId, signIns.start(App.MOBILE, customerAccountId));
+    }
+
+    /**
+     * Keeps a Customer signed in. Fails with invalid-refresh-token when there is no refresh token or it does not work.
+     */
+    public IssuedTokens refresh(@Nullable String refreshToken) {
+        var refreshed = signIns.refresh(App.MOBILE, refreshToken).orElseThrow(SignInService::invalidRefreshToken);
+        return issue(refreshed.personId(), refreshed.refreshToken());
+    }
+
+    private IssuedTokens issue(UUID customerAccountId, String refreshToken) {
+        return new IssuedTokens(accessTokens.issue(new Actor(customerAccountId, Role.CUSTOMER, null)), refreshToken);
     }
 }
