@@ -17,7 +17,7 @@ import vn.phsms.customers.dto.PetResponse;
 import vn.phsms.customers.entity.Pet;
 import vn.phsms.customers.service.PetService;
 
-/** One Pet, as its Customer or Customer Service Staff at any Clinic reach it. */
+/** One Pet, as its Customer or Customer Service Staff at any Clinic reach it, and as all staff read it. */
 @RestController
 @RequestMapping(PetController.PET)
 class PetController {
@@ -41,7 +41,7 @@ class PetController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('CUSTOMER', 'CUSTOMER_SERVICE_STAFF')")
+    @PreAuthorize("isAuthenticated()")
     PetResponse get(@PathVariable UUID id) {
         return responses.of(pets.get(id));
     }

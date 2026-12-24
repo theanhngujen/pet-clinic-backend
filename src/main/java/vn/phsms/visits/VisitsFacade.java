@@ -37,6 +37,11 @@ public class VisitsFacade {
         return visits.toInvoice(visitId);
     }
 
+    /** Checks that there is a Visit with this id, whatever its Clinic; fails with visit-not-found otherwise. */
+    public void requireVisit(UUID visitId) {
+        visits.requireVisit(visitId);
+    }
+
     /**
      * The Vaccinations of every Clinic whose Next Due Date is from {@code from} to {@code to}, both included, earliest
      * due first. Superseded ones are left out; those of Pets that are no longer active are not. Not limited to a

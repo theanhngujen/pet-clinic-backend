@@ -21,7 +21,7 @@ import vn.phsms.scheduling.entity.TimeSlot;
 import vn.phsms.scheduling.service.AppointmentService;
 import vn.phsms.shared.CurrentActor;
 
-/** The Appointments of one Clinic, as its own staff reach them. */
+/** The Appointments of one Clinic, as its own staff reach them and Admins read them. */
 @RestController
 @RequestMapping("/api/v1/clinics/{id}/appointments")
 class ClinicAppointmentController {
@@ -53,7 +53,7 @@ class ClinicAppointmentController {
      * A Time Slot without Appointments is left out.
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<TimeSlotAppointmentsResponse> dailySchedule(@PathVariable UUID id, @RequestParam LocalDate date) {
         return TimeSlotAppointmentsResponse.groupsOf(appointments.onDateAtClinic(currentActor.get(), id, date));
     }

@@ -53,6 +53,10 @@ public final class CustomersApi {
                 .exchange();
     }
 
+    static ResponseSpec requestCustomer(RestTestClient client, UUID customerId) {
+        return client.get().uri(CUSTOMER, customerId).exchange();
+    }
+
     /** The national form of a Vietnamese number given in E.164 form: +84901234567 becomes 0901234567. */
     static String nationalForm(String e164PhoneNumber) {
         return "0" + e164PhoneNumber.substring("+84".length());

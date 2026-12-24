@@ -64,13 +64,13 @@ class ReadVisitsOfPetTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "VETERINARIAN"})
-    void staff_of_any_clinic_read_the_medical_records_of_a_pet_from_every_clinic_latest_first(String role) {
+    @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "VETERINARIAN", "ADMIN"})
+    void staff_of_any_clinic_and_admins_read_the_medical_records_of_a_pet_from_every_clinic_latest_first(String role) {
         // given
-        var staffOfAThirdClinic = asNewStaffMember(role);
+        var staffOfNeitherClinic = signedInAs(role);
 
         // when
-        var response = requestPetVisits(staffOfAThirdClinic, petId);
+        var response = requestPetVisits(staffOfNeitherClinic, petId);
 
         // then
         response.expectStatus()
@@ -127,14 +127,13 @@ class ReadVisitsOfPetTest extends ApiTest {
         expectRefused(unknown, 404, "pet-not-found");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "CUSTOMER"})
-    void only_staff_of_a_clinic_read_the_visits_of_a_pet_with_its_medical_records(String role) {
+    @Test
+    void customer_cannot_read_the_visits_of_a_pet_with_its_medical_records() {
         // given
-        var notStaffOfAClinic = signedInAs(role);
+        var customer = signedInAs("CUSTOMER");
 
         // when
-        var response = requestPetVisits(notStaffOfAClinic, petId);
+        var response = requestPetVisits(customer, petId);
 
         // then
         expectForbidden(response);

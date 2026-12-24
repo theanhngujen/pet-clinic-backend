@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.visits.dto.VisitResponse;
 import vn.phsms.visits.service.VisitService;
 
-/** A Pet's history, which staff of every Clinic read. */
+/** A Pet's history, which staff of every Clinic and Admins read. */
 @RestController
 class PetVisitController {
 
@@ -21,7 +21,7 @@ class PetVisitController {
 
     /** The Pet's Visits at every Clinic with their Medical Records, Internal Notes included, latest started first. */
     @GetMapping("/api/v1/pets/{id}/visits")
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VisitResponse> visitsOfPet(@PathVariable UUID id) {
         return visits.ofPet(id).stream().map(VisitResponse::of).toList();
     }

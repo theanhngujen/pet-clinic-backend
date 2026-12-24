@@ -19,7 +19,7 @@ import vn.phsms.visits.dto.OverridePriceRequest;
 import vn.phsms.visits.dto.ServicePerformedResponse;
 import vn.phsms.visits.service.ServicePerformedService;
 
-/** The Services performed at one Visit, as the staff of its Clinic reach them. */
+/** The Services performed at one Visit, as the staff of its Clinic reach them and Admins read them. */
 @RestController
 @RequestMapping("/api/v1/visits/{id}/services")
 class ServicePerformedController {
@@ -56,7 +56,7 @@ class ServicePerformedController {
 
     /** In the order they were added. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<ServicePerformedResponse> list(@PathVariable UUID id) {
         return servicesPerformed.listAtVisit(currentActor.get(), id).stream()
                 .map(ServicePerformedResponse::of)

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.service.ClinicService;
 import vn.phsms.clinics.service.ClosureDayService;
+import vn.phsms.shared.Actor;
 
 /** What other modules may ask of the clinics module. */
 @Service
@@ -27,6 +28,15 @@ public class ClinicsFacade {
      */
     public void requireActiveClinic(UUID clinicId) {
         clinics.get(clinicId).requireActive();
+    }
+
+    /**
+     * Checks that this actor may read the records other modules keep of this Clinic, active or not: it fails with
+     * not-your-clinic for staff of another Clinic, and with clinic-not-found for an Admin when there is no such Clinic.
+     */
+    public void requireReadableBy(Actor reader, UUID clinicId) {
+        reader.requireReadsRecordsOf(clinicId);
+        clinics.get(clinicId);
     }
 
     /**

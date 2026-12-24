@@ -29,9 +29,9 @@ import vn.phsms.shared.DomainException;
 import vn.phsms.visits.VisitsFacade;
 
 /**
- * Appointments, as their Customer and the staff of their Clinic reach them. Another Customer's or another Clinic's
- * Appointment is not found for them. Only booking hints at one at another Clinic: pet-already-booked applies at every
- * Clinic.
+ * Appointments, as their Customer and the staff of their Clinic reach them, and as Admins read them. Another Customer's
+ * or another Clinic's Appointment is not found for the first two. Only booking hints at one at another Clinic:
+ * pet-already-booked applies at every Clinic.
  */
 @Service
 public class AppointmentService {
@@ -184,12 +184,12 @@ public class AppointmentService {
     }
 
     /**
-     * The Appointments of this staff member's Clinic on this date in every state, ordered by Time Slot and then by when
-     * they were booked. Fails with not-your-clinic when the Clinic is another one.
+     * The Appointments of a Clinic on this date in every state, ordered by Time Slot and then by when they were booked,
+     * for its staff and Admins. Fails with not-your-clinic for staff of another Clinic, and with clinic-not-found.
      */
     @Transactional(readOnly = true)
-    public List<NamedAppointment> onDateAtClinic(Actor staffMember, UUID clinicId, LocalDate date) {
-        staffMember.requireClinic(clinicId);
+    public List<NamedAppointment> onDateAtClinic(Actor reader, UUID clinicId, LocalDate date) {
+        clinics.requireReadableBy(reader, clinicId);
         return withNames(appointments.findAtClinicStartingWithin(
                 clinicId, date.atStartOfDay(), date.plusDays(1).atStartOfDay()));
     }

@@ -12,7 +12,7 @@ import vn.phsms.shared.Actor;
 import vn.phsms.visits.entity.PrescribedMedicine;
 import vn.phsms.visits.repository.PrescribedMedicineRepository;
 
-/** The Prescriptions of the Visits of a Clinic, as its staff reach them. */
+/** The Prescriptions of the Visits of a Clinic, as its staff reach them and Admins read them. */
 @Service
 public class PrescriptionService {
 
@@ -48,12 +48,12 @@ public class PrescriptionService {
     }
 
     /**
-     * The Prescription of a Visit of this staff member's Clinic, in the order it was written. Fails with
-     * visit-not-found when there is no such Visit or it is at another Clinic.
+     * The Prescription of a Visit, in the order it was written, for the staff of its Clinic and Admins. Fails with
+     * visit-not-found when there is no such Visit, and for staff of another Clinic.
      */
     @Transactional(readOnly = true)
-    public List<PrescribedMedicine> listAtVisit(Actor staffMember, UUID visitId) {
-        visits.getAtClinicOf(staffMember, visitId);
+    public List<PrescribedMedicine> listAtVisit(Actor reader, UUID visitId) {
+        visits.requireReadableBy(reader, visitId);
         return prescribedMedicines.findByVisitIdOrderByPrescribedAtAscIdAsc(visitId);
     }
 }

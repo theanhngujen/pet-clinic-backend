@@ -31,9 +31,9 @@ class VaccinationRecordController {
                 .toList();
     }
 
-    /** The Vaccination Record of any Pet, active or not, latest first: staff of every Clinic read it. */
+    /** The Vaccination Record of any Pet, active or not, latest first: staff of every Clinic and Admins read it. */
     @GetMapping("/api/v1/pets/{id}/vaccinations")
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VaccinationResponse> ofPet(@PathVariable UUID id) {
         return records.ofPet(id).stream().map(VaccinationResponse::of).toList();
     }

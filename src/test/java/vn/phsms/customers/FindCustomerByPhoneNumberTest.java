@@ -1,6 +1,7 @@
 package vn.phsms.customers;
 
 import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.CustomersApi.requestCustomer;
 import static vn.phsms.customers.CustomersApi.requestFindCustomers;
 
 import java.util.UUID;
@@ -51,10 +52,7 @@ class FindCustomerByPhoneNumberTest extends ApiTest {
         var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF");
 
         // when
-        var response = customerServiceStaff
-                .get()
-                .uri(CustomersApi.CUSTOMER, UUID.randomUUID())
-                .exchange();
+        var response = requestCustomer(customerServiceStaff, UUID.randomUUID());
 
         // then
         response.expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("customer-not-found");

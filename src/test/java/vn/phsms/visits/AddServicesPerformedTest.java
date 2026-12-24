@@ -326,17 +326,53 @@ class AddServicesPerformedTest extends ApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "CUSTOMER"})
-    void only_staff_of_a_clinic_add_and_read_services_performed(String role) {
+    void only_staff_of_a_clinic_add_services_performed(String role) {
         // given
         var notStaffOfAClinic = signedInAs(role);
 
         // when
-        var add = requestAddService(notStaffOfAClinic, visitId, UUID.randomUUID());
-        var list = requestServicesPerformed(notStaffOfAClinic, visitId);
+        var response = requestAddService(notStaffOfAClinic, visitId, UUID.randomUUID());
 
         // then
-        expectForbidden(add);
-        expectForbidden(list);
+        expectForbidden(response);
+    }
+
+    @Test
+    void customer_cannot_read_the_services_performed_at_a_visit() {
+        // given
+        var customer = signedInAs("CUSTOMER");
+
+        // when
+        var response = requestServicesPerformed(customer, visitId);
+
+        // then
+        expectForbidden(response);
+    }
+
+    @Test
+    void admin_reads_the_services_performed_at_the_visits_of_every_clinic_as_its_staff_do() {
+        // given
+        var serviceId = createService(admin, fixedPriceService(serviceCategoryId, uniqueServiceName(), 150_000))
+                .id();
+        addService(staffMember, visitId, serviceId);
+        var otherClinicId = createUniqueClinic();
+        var staffOfOtherClinic = asNewStaffMember("CUSTOMER_SERVICE_STAFF", otherClinicId);
+        var otherVisitId = startVisit(
+                staffOfOtherClinic,
+                otherClinicId,
+                addPetOfNewCustomer(staffOfOtherClinic),
+                createStaffMember("VETERINARIAN", otherClinicId).id());
+        addService(staffOfOtherClinic, otherVisitId, serviceId);
+
+        // when
+        var services = requestServicesPerformed(admin, visitId);
+        var otherServices = requestServicesPerformed(admin, otherVisitId);
+        var ofUnknownVisit = requestServicesPerformed(admin, UUID.randomUUID());
+
+        // then
+        expectSameRecords(services, requestServicesPerformed(staffMember, visitId));
+        expectSameRecords(otherServices, requestServicesPerformed(staffOfOtherClinic, otherVisitId));
+        expectRefused(ofUnknownVisit, 404, "visit-not-found");
     }
 
     private static String statusOf(ResponseSpec response) {
