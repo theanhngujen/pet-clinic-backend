@@ -8,6 +8,7 @@ import static vn.phsms.billing.BillingApi.requestInvoiceOfVisit;
 import static vn.phsms.billing.BillingApi.requestPayInCash;
 import static vn.phsms.billing.BillingApi.requestPaymentLink;
 import static vn.phsms.billing.BillingApi.requestRefund;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.util.List;
@@ -92,6 +93,22 @@ class RestrictInvoicesToTheirClinicTest extends WithUnpaidInvoice {
         // then
         expectSameRecords(ofFirstClinic, requestInvoiceOfVisit(firstStaffMember, firstVisitId));
         expectSameRecords(ofSecondClinic, requestInvoiceOfVisit(customerServiceStaff, visitId));
+    }
+
+    @Test
+    void admin_reads_the_invoice_of_a_visit_at_a_deactivated_clinic() {
+        // given
+        requestDeactivateClinic(asFirstAdmin(), clinicId).expectStatus().isOk();
+
+        // when
+        var response = requestInvoiceOfVisit(asFirstAdmin(), visitId);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.id")
+                .isEqualTo(invoice.id().toString());
     }
 
     @Test

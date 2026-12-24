@@ -35,7 +35,7 @@ public class ClinicsFacade {
      * not-your-clinic for staff of another Clinic, and with clinic-not-found for an Admin when there is no such Clinic.
      */
     public void requireReadableBy(Actor reader, UUID clinicId) {
-        reader.requireReadsRecordsOf(clinicId);
+        reader.requireMayReadRecordsOf(clinicId);
         clinics.get(clinicId);
     }
 

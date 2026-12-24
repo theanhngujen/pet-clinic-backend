@@ -11,6 +11,7 @@ import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
 import static vn.phsms.catalog.CatalogApi.weightTier;
 import static vn.phsms.catalog.CatalogApi.weightTierFrom;
 import static vn.phsms.catalog.CatalogApi.weightTieredService;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -347,6 +348,25 @@ class AddServicesPerformedTest extends ApiTest {
 
         // then
         expectForbidden(response);
+    }
+
+    @Test
+    void admin_reads_the_services_performed_at_a_visit_of_a_deactivated_clinic() {
+        // given
+        var serviceId = createService(admin, fixedPriceService(serviceCategoryId, uniqueServiceName(), 150_000))
+                .id();
+        var performed = addService(staffMember, visitId, serviceId);
+        requestDeactivateClinic(admin, clinicId).expectStatus().isOk();
+
+        // when
+        var response = requestServicesPerformed(admin, visitId);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[0].id")
+                .isEqualTo(performed.id().toString());
     }
 
     @Test

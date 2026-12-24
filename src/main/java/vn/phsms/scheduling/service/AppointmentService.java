@@ -185,7 +185,7 @@ public class AppointmentService {
 
     /**
      * The Appointments of a Clinic on this date in every state, ordered by Time Slot and then by when they were booked,
-     * for its staff and Admins. Fails with not-your-clinic for staff of another Clinic, and with clinic-not-found.
+     * for its staff and Admins. Fails as {@link ClinicsFacade#requireReadableBy} does.
      */
     @Transactional(readOnly = true)
     public List<NamedAppointment> onDateAtClinic(Actor reader, UUID clinicId, LocalDate date) {

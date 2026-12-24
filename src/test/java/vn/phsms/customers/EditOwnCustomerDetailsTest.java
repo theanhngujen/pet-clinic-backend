@@ -5,6 +5,8 @@ import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
@@ -121,6 +123,19 @@ class EditOwnCustomerDetailsTest extends ApiTest {
 
         // then
         response.expectStatus().isEqualTo(409).expectBody().jsonPath("$.code").isEqualTo("concurrent-modification");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
+    void staff_cannot_edit_customer_details_as_the_customer(String role) {
+        // given
+        var staffMember = signedInAs(role);
+
+        // when
+        var response = requestEdit(staffMember, Map.of("name", "Trần Văn Minh", "version", 0));
+
+        // then
+        expectForbidden(response);
     }
 
     private static ResponseSpec requestEdit(RestTestClient customer, Map<String, Object> edit) {

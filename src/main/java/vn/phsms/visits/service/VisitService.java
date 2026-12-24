@@ -169,8 +169,8 @@ public class VisitService {
     }
 
     /**
-     * The open Visits of a Clinic, earliest started first, for its staff and Admins. Fails with not-your-clinic for
-     * staff of another Clinic, and with clinic-not-found.
+     * The open Visits of a Clinic, earliest started first, for its staff and Admins. Fails as
+     * {@link ClinicsFacade#requireReadableBy} does.
      */
     @Transactional(readOnly = true)
     public List<NamedVisit> openAtClinic(Actor reader, UUID clinicId) {
@@ -238,7 +238,7 @@ public class VisitService {
      */
     void requireReadableBy(Actor reader, UUID id) {
         visits.findById(id)
-                .filter(visit -> reader.readsRecordsOf(visit.clinicId()))
+                .filter(visit -> reader.mayReadRecordsOf(visit.clinicId()))
                 .orElseThrow(() -> visitNotFound(id));
     }
 

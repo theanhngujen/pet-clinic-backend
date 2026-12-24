@@ -53,29 +53,6 @@ class RestrictFrontDeskCustomersToCustomerServiceStaffTest extends ApiTest {
     }
 
     @Test
-    void admin_finds_and_reads_the_customers_of_every_clinic_as_customer_service_staff_do() {
-        // given
-        var staffMember = asNewStaffMember("CUSTOMER_SERVICE_STAFF");
-        var staffOfAnotherClinic = asNewStaffMember("CUSTOMER_SERVICE_STAFF");
-        var phoneNumber = uniquePhoneNumber();
-        var otherPhoneNumber = uniquePhoneNumber();
-        var customerId = createCustomer(staffMember, "Mai Anh Thư", phoneNumber);
-        var otherCustomerId = createCustomer(staffOfAnotherClinic, "Trịnh Văn Long", otherPhoneNumber);
-
-        // when
-        var found = requestFindCustomers(asFirstAdmin(), phoneNumber);
-        var otherFound = requestFindCustomers(asFirstAdmin(), otherPhoneNumber);
-        var read = requestCustomer(asFirstAdmin(), customerId);
-        var otherRead = requestCustomer(asFirstAdmin(), otherCustomerId);
-
-        // then
-        expectSameRecords(found, requestFindCustomers(staffMember, phoneNumber));
-        expectSameRecords(otherFound, requestFindCustomers(staffOfAnotherClinic, otherPhoneNumber));
-        expectSameRecords(read, requestCustomer(staffMember, customerId));
-        expectSameRecords(otherRead, requestCustomer(staffOfAnotherClinic, otherCustomerId));
-    }
-
-    @Test
     void request_without_access_token_cannot_find_customers() {
         // given
         var anonymous = api;

@@ -7,6 +7,7 @@ import static vn.phsms.catalog.CatalogApi.medicine;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
 import static vn.phsms.catalog.CatalogApi.requestEdit;
 import static vn.phsms.catalog.CatalogApi.uniqueMedicineName;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -151,6 +152,19 @@ class WritePrescriptionTest extends ApiTest {
 
         // then
         expectForbidden(response);
+    }
+
+    @Test
+    void admin_reads_the_prescription_of_a_visit_at_a_deactivated_clinic() {
+        // given
+        prescribe(veterinarian, visitId, medicineId, "1 tablet twice a day for 5 days", 10);
+        requestDeactivateClinic(admin, clinicId).expectStatus().isOk();
+
+        // when
+        var response = requestPrescription(admin, visitId);
+
+        // then
+        response.expectStatus().isOk().expectBody().jsonPath("$[0].medicineId").isEqualTo(medicineId.toString());
     }
 
     @Test

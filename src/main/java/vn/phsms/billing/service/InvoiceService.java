@@ -105,7 +105,7 @@ public class InvoiceService {
             visits.requireVisit(visitId);
         }
         return invoices.findByVisitId(visitId)
-                .filter(found -> reader.readsRecordsOf(found.clinicId()))
+                .filter(found -> reader.mayReadRecordsOf(found.clinicId()))
                 .map(found -> withNames(List.of(found)).getFirst())
                 .orElseThrow(() -> invoiceNotFound("The Visit " + visitId + " has no Invoice"));
     }
