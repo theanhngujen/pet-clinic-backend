@@ -194,6 +194,12 @@ class RemoveServicePerformedTest extends ApiTest {
         clock.advance(Duration.ofMinutes(1));
         var byHand = addService(customerServiceStaff, visitId, examination);
         var ofVaccination = servicesPerformed().getFirst();
+        requestServicesPerformed(customerServiceStaff, visitId)
+                .expectBody()
+                .jsonPath("$[0].addedByHand")
+                .isEqualTo(false)
+                .jsonPath("$[1].addedByHand")
+                .isEqualTo(true);
 
         // when
         var removalOfVaccination = requestRemoveService(customerServiceStaff, visitId, ofVaccination.id());
@@ -203,28 +209,6 @@ class RemoveServicePerformedTest extends ApiTest {
         expectRefused(removalOfVaccination, 409, "service-not-added-by-hand");
         removalByHand.expectStatus().isOk();
         expectRecords(requestServicesPerformed(customerServiceStaff, visitId), ofVaccination.id());
-    }
-
-    @Test
-    void staff_see_which_services_of_a_visit_were_added_by_hand() {
-        // given
-        var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, examination))
-                .id();
-        vaccinate(asNewStaffMember("VETERINARIAN", clinicId), visitId, vaccineId);
-        clock.advance(Duration.ofMinutes(1));
-        addService(customerServiceStaff, visitId, examination);
-
-        // when
-        var response = requestServicesPerformed(customerServiceStaff, visitId);
-
-        // then
-        response.expectStatus()
-                .isOk()
-                .expectBody()
-                .jsonPath("$[0].addedByHand")
-                .isEqualTo(false)
-                .jsonPath("$[1].addedByHand")
-                .isEqualTo(true);
     }
 
     @RepeatedTest(value = 5, failureThreshold = 1)

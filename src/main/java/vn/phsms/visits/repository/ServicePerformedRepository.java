@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import vn.phsms.visits.entity.ServicePerformed;
 
-/** Services removed from their Visit stay in the table, so every query here leaves them out. */
+/** Services removed from their Visit stay in the table, so every query declared here leaves them out. */
 public interface ServicePerformedRepository extends JpaRepository<ServicePerformed, UUID> {
 
     /** The Services performed at this Visit, in the order they were added. */

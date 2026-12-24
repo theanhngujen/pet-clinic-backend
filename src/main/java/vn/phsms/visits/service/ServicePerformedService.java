@@ -102,7 +102,7 @@ public class ServicePerformedService {
         var visit = visits.lockAtClinicOf(staffMember, visitId);
         var performed = getAtVisit(visitId, servicePerformedId);
         visit.removeService(performed, staffMember.id(), clock.instant());
-        var removed = servicesPerformed.saveAndFlush(performed);
+        var removed = servicesPerformed.save(performed);
         log.info(
                 "Staff member {} removed Service performed {} from Visit {}",
                 staffMember.id(),
