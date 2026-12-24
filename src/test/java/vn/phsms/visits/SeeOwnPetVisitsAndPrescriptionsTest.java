@@ -14,6 +14,7 @@ import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
+import static vn.phsms.visits.VisitsApi.removeService;
 import static vn.phsms.visits.VisitsApi.requestOwnPetPrescriptions;
 import static vn.phsms.visits.VisitsApi.requestOwnPetVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
@@ -155,6 +156,35 @@ class SeeOwnPetVisitsAndPrescriptionsTest extends ApiTest {
                 .isEqualTo(examinationName)
                 .jsonPath("$[1].services[1].serviceName")
                 .isEqualTo(bathName);
+    }
+
+    @Test
+    void customer_does_not_see_a_service_removed_from_a_past_visit() {
+        // given
+        var category = createUniqueServiceCategory();
+        var examinationName = uniqueServiceName();
+        var examination = createService(admin, fixedPriceService(category, examinationName, 150_000))
+                .id();
+        var bath = createService(admin, fixedPriceService(category, uniqueServiceName(), 200_000))
+                .id();
+        var visitId = startVisit(customerServiceStaff, clinicId, petId, veterinarianId);
+        addService(customerServiceStaff, visitId, examination);
+        var notDone = addService(customerServiceStaff, visitId, bath);
+        removeService(customerServiceStaff, visitId, notDone.id());
+        recordWeight(customerServiceStaff, visitId, 12.5);
+        completeVisit(customerServiceStaff, visitId);
+
+        // when
+        var response = requestOwnPetVisits(customer, petId);
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[0].services.length()")
+                .isEqualTo(1)
+                .jsonPath("$[0].services[0].serviceName")
+                .isEqualTo(examinationName);
     }
 
     @Test

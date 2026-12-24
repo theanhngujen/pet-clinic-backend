@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
 import vn.phsms.visits.dto.AddServiceRequest;
 import vn.phsms.visits.dto.OverridePriceRequest;
+import vn.phsms.visits.dto.RemovedServiceResponse;
 import vn.phsms.visits.dto.ServicePerformedResponse;
 import vn.phsms.visits.service.ServicePerformedService;
 
@@ -52,6 +54,16 @@ class ServicePerformedController {
             @Valid @RequestBody OverridePriceRequest request) {
         return ServicePerformedResponse.of(servicesPerformed.overridePrice(
                 currentActor.get(), id, servicePerformedId, request.price(), request.reason(), request.version()));
+    }
+
+    /**
+     * Allowed until the Visit is completed, for one added by mistake or not done after all. One that came with another
+     * record, such as a Vaccination, stays.
+     */
+    @DeleteMapping("/{servicePerformedId}")
+    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    RemovedServiceResponse remove(@PathVariable UUID id, @PathVariable UUID servicePerformedId) {
+        return RemovedServiceResponse.of(servicesPerformed.remove(currentActor.get(), id, servicePerformedId));
     }
 
     /** In the order they were added. */

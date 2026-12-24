@@ -110,7 +110,7 @@ public class VisitService {
         var visit = lockAtClinicOf(staffMember, id);
         visit.recordWeight(weightKg, expectedVersion);
         var recordedKg = visit.weightKg().orElseThrow();
-        for (var performed : servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(id)) {
+        for (var performed : servicesPerformed.findByVisitIdAndRemovedAtIsNullOrderByAddedAtAscIdAsc(id)) {
             if (performed.pricedByWeight()) {
                 visit.repriceForWeight(performed, catalog.priceForWeight(performed.serviceId(), recordedKg));
             }
@@ -212,7 +212,7 @@ public class VisitService {
                 visit.clinicId(),
                 visit.customerId(),
                 visit.petId(),
-                servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(id).stream()
+                servicesPerformed.findByVisitIdAndRemovedAtIsNullOrderByAddedAtAscIdAsc(id).stream()
                         .map(performed -> new VisitToInvoice.PerformedService(
                                 performed.id(),
                                 performed.serviceName(),
@@ -264,7 +264,7 @@ public class VisitService {
 
     /**
      * As {@link #getAtClinicOf}, and locks the Visit until the transaction ends, so it cannot be completed while
-     * something is added to it.
+     * something is added to it or removed from it.
      */
     Visit lockAtClinicOf(Actor staffMember, UUID id) {
         return atClinicOf(staffMember, id, visits.findLockedById(id));

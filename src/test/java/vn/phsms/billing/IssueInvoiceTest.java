@@ -13,6 +13,7 @@ import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.overridePrice;
 import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
+import static vn.phsms.visits.VisitsApi.removeService;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
@@ -100,6 +101,38 @@ class IssueInvoiceTest extends ApiTest {
                         }
                         """.formatted(
                         visitId, clinicId, petId, examination, nailTrim, antibiotic));
+    }
+
+    @Test
+    void service_removed_from_the_visit_is_not_invoiced() {
+        // given
+        var category = createUniqueServiceCategory();
+        var examination = uniqueServiceName();
+        addService(
+                customerServiceStaff,
+                visitId,
+                createService(admin, fixedPriceService(category, examination, 150_000))
+                        .id());
+        var notDone = addService(
+                customerServiceStaff,
+                visitId,
+                createService(admin, fixedPriceService(category, uniqueServiceName(), 80_000))
+                        .id());
+        removeService(customerServiceStaff, visitId, notDone.id());
+
+        // when
+        completeVisit(customerServiceStaff, visitId);
+
+        // then
+        awaitInvoiceOfVisit(customerServiceStaff, visitId);
+        requestInvoiceOfVisit(customerServiceStaff, visitId)
+                .expectBody()
+                .jsonPath("$.lines.length()")
+                .isEqualTo(1)
+                .jsonPath("$.lines[0].name")
+                .isEqualTo(examination)
+                .jsonPath("$.total")
+                .isEqualTo(150_000);
     }
 
     @Test

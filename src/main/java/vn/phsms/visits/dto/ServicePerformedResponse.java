@@ -9,7 +9,7 @@ import vn.phsms.visits.entity.ServicePerformed;
  * A Service performed at a Visit, with the name it had then. {@code listPrice} is what the catalog asked when it was
  * added and {@code price} what the Visit charges, both in whole VND; they differ only when a Veterinarian overrode the
  * price, and then {@code priceOverrideReason} says why. Overriding the price sends back the {@code version} it is based
- * on.
+ * on. Only one {@code addedByHand} can be removed; any other came with another record, such as a Vaccination.
  */
 public record ServicePerformedResponse(
         UUID id,
@@ -19,6 +19,7 @@ public record ServicePerformedResponse(
         long listPrice,
         long price,
         @Nullable String priceOverrideReason,
+        boolean addedByHand,
         Instant addedAt,
         long version) {
 
@@ -31,6 +32,7 @@ public record ServicePerformedResponse(
                 performed.listPrice(),
                 performed.price(),
                 performed.priceOverrideReason().orElse(null),
+                performed.addedByHand(),
                 performed.addedAt(),
                 performed.savedVersion());
     }

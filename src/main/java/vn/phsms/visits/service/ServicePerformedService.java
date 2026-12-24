@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.shared.Actor;
@@ -41,9 +42,23 @@ public class ServicePerformedService {
      */
     @Transactional
     public ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId) {
+        return add(staffMember, visitId, serviceId, true);
+    }
+
+    /**
+     * Adds the Service that another record of the Visit, such as a Vaccination, is billed as, in the transaction that
+     * saves the record. It cannot be removed from the Visit. Fails as {@link #add} does.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    ServicePerformed addForRecord(Actor staffMember, UUID visitId, UUID serviceId) {
+        return add(staffMember, visitId, serviceId, false);
+    }
+
+    private ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId, boolean addedByHand) {
         var visit = visits.lockAtClinicOf(staffMember, visitId);
         var priced = catalog.priceService(serviceId, visit.weightKg().orElse(null));
-        var performed = servicesPerformed.saveAndFlush(visit.performService(priced, staffMember.id(), clock.instant()));
+        var performed = servicesPerformed.saveAndFlush(
+                visit.performService(priced, addedByHand, staffMember.id(), clock.instant()));
         log.info("Staff member {} added Service {} to Visit {}", staffMember.id(), serviceId, visitId);
         return performed;
     }
@@ -63,13 +78,7 @@ public class ServicePerformedService {
             String reason,
             long expectedVersion) {
         var visit = visits.lockAtClinicOf(veterinarian, visitId);
-        var performed = servicesPerformed
-                .findById(servicePerformedId)
-                .filter(found -> found.visitId().equals(visitId))
-                .orElseThrow(() -> new DomainException(
-                        "service-performed-not-found",
-                        HttpStatus.NOT_FOUND,
-                        "The Visit " + visitId + " has no Service performed with the id " + servicePerformedId));
+        var performed = getAtVisit(visitId, servicePerformedId);
         visit.overridePrice(performed, price, reason, veterinarian.id(), expectedVersion);
         // Flushed now, so the returned Service performed carries its new version.
         var overridden = servicesPerformed.saveAndFlush(performed);
@@ -82,12 +91,42 @@ public class ServicePerformedService {
     }
 
     /**
+     * Removes a Service performed from an open Visit of this staff member's Clinic, keeping who removed it and when.
+     * Fails with visit-not-found when there is no such Visit or it is at another Clinic, with
+     * service-performed-not-found when the Visit has no such Service performed or it was removed already, with
+     * visit-not-open once it is completed, and with service-not-added-by-hand when it came with another record, such as
+     * a Vaccination.
+     */
+    @Transactional
+    public ServicePerformed remove(Actor staffMember, UUID visitId, UUID servicePerformedId) {
+        var visit = visits.lockAtClinicOf(staffMember, visitId);
+        var performed = getAtVisit(visitId, servicePerformedId);
+        visit.removeService(performed, staffMember.id(), clock.instant());
+        var removed = servicesPerformed.saveAndFlush(performed);
+        log.info(
+                "Staff member {} removed Service performed {} from Visit {}",
+                staffMember.id(),
+                servicePerformedId,
+                visitId);
+        return removed;
+    }
+
+    /**
      * The Services performed at a Visit, in the order they were added, for the staff of its Clinic and Admins. Fails
      * with visit-not-found when there is no such Visit, and for staff of another Clinic.
      */
     @Transactional(readOnly = true)
     public List<ServicePerformed> listAtVisit(Actor reader, UUID visitId) {
         visits.requireReadableBy(reader, visitId);
-        return servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(visitId);
+        return servicesPerformed.findByVisitIdAndRemovedAtIsNullOrderByAddedAtAscIdAsc(visitId);
+    }
+
+    private ServicePerformed getAtVisit(UUID visitId, UUID servicePerformedId) {
+        return servicesPerformed
+                .findByIdAndVisitIdAndRemovedAtIsNull(servicePerformedId, visitId)
+                .orElseThrow(() -> new DomainException(
+                        "service-performed-not-found",
+                        HttpStatus.NOT_FOUND,
+                        "The Visit " + visitId + " has no Service performed with the id " + servicePerformedId));
     }
 }

@@ -193,6 +193,20 @@ public final class VisitsApi {
                 .isOk();
     }
 
+    static ResponseSpec requestRemoveService(RestTestClient staffMember, UUID visitId, UUID servicePerformedId) {
+        return staffMember
+                .delete()
+                .uri(SERVICES_PERFORMED + "/{servicePerformedId}", visitId, servicePerformedId)
+                .exchange();
+    }
+
+    /** Removes a Service performed from an open Visit, failing the test if it is refused. */
+    public static void removeService(RestTestClient staffMember, UUID visitId, UUID servicePerformedId) {
+        requestRemoveService(staffMember, visitId, servicePerformedId)
+                .expectStatus()
+                .isOk();
+    }
+
     static ResponseSpec requestPrescribe(
             RestTestClient staffMember, UUID visitId, UUID medicineId, String dosage, int quantity) {
         return requestPrescribe(
