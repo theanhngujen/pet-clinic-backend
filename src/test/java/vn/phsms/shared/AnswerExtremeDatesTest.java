@@ -2,6 +2,7 @@ package vn.phsms.shared;
 
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.billing.BillingApi.requestInvoicesOnDate;
 import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
@@ -169,6 +170,10 @@ class AnswerExtremeDatesTest extends ApiTest {
                         "GET /api/v1/clinics/{id}/visits",
                         "2026-06-01",
                         date -> requestVisitsOnDate(admin, clinic.id(), date)),
+                new DateRequest(
+                        "GET /api/v1/clinics/{id}/invoices",
+                        "2026-06-01",
+                        date -> requestInvoicesOnDate(admin, clinic.id(), date)),
                 new DateRequest(
                         "POST /api/v1/visits/{id}/vaccinations",
                         "2026-06-22",

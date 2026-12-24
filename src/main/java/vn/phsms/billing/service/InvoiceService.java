@@ -1,6 +1,7 @@
 package vn.phsms.billing.service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,7 @@ import vn.phsms.billing.repository.PaymentLinkRepository;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Role;
 import vn.phsms.visits.VisitsFacade;
@@ -214,6 +216,17 @@ public class InvoiceService {
     public List<NamedInvoice> own(UUID customerAccountId) {
         var customerId = customers.customerIdOf(customerAccountId);
         return withNames(invoices.findByCustomerIdOrderByIssuedAtDescIdDesc(customerId));
+    }
+
+    /**
+     * The Invoices of a Clinic that were paid or refunded on this date, each once, earliest paid first, for its staff
+     * and Admins. Fails as {@link ClinicsFacade#requireReadableBy} does.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedInvoice> paidOrRefundedAtClinicOn(Actor reader, UUID clinicId, LocalDate date) {
+        clinics.requireReadableBy(reader, clinicId);
+        return withNames(invoices.findAtClinicPaidOrRefundedWithin(
+                clinicId, ClinicTime.startOf(date), ClinicTime.startOf(date.plusDays(1))));
     }
 
     /** Call it with the Invoice locked, so no Payment Link is opened at the same time. */
