@@ -144,6 +144,13 @@ class SignInService {
         log.info("Revoked {} Sign-Ins of staff member {}", revoked, staffMemberId);
     }
 
+    /** Revokes every Sign-In of this Customer Account. */
+    @Transactional
+    public void revokeAllOfCustomerAccount(UUID customerAccountId) {
+        var revoked = signIns.revokeAllOf(customerAccountId, clock.instant());
+        log.info("Revoked {} Sign-Ins of Customer Account {}", revoked, customerAccountId);
+    }
+
     /** The one answer to a refresh token that does not work, whatever the reason. */
     static DomainException invalidRefreshToken() {
         return new DomainException(

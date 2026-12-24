@@ -69,12 +69,25 @@ public class Customer {
      * cleared. The phone number never changes here.
      */
     public void editDetails(String name, @Nullable String email, @Nullable String address, long expectedVersion) {
-        if (version == null || version != expectedVersion) {
-            throw new ConcurrentModificationException();
-        }
+        requireVersion(expectedVersion);
         this.name = name.strip();
         this.email = OptionalText.strippedOrNull(email);
         this.address = OptionalText.strippedOrNull(address);
+    }
+
+    /**
+     * Gives the Customer another phone number, provided the change is based on the version that is stored; otherwise
+     * another change came first and this one fails with concurrent-modification.
+     */
+    public void changePhoneNumber(PhoneNumber newPhoneNumber, long expectedVersion) {
+        requireVersion(expectedVersion);
+        this.phoneNumber = newPhoneNumber.e164();
+    }
+
+    private void requireVersion(long expectedVersion) {
+        if (version == null || version != expectedVersion) {
+            throw new ConcurrentModificationException();
+        }
     }
 
     public UUID id() {

@@ -98,6 +98,14 @@ public class CustomersFacade {
         return customers.getByCustomerAccount(customerAccountId).id();
     }
 
+    /**
+     * The id of the Customer of this Customer Account, which stays open until the transaction of the caller ends; fails
+     * as unauthenticated when the account does not exist.
+     */
+    public UUID holdCustomerOf(UUID customerAccountId) {
+        return customers.holdByCustomerAccount(customerAccountId).id();
+    }
+
     /** The current name of each of these Customers by their id, leaving out those who have not given one yet. */
     public Map<UUID, String> customerNames(Collection<UUID> customerIds) {
         return customers.namesOf(customerIds);

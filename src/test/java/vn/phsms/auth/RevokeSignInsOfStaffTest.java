@@ -11,10 +11,7 @@ import static vn.phsms.staff.StaffApi.requestResetStaffPassword;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -163,26 +160,6 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         // then
         awaitRevoked(before.refreshToken());
         expectNoneWorks(refreshTokens, refreshToken -> requestStaffRefresh(api, refreshToken));
-    }
-
-    /** Runs the clock at the speed of the real one during these requests. */
-    private List<String> whileTimePasses(Callable<List<String>> requests) throws Exception {
-        var start = clock.instant();
-        var startNanos = System.nanoTime();
-        var done = new AtomicBoolean();
-        try (var ticking = Executors.newSingleThreadExecutor()) {
-            ticking.execute(() -> {
-                while (!done.get()) {
-                    clock.set(start.plusNanos(System.nanoTime() - startNanos));
-                    Thread.onSpinWait();
-                }
-            });
-            try {
-                return requests.call();
-            } finally {
-                done.set(true);
-            }
-        }
     }
 
     private void resetPassword() {

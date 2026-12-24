@@ -33,7 +33,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 /** Every test starts with an open walk-in Visit whose weight is not recorded yet. */
@@ -393,10 +392,6 @@ class AddServicesPerformedTest extends ApiTest {
         expectSameRecords(services, requestServicesPerformed(staffMember, visitId));
         expectSameRecords(otherServices, requestServicesPerformed(staffOfOtherClinic, otherVisitId));
         expectRefused(ofUnknownVisit, 404, "visit-not-found");
-    }
-
-    private static String statusOf(ResponseSpec response) {
-        return response.returnResult(String.class).getStatus().toString();
     }
 
     /** A grooming Service at 100,000 VND below 5 kg, 150,000 VND below 15 kg, and 200,000 VND from 15 kg up. */

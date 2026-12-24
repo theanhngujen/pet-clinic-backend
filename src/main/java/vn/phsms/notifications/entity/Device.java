@@ -41,9 +41,10 @@ public class Device {
         return new Device(customerId, pushToken, language, now);
     }
 
-    /** Its app is now in this language. */
-    public void reportLanguage(Language reported) {
+    /** Its Customer registered it once more, with its app now in this language. */
+    public void registerAgain(Language reported, Instant now) {
         language = reported;
+        registeredAt = now;
     }
 
     public UUID id() {

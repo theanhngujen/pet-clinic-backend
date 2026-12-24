@@ -45,7 +45,7 @@ public class PetService {
     /** Adds a Pet to the Customer of this Customer Account. */
     @Transactional
     public Pet addOwn(UUID customerAccountId, PetDetails details) {
-        return add(customers.getByCustomerAccount(customerAccountId), details);
+        return add(customers.holdByCustomerAccount(customerAccountId), details);
     }
 
     /** The active Pets of the Customer of this Customer Account, oldest added first. */
@@ -81,7 +81,7 @@ public class PetService {
     /** Adds a Pet to this Customer, who may have no Customer Account; fails with customer-not-found. */
     @Transactional
     public Pet addToCustomer(UUID customerId, PetDetails details) {
-        return add(customers.get(customerId), details);
+        return add(customers.hold(customerId), details);
     }
 
     /** The active Pets of this Customer, oldest added first; fails with customer-not-found. */
@@ -145,6 +145,7 @@ public class PetService {
         return customers.getByCustomerAccount(actor.id()).id().equals(pet.customerId());
     }
 
+    /** Adds a Pet to this held Customer, who could otherwise be deleted meanwhile for having none. */
     private Pet add(Customer customer, PetDetails details) {
         var pet = pets.saveAndFlush(Pet.of(customer, details, clock.instant()));
         log.info("Added Pet {} of Customer {}", pet.id(), customer.id());
