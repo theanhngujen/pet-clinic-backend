@@ -53,10 +53,11 @@ class ServeApiDocumentationTest extends ApiTest {
     }
 
     /** The controller takes it as a servlet cookie, whose own fields would be documented otherwise. */
-    @Test
-    void refresh_token_cookie_of_the_web_app_is_documented_as_a_string() {
+    @ParameterizedTest
+    @ValueSource(strings = {"refresh", "sign-out"})
+    void refresh_token_cookie_of_the_web_app_is_documented_as_a_string(String endpoint) {
         // given
-        var cookie = "$.paths['/api/v1/auth/staff/refresh'].post.parameters[0]";
+        var cookie = "$.paths['/api/v1/auth/staff/" + endpoint + "'].post.parameters[0]";
 
         // when
         var response = api.get().uri("/v3/api-docs").exchange();

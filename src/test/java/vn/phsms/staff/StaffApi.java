@@ -36,7 +36,8 @@ public final class StaffApi {
         return client.post().uri(STAFF_MEMBER + "/deactivate", staffMemberId).exchange();
     }
 
-    static ResponseSpec requestResetStaffPassword(RestTestClient client, UUID staffMemberId, String newPassword) {
+    public static ResponseSpec requestResetStaffPassword(
+            RestTestClient client, UUID staffMemberId, String newPassword) {
         return client.post()
                 .uri(STAFF_MEMBER + "/reset-password", staffMemberId)
                 .contentType(MediaType.APPLICATION_JSON)

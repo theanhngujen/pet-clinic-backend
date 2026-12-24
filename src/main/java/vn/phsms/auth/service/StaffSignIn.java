@@ -1,5 +1,6 @@
 package vn.phsms.auth.service;
 
+import java.time.Clock;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,20 +20,28 @@ public class StaffSignIn {
     private final StaffFacade staff;
     private final SignInService signIns;
     private final AccessTokens accessTokens;
+    private final Clock clock;
 
-    StaffSignIn(StaffFacade staff, SignInService signIns, AccessTokens accessTokens) {
+    StaffSignIn(StaffFacade staff, SignInService signIns, AccessTokens accessTokens, Clock clock) {
         this.staff = staff;
         this.signIns = signIns;
         this.accessTokens = accessTokens;
+        this.clock = clock;
     }
 
     /** Signs a staff member in. A wrong username and a wrong password give the same invalid-credentials error. */
     public IssuedTokens signIn(String username, String password) {
+        var startedAt = clock.instant();
         var staffMember = staff.authenticate(username, password)
                 .orElseThrow(() -> new DomainException(
                         "invalid-credentials", HttpStatus.UNAUTHORIZED, "The username or password is incorrect"));
+        var refreshToken = signIns.startOfStaffMember(staffMember, startedAt);
+        if (refreshToken.isEmpty()) {
+            // An Admin changed the staff member meanwhile, perhaps their password: check it again.
+            return signIn(username, password);
+        }
         log.info("Staff member {} signed in", staffMember.id());
-        return issue(staffMember, signIns.start(App.WEB, staffMember.id()));
+        return issue(staffMember, refreshToken.get());
     }
 
     /**
@@ -43,6 +52,11 @@ public class StaffSignIn {
         var refreshed = signIns.refresh(App.WEB, refreshToken).orElseThrow(SignInService::invalidRefreshToken);
         var staffMember = staff.findActive(refreshed.personId()).orElseThrow(SignInService::invalidRefreshToken);
         return issue(staffMember, refreshed.refreshToken());
+    }
+
+    /** Signs a staff member out of the device with this refresh token, if there is one and it is known. */
+    public void signOut(@Nullable String refreshToken) {
+        signIns.signOut(App.WEB, refreshToken);
     }
 
     private IssuedTokens issue(ActiveStaffMember staffMember, String refreshToken) {

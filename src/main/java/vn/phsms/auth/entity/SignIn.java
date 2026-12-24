@@ -37,9 +37,9 @@ public class SignIn {
         this.startedAt = startedAt;
     }
 
-    /** The staff member or the Customer Account with this id signs in to this app. */
-    public static SignIn start(App app, UUID personId, Instant now) {
-        return new SignIn(app, personId, now);
+    /** The staff member or the Customer Account with this id began to sign in to this app at {@code startedAt}. */
+    public static SignIn start(App app, UUID personId, Instant startedAt) {
+        return new SignIn(app, personId, startedAt);
     }
 
     public UUID id() {
@@ -48,6 +48,13 @@ public class SignIn {
 
     public App app() {
         return app;
+    }
+
+    /** Ends the Sign-In: none of its refresh tokens works from now on. Ending it again changes nothing. */
+    public void revoke(Instant now) {
+        if (revokedAt == null) {
+            revokedAt = now;
+        }
     }
 
     /** Whether none of its refresh tokens works any more. */

@@ -2,6 +2,7 @@ package vn.phsms.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.auth.AuthApi.REFRESH_TOKEN_COOKIE;
+import static vn.phsms.auth.AuthApi.STAFF_AUTH;
 import static vn.phsms.auth.AuthApi.customerTokensIn;
 import static vn.phsms.auth.AuthApi.requestCustomerRefresh;
 import static vn.phsms.auth.AuthApi.requestStaffRefresh;
@@ -154,7 +155,7 @@ class StaySignedInTest extends WithSignIns {
                 .expectCookie()
                 .sameSite(REFRESH_TOKEN_COOKIE, "Strict")
                 .expectCookie()
-                .path(REFRESH_TOKEN_COOKIE, "/api/v1/auth/staff")
+                .path(REFRESH_TOKEN_COOKIE, STAFF_AUTH)
                 .expectCookie()
                 .maxAge(REFRESH_TOKEN_COOKIE, Duration.ofDays(30));
         var body =

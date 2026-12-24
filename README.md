@@ -64,6 +64,8 @@ An access token expires after 15 minutes. Each app stays signed in by exchanging
 - The web app calls `POST /api/v1/auth/staff/refresh` without a body. The browser holds the refresh token in a cookie and sends it along, so the web app must run on the same site as the API. No script can read the cookie.
 - The mobile app gets `refreshToken` in the response, keeps it in the device's secure storage, and sends it in the body of `POST /api/v1/auth/customers/refresh`.
 
+To sign out of the device, the web app calls `POST /api/v1/auth/staff/sign-out`, which removes the cookie, and the mobile app sends its refresh token in the body of `POST /api/v1/auth/customers/sign-out`, after it unregistered the device. Neither needs an access token, and both answer 204 whether or not the refresh token still works. The app then forgets its access token, which works until it expires. When an Admin resets a staff member's password or deactivates them, all their Sign-Ins end.
+
 When a refresh answers `invalid-refresh-token`, the person signs in again. A refresh token works once, and again for 30 seconds; using it later than that ends all Sign-Ins of that person, so an app always stores the newest one.
 
 The apps upload and read Pet photos directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.

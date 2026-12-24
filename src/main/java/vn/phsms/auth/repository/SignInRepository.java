@@ -14,4 +14,10 @@ public interface SignInRepository extends JpaRepository<SignIn, UUID> {
     @Query("update SignIn signIn set signIn.revokedAt = :now"
             + " where signIn.personId = :personId and signIn.revokedAt is null")
     int revokeAllOf(UUID personId, Instant now);
+
+    /** Revokes the Sign-Ins of this person that began before {@code end} and are not revoked yet, and counts them. */
+    @Modifying
+    @Query("update SignIn signIn set signIn.revokedAt = :now"
+            + " where signIn.personId = :personId and signIn.startedAt < :end and signIn.revokedAt is null")
+    int revokeAllOfStartedBefore(UUID personId, Instant end, Instant now);
 }
