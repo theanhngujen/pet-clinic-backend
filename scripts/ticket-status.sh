@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Prints what to know before work on a ticket starts: the ticket, its open blockers, work that is not on main yet, the
-# open tickets it blocks with their acceptance criteria, and the Domain rules of its parent spec.
+# Prints what to know before work on a ticket starts: the ticket, its open blockers, whether this checkout is out of
+# date, work that is not on main yet, the open tickets it blocks with their acceptance criteria, and the Domain rules of
+# its parent spec.
 # Usage: ticket-status.sh <issue number>
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,9 +31,23 @@ echo
 echo "# Open blockers"
 gh api "$issue/dependencies/blocked_by" --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'
 
+git fetch --quiet origin
+echo
+echo "# This checkout"
+branch=$(git branch --show-current)
+echo "Branch ${branch:-(none)}, $(git rev-list --count HEAD..origin/main) commits behind origin/main."
+if [[ -n $branch && $branch != main ]]; then
+  # A new branch may reuse the name of a merged one, so the merged head must be in this branch too.
+  gh pr list --state merged --head "$branch" --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"' |
+    while read -r pr head; do
+      if git merge-base --is-ancestor "$head" HEAD 2>/dev/null; then
+        echo "It is merged already, by pull request #$pr. Start the ticket on a new branch from origin/main."
+      fi
+    done
+fi
+
 echo
 echo "# Commits of open tickets that are not on main"
-git fetch --quiet origin
 # Squash merging leaves the commits of a merged branch off main, so its head is left out too.
 merged=$(gh pr list --state merged --limit 1000 --json headRefOid --jq '.[].headRefOid')
 for open in $(gh issue list --state open --limit 200 --json number --jq '.[].number'); do

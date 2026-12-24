@@ -35,7 +35,7 @@ Before showing the tickets of a spec to the user, match each user story and each
 
 ## When a skill says "fetch the relevant ticket"
 
-1. Run `scripts/ticket-status.sh <n>` (Git Bash). It prints the ticket, its open blockers, the work of open tickets that is not on `main` yet, the acceptance criteria of the open tickets it blocks, and the Domain rules of its parent spec.
+1. Run `scripts/ticket-status.sh <n>` (Git Bash). It prints the ticket, its open blockers, whether this branch is merged already or behind `main`, the work of open tickets that is not on `main` yet, the acceptance criteria of the open tickets it blocks, and the Domain rules of its parent spec.
 2. When the ticket is closed, name the pull request that closed it and stop before any work.
 3. When this ticket has unmerged work, ask the user whether to continue that branch before any work. For another ticket with such work, compare `git diff --name-only origin/main...<branch>` with the files this ticket will change, and name the branch and the shared files with the trace of step 7, so the user can choose which lands first.
 4. In the criteria of the tickets it blocks, note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another ticket** says.
