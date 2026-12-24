@@ -19,6 +19,7 @@ import static vn.phsms.visits.VisitsApi.requestPetVaccinations;
 import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -167,25 +168,29 @@ class SeeVaccinationRecordTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
-    void staff_of_every_clinic_read_the_vaccinations_of_a_pet(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "ADMIN"})
+    void staff_of_every_clinic_and_admins_read_the_vaccinations_of_a_pet_at_every_clinic(String role) {
         // given
         var visit = vaccinateAtNewVisit(createUniqueClinic(), petId, rabies);
-        var staffOfAnotherClinic = asNewStaffMember(role);
+        clock.advance(Duration.ofMinutes(1));
+        var visitAtAnotherClinic = vaccinateAtNewVisit(createUniqueClinic(), petId, distemper);
+        var staffOfNeitherClinic = signedInAs(role);
 
         // when
-        var response = requestPetVaccinations(staffOfAnotherClinic, petId);
-        var unknownPet = requestPetVaccinations(staffOfAnotherClinic, UUID.randomUUID());
+        var response = requestPetVaccinations(staffOfNeitherClinic, petId);
+        var unknownPet = requestPetVaccinations(staffOfNeitherClinic, UUID.randomUUID());
 
         // then
         response.expectStatus()
                 .isOk()
                 .expectBody()
                 .jsonPath("$.length()")
-                .isEqualTo(1)
+                .isEqualTo(2)
                 .jsonPath("$[0].visitId")
+                .isEqualTo(visitAtAnotherClinic.toString())
+                .jsonPath("$[1].visitId")
                 .isEqualTo(visit.toString())
-                .jsonPath("$[0].nextDueDate")
+                .jsonPath("$[1].nextDueDate")
                 .isEqualTo("2027-06-01");
         expectRefused(unknownPet, 404, "pet-not-found");
     }

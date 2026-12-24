@@ -31,7 +31,10 @@ import vn.phsms.visits.repository.PrescribedMedicineRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
-/** Visits, as the staff of their Clinic reach them, and the history of a Pet, as staff of every Clinic read it. */
+/**
+ * Visits, as the staff of their Clinic reach them and Admins read them, and the history of a Pet, as staff of every
+ * Clinic and Admins read it.
+ */
 @Service
 public class VisitService {
 
@@ -166,18 +169,18 @@ public class VisitService {
     }
 
     /**
-     * The open Visits of this staff member's Clinic, earliest started first. Fails with not-your-clinic when the Clinic
-     * is another one.
+     * The open Visits of a Clinic, earliest started first, for its staff and Admins. Fails as
+     * {@link ClinicsFacade#requireReadableBy} does.
      */
     @Transactional(readOnly = true)
-    public List<NamedVisit> openAtClinic(Actor staffMember, UUID clinicId) {
-        staffMember.requireClinic(clinicId);
+    public List<NamedVisit> openAtClinic(Actor reader, UUID clinicId) {
+        clinics.requireReadableBy(reader, clinicId);
         return withNames(visits.findByClinicIdAndStateOrderByStartedAtAscIdAsc(clinicId, VisitState.OPEN));
     }
 
     /**
-     * The Visits of this Pet at every Clinic, latest started first: staff of every Clinic read a Pet's history. Fails
-     * with pet-not-found when there is no such Pet.
+     * The Visits of this Pet at every Clinic, latest started first: staff of every Clinic and Admins read a Pet's
+     * history. Fails with pet-not-found when there is no such Pet.
      */
     @Transactional(readOnly = true)
     public List<NamedVisit> ofPet(UUID petId) {
@@ -221,8 +224,28 @@ public class VisitService {
                 Visit.start(appointmentId, customerId, petId, clinicId, veterinarianId, emergency, clock.instant()));
     }
 
-    /** The Visit with this id; fails with visit-not-found when there is none or it is at another Clinic. */
-    Visit getAtClinicOf(Actor staffMember, UUID id) {
+    /** Checks that there is a Visit with this id, whatever its Clinic; fails with visit-not-found otherwise. */
+    @Transactional(readOnly = true)
+    public void requireVisit(UUID id) {
+        if (!visits.existsById(id)) {
+            throw visitNotFound(id);
+        }
+    }
+
+    /**
+     * Checks that this actor may read the Visit with this id: it fails with visit-not-found when there is none, and for
+     * staff of another Clinic than the Visit's.
+     */
+    void requireReadableBy(Actor reader, UUID id) {
+        visits.findById(id)
+                .filter(visit -> reader.mayReadRecordsOf(visit.clinicId()))
+                .orElseThrow(() -> visitNotFound(id));
+    }
+
+    /**
+     * The Visit with this id, to change it; fails with visit-not-found when there is none or it is at another Clinic.
+     */
+    private Visit getAtClinicOf(Actor staffMember, UUID id) {
         return atClinicOf(staffMember, id, visits.findById(id));
     }
 

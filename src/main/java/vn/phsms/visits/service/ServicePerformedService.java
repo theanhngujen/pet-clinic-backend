@@ -14,7 +14,7 @@ import vn.phsms.shared.DomainException;
 import vn.phsms.visits.entity.ServicePerformed;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 
-/** The Services performed at the Visits of a Clinic, as its staff reach them. */
+/** The Services performed at the Visits of a Clinic, as its staff reach them and Admins read them. */
 @Service
 public class ServicePerformedService {
 
@@ -82,12 +82,12 @@ public class ServicePerformedService {
     }
 
     /**
-     * The Services performed at a Visit of this staff member's Clinic, in the order they were added. Fails with
-     * visit-not-found when there is no such Visit or it is at another Clinic.
+     * The Services performed at a Visit, in the order they were added, for the staff of its Clinic and Admins. Fails
+     * with visit-not-found when there is no such Visit, and for staff of another Clinic.
      */
     @Transactional(readOnly = true)
-    public List<ServicePerformed> listAtVisit(Actor staffMember, UUID visitId) {
-        visits.getAtClinicOf(staffMember, visitId);
+    public List<ServicePerformed> listAtVisit(Actor reader, UUID visitId) {
+        visits.requireReadableBy(reader, visitId);
         return servicesPerformed.findByVisitIdOrderByAddedAtAscIdAsc(visitId);
     }
 }

@@ -52,8 +52,8 @@ public class VaccinationRecordService {
     }
 
     /**
-     * The Vaccination Record of a Pet from every Clinic, latest first: staff of every Clinic read a Pet's history.
-     * Fails with pet-not-found when there is no such Pet.
+     * The Vaccination Record of a Pet from every Clinic, latest first: staff of every Clinic and Admins read a Pet's
+     * history. Fails with pet-not-found when there is no such Pet.
      */
     @Transactional(readOnly = true)
     public List<VaccinationAtClinic> ofPet(UUID petId) {

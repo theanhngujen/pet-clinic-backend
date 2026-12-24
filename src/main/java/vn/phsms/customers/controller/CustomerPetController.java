@@ -15,7 +15,10 @@ import vn.phsms.customers.dto.PetRequest;
 import vn.phsms.customers.dto.PetResponse;
 import vn.phsms.customers.service.PetService;
 
-/** The Pets of any Customer, as Customer Service Staff at any Clinic serve them, with or without the app. */
+/**
+ * The Pets of any Customer, with or without the app, as Customer Service Staff at any Clinic serve them and Admins read
+ * them.
+ */
 @RestController
 @RequestMapping("/api/v1/customers/{customerId}/pets")
 class CustomerPetController {
@@ -37,7 +40,7 @@ class CustomerPetController {
 
     /** The Customer's active Pets: deceased Pets and those they no longer own are left out. */
     @GetMapping
-    @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF')")
     List<PetResponse> list(@PathVariable UUID customerId) {
         return responses.of(pets.listOfCustomer(customerId));
     }

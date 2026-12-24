@@ -1,5 +1,6 @@
 package vn.phsms.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
@@ -50,6 +51,7 @@ import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import org.testcontainers.DockerClientFactory;
@@ -400,6 +402,16 @@ public abstract class ApiTest {
                 .expectBody()
                 .jsonPath("$.code")
                 .isEqualTo(code);
+    }
+
+    /**
+     * Fails the test unless both requests were answered with the same records, and at least one: two empty lists would
+     * show nothing.
+     */
+    protected static void expectSameRecords(ResponseSpec response, ResponseSpec expected) {
+        var records = expected.expectStatus().isOk().returnResult(String.class).getResponseBody();
+        assertThat(records).isNotEqualTo("[]");
+        response.expectStatus().isOk().expectBody().json(records, JsonCompareMode.STRICT);
     }
 
     /** The part of a sign-in response the helpers need. */

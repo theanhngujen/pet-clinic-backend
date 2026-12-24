@@ -21,7 +21,10 @@ import vn.phsms.customers.entity.Customer;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
 
-/** Customers as Customer Service Staff at any Clinic serve them: Customers are shared by every Clinic. */
+/**
+ * Customers as Customer Service Staff at any Clinic serve them and Admins read them: Customers are shared by every
+ * Clinic.
+ */
 @RestController
 @RequestMapping("/api/v1/customers")
 class CustomerController {
@@ -46,14 +49,14 @@ class CustomerController {
 
     /** The Customer with this phone number, given in any common format: none or one, since phone numbers are unique. */
     @GetMapping
-    @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF')")
     List<CustomerResponse> findByPhoneNumber(@RequestParam @NotBlank @Size(max = 32) String phoneNumber) {
         return customers.findByPhoneNumber(PhoneNumber.parse(phoneNumber)).map(this::toResponse).stream()
                 .toList();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF')")
     CustomerResponse get(@PathVariable UUID id) {
         return toResponse(customers.get(id));
     }

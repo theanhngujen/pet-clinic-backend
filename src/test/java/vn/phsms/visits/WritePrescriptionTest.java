@@ -7,6 +7,7 @@ import static vn.phsms.catalog.CatalogApi.medicine;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
 import static vn.phsms.catalog.CatalogApi.requestEdit;
 import static vn.phsms.catalog.CatalogApi.uniqueMedicineName;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -130,17 +131,64 @@ class WritePrescriptionTest extends ApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "CUSTOMER"})
-    void only_veterinarians_write_and_staff_of_a_clinic_read_a_prescription(String role) {
+    void neither_admins_nor_customers_write_a_prescription(String role) {
         // given
-        var notStaffOfAClinic = signedInAs(role);
+        var notVeterinarian = signedInAs(role);
 
         // when
-        var write = requestPrescribe(notStaffOfAClinic, visitId, medicineId, "1 tablet a day", 1);
-        var read = requestPrescription(notStaffOfAClinic, visitId);
+        var response = requestPrescribe(notVeterinarian, visitId, medicineId, "1 tablet a day", 1);
 
         // then
-        expectForbidden(write);
-        expectForbidden(read);
+        expectForbidden(response);
+    }
+
+    @Test
+    void customer_cannot_read_the_prescription_of_a_visit_as_staff_do() {
+        // given
+        var customer = signedInAs("CUSTOMER");
+
+        // when
+        var response = requestPrescription(customer, visitId);
+
+        // then
+        expectForbidden(response);
+    }
+
+    @Test
+    void admin_reads_the_prescription_of_a_visit_at_a_deactivated_clinic() {
+        // given
+        prescribe(veterinarian, visitId, medicineId, "1 tablet twice a day for 5 days", 10);
+        requestDeactivateClinic(admin, clinicId).expectStatus().isOk();
+
+        // when
+        var response = requestPrescription(admin, visitId);
+
+        // then
+        response.expectStatus().isOk().expectBody().jsonPath("$[0].medicineId").isEqualTo(medicineId.toString());
+    }
+
+    @Test
+    void admin_reads_the_prescriptions_of_every_clinic_as_its_staff_do() {
+        // given
+        prescribe(veterinarian, visitId, medicineId, "1 tablet twice a day for 5 days", 10);
+        var otherClinicId = createUniqueClinic();
+        var staffOfOtherClinic = asNewStaffMember("CUSTOMER_SERVICE_STAFF", otherClinicId);
+        var otherVisitId = startVisit(
+                staffOfOtherClinic,
+                otherClinicId,
+                addPetOfNewCustomer(staffOfOtherClinic),
+                createStaffMember("VETERINARIAN", otherClinicId).id());
+        prescribe(asNewStaffMember("VETERINARIAN", otherClinicId), otherVisitId, medicineId, "1 tablet a day", 5);
+
+        // when
+        var prescription = requestPrescription(admin, visitId);
+        var otherPrescription = requestPrescription(admin, otherVisitId);
+        var ofUnknownVisit = requestPrescription(admin, UUID.randomUUID());
+
+        // then
+        expectSameRecords(prescription, requestPrescription(customerServiceStaff, visitId));
+        expectSameRecords(otherPrescription, requestPrescription(staffOfOtherClinic, otherVisitId));
+        expectRefused(ofUnknownVisit, 404, "visit-not-found");
     }
 
     @Test

@@ -25,11 +25,12 @@ import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.Role;
 import vn.phsms.visits.VisitsFacade;
 
 /**
- * Invoices, as the Customer Service Staff of their Clinic settle them and as their Customer reads them. Another
- * Clinic's Invoice is not found.
+ * Invoices, as the Customer Service Staff of their Clinic settle them, and as Admins and their Customer read them.
+ * Another Clinic's Invoice is not found for staff.
  */
 @Service
 public class InvoiceService {
@@ -94,13 +95,17 @@ public class InvoiceService {
     }
 
     /**
-     * The Invoice of a Visit of this staff member's Clinic. Fails with invoice-not-found when there is no such Visit,
-     * it is at another Clinic, or it is not completed yet.
+     * The Invoice of a Visit, for the staff of its Clinic and Admins. Fails with invoice-not-found when the Visit is
+     * not completed yet. An unknown Visit fails with visit-not-found for Admins; for staff it fails with
+     * invoice-not-found, as a Visit of another Clinic does, so they do not learn which Visits exist there.
      */
     @Transactional(readOnly = true)
-    public NamedInvoice ofVisit(Actor staffMember, UUID visitId) {
+    public NamedInvoice ofVisit(Actor reader, UUID visitId) {
+        if (reader.role() == Role.ADMIN) {
+            visits.requireVisit(visitId);
+        }
         return invoices.findByVisitId(visitId)
-                .filter(found -> found.clinicId().equals(staffMember.clinicId()))
+                .filter(found -> reader.mayReadRecordsOf(found.clinicId()))
                 .map(found -> withNames(List.of(found)).getFirst())
                 .orElseThrow(() -> invoiceNotFound("The Visit " + visitId + " has no Invoice"));
     }

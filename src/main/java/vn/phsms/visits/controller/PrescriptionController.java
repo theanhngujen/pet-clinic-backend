@@ -17,7 +17,10 @@ import vn.phsms.visits.dto.PrescribeRequest;
 import vn.phsms.visits.dto.PrescribedMedicineResponse;
 import vn.phsms.visits.service.PrescriptionService;
 
-/** The Prescription of one Visit: the Medicines dispensed with their dosage, as the staff of its Clinic reach it. */
+/**
+ * The Prescription of one Visit: the Medicines dispensed with their dosage, as the staff of its Clinic reach it and
+ * Admins read it.
+ */
 @RestController
 @RequestMapping("/api/v1/visits/{id}/prescription/medicines")
 class PrescriptionController {
@@ -41,7 +44,7 @@ class PrescriptionController {
 
     /** In the order it was written. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<PrescribedMedicineResponse> list(@PathVariable UUID id) {
         return prescriptions.listAtVisit(currentActor.get(), id).stream()
                 .map(PrescribedMedicineResponse::of)

@@ -2,6 +2,7 @@ package vn.phsms.scheduling;
 
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
+import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.customers.CustomersApi.createCustomer;
 import static vn.phsms.customers.CustomersApi.currentCustomerId;
 import static vn.phsms.customers.PetsApi.addOwnPet;
@@ -174,14 +175,59 @@ class ReadDailyScheduleTest extends ApiTest {
         expectRefused(response, 403, "not-your-clinic");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "CUSTOMER"})
-    void only_staff_of_a_clinic_read_its_schedule(String role) {
+    @Test
+    void admin_reads_the_schedule_of_every_clinic_as_its_staff_do() {
         // given
-        var notStaffOfAClinic = signedInAs(role);
+        var otherClinicId = createBookableClinic(asFirstAdmin(), grooming, 3, TUESDAY_MORNING);
+        var staffOfOtherClinic = asNewStaffMember("CUSTOMER_SERVICE_STAFF", otherClinicId);
+        bookAtFrontDesk(staffMember, clinicId, petId, grooming, "2026-06-02T08:00");
+        bookAtFrontDesk(staffOfOtherClinic, otherClinicId, petId, grooming, "2026-06-02T08:30");
 
         // when
-        var response = requestDailySchedule(notStaffOfAClinic, clinicId, "2026-06-02");
+        var response = requestDailySchedule(asFirstAdmin(), clinicId, "2026-06-02");
+        var otherResponse = requestDailySchedule(asFirstAdmin(), otherClinicId, "2026-06-02");
+
+        // then
+        expectSameRecords(response, requestDailySchedule(staffMember, clinicId, "2026-06-02"));
+        expectSameRecords(otherResponse, requestDailySchedule(staffOfOtherClinic, otherClinicId, "2026-06-02"));
+    }
+
+    @Test
+    void admin_reads_the_schedule_of_a_deactivated_clinic() {
+        // given
+        var appointmentId = bookAtFrontDesk(staffMember, clinicId, petId, grooming, "2026-06-02T08:00");
+        requestDeactivateClinic(asFirstAdmin(), clinicId).expectStatus().isOk();
+
+        // when
+        var response = requestDailySchedule(asFirstAdmin(), clinicId, "2026-06-02");
+
+        // then
+        response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$[0].appointments[0].id")
+                .isEqualTo(appointmentId.toString());
+    }
+
+    @Test
+    void schedule_of_an_unknown_clinic_is_not_found_for_an_admin() {
+        // given
+        var unknownClinicId = UUID.randomUUID();
+
+        // when
+        var response = requestDailySchedule(asFirstAdmin(), unknownClinicId, "2026-06-02");
+
+        // then
+        expectRefused(response, 404, "clinic-not-found");
+    }
+
+    @Test
+    void customer_cannot_read_the_schedule_of_a_clinic() {
+        // given
+        var customer = signedInAs("CUSTOMER");
+
+        // when
+        var response = requestDailySchedule(customer, clinicId, "2026-06-02");
 
         // then
         expectForbidden(response);

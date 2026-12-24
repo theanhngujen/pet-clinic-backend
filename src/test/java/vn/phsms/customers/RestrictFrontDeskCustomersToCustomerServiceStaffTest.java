@@ -2,6 +2,7 @@ package vn.phsms.customers;
 
 import static vn.phsms.customers.CustomersApi.createCustomer;
 import static vn.phsms.customers.CustomersApi.requestCreateCustomer;
+import static vn.phsms.customers.CustomersApi.requestCustomer;
 import static vn.phsms.customers.CustomersApi.requestFindCustomers;
 
 import org.junit.jupiter.api.Test;
@@ -25,30 +26,27 @@ class RestrictFrontDeskCustomersToCustomerServiceStaffTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "ADMIN", "CUSTOMER"})
-    void only_customer_service_staff_find_customers_by_phone_number(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER"})
+    void neither_veterinarians_nor_customers_find_customers_by_phone_number(String role) {
         // given
-        var notCustomerServiceStaff = signedInAs(role);
+        var reader = signedInAs(role);
 
         // when
-        var response = requestFindCustomers(notCustomerServiceStaff, uniquePhoneNumber());
+        var response = requestFindCustomers(reader, uniquePhoneNumber());
 
         // then
         response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"VETERINARIAN", "ADMIN", "CUSTOMER"})
-    void only_customer_service_staff_read_a_customer(String role) {
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER"})
+    void neither_veterinarians_nor_customers_read_a_customer(String role) {
         // given
         var customerId = createCustomer(asNewStaffMember("CUSTOMER_SERVICE_STAFF"), "Mai Anh Thư", uniquePhoneNumber());
-        var notCustomerServiceStaff = signedInAs(role);
+        var reader = signedInAs(role);
 
         // when
-        var response = notCustomerServiceStaff
-                .get()
-                .uri(CustomersApi.CUSTOMER, customerId)
-                .exchange();
+        var response = requestCustomer(reader, customerId);
 
         // then
         response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");

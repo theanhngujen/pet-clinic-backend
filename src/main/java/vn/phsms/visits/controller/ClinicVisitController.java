@@ -17,7 +17,7 @@ import vn.phsms.visits.dto.StartVisitRequest;
 import vn.phsms.visits.dto.VisitResponse;
 import vn.phsms.visits.service.VisitService;
 
-/** The Visits of one Clinic, as its own staff reach them. */
+/** The Visits of one Clinic, as its own staff reach them and Admins read them. */
 @RestController
 @RequestMapping("/api/v1/clinics/{id}/visits")
 class ClinicVisitController {
@@ -41,7 +41,7 @@ class ClinicVisitController {
 
     /** The Pets that are still at the Clinic: its open Visits, earliest started first. */
     @GetMapping("/open")
-    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VisitResponse> open(@PathVariable UUID id) {
         return visits.openAtClinic(currentActor.get(), id).stream()
                 .map(VisitResponse::of)
