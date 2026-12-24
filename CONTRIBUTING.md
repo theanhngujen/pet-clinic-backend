@@ -91,7 +91,7 @@ Refs #14
 - Every fake of an external service starts each call with `ExternalCall.refuseInsideTransaction()`. A service that tests run for real has no fake, so its class in the application does it, as `PhotoStorage.contains` does.
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.
-- Separate each test into given, when, and then sections.
+- Separate each test into given, when, and then sections. When `@BeforeEach` sets up everything a test needs, it starts at `// when`.
 - Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests and the paths of its endpoints. An endpoint's path is written in one test file only; other tests use that file's request or constant.
 - Test classes run in four processes at once (`surefire.forkCount` in `pom.xml`), each with one application, one fake clock, one MinIO and one PostgreSQL database that is never reset, so classes that share a process share its database. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`; it runs on the real clock, so sign in to it with `ApiTest.signedInTo`.
 - What a domain event's listener changes lands after the response. Wait for it with Awaitility, as `SchedulingApi.awaitAppointmentState` does.

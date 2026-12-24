@@ -340,6 +340,46 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
+    /** Without {@code // given}, a test takes all its setup from {@code @BeforeEach}. */
+    @Test
+    void api_tests_have_a_when_section_and_then_a_then_section() throws IOException {
+        // ApiTest itself, or a class With... that extends it. This class and ModularityTest extend nothing.
+        var apiTest = Pattern.compile("(?m)^class \\w+ extends \\w+");
+        var test = Pattern.compile("(?ms)^    @(?:Parameterized|Repeated)?Test\\b.*?^    }$");
+        var name = Pattern.compile("(?m)^    void (\\w+)\\(");
+        var sections = Pattern.compile("(?s)// when\\b.*// then\\b");
+        var testsBySource = new TreeMap<Path, List<String>>();
+        try (var sources = Files.walk(Path.of("src", "test"))) {
+            for (var source : sources.filter(path -> path.toString().endsWith("Test.java"))
+                    .toList()) {
+                var code = Files.readString(source).replace("\r\n", "\n");
+                if (apiTest.matcher(code).find()) {
+                    testsBySource.put(
+                            source,
+                            test.matcher(code).results().map(MatchResult::group).toList());
+                }
+            }
+        }
+        assertThat(testsBySource.values())
+                .as("tests read from the source")
+                .isNotEmpty()
+                .noneMatch(List::isEmpty);
+
+        var withoutSections = testsBySource.entrySet().stream()
+                .flatMap(source -> source.getValue().stream()
+                        .filter(code -> !sections.matcher(code).find())
+                        .map(code -> source.getKey() + " "
+                                + name.matcher(code)
+                                        .results()
+                                        .map(found -> found.group(1))
+                                        .toList()))
+                .toList();
+
+        assertThat(withoutSections)
+                .as("CONTRIBUTING.md › Tests: separate each test into given, when, and then sections")
+                .isEmpty();
+    }
+
     /** A race test that fails usually fails every time, each after a wait. */
     @Test
     void repeated_tests_stop_at_the_first_failure() {
