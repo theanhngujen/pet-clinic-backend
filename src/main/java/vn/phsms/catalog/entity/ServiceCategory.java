@@ -12,7 +12,10 @@ import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 
-/** A broad group a Customer picks when booking. A deactivated Service Category stays readable but cannot be booked. */
+/**
+ * A broad group picked when booking, by Customers too unless an Admin left its booking to staff only. A deactivated
+ * Service Category stays readable but cannot be booked.
+ */
 @Entity
 @Table(schema = "catalog", name = "service_category")
 public class ServiceCategory {

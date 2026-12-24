@@ -5,7 +5,10 @@ import static vn.phsms.catalog.CatalogApi.SERVICE_CATEGORY;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.createServiceCategoryBookedByStaffOnly;
 import static vn.phsms.catalog.CatalogApi.requestCreateServiceCategory;
-import static vn.phsms.catalog.CatalogApi.requestEditServiceCategory;
+import static vn.phsms.catalog.CatalogApi.requestEdit;
+import static vn.phsms.catalog.CatalogApi.requestLeaveBookingToStaff;
+import static vn.phsms.catalog.CatalogApi.requestRenameServiceCategory;
+import static vn.phsms.catalog.CatalogApi.serviceCategory;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceCategoryName;
 
 import java.util.List;
@@ -41,8 +44,7 @@ class LeaveBookingToStaffTest extends ApiTest {
         var admin = asFirstAdmin();
 
         // when
-        var response = requestCreateServiceCategory(
-                admin, Map.of("name", uniqueServiceCategoryName(), "bookedByStaffOnly", true));
+        var response = requestCreateServiceCategory(admin, serviceCategory(uniqueServiceCategoryName(), true));
 
         // then
         response.expectStatus()
@@ -53,27 +55,32 @@ class LeaveBookingToStaffTest extends ApiTest {
     }
 
     @Test
-    void admin_leaves_the_booking_to_staff_and_opens_it_to_customers_again() {
+    void admin_leaves_the_booking_of_a_service_category_to_staff() {
         // given
         var admin = asFirstAdmin();
         var name = uniqueServiceCategoryName();
         var category = createServiceCategory(admin, name);
 
         // when
-        var left = requestEditServiceCategory(
-                admin, category.id(), Map.of("name", name, "bookedByStaffOnly", true, "version", category.version()));
+        var response = requestLeaveBookingToStaff(admin, category.id(), name, category.version());
 
         // then
-        var version = left.expectStatus()
-                .isOk()
-                .returnResult(CatalogApi.CreatedServiceCategory.class)
-                .getResponseBody()
-                .version();
+        response.expectStatus().isOk();
         expectBookedByStaffOnly(admin, category.id(), true);
-        requestEditServiceCategory(
-                        admin, category.id(), Map.of("name", name, "bookedByStaffOnly", false, "version", version))
-                .expectStatus()
-                .isOk();
+    }
+
+    @Test
+    void admin_opens_the_booking_to_customers_again() {
+        // given
+        var admin = asFirstAdmin();
+        var category = createServiceCategoryBookedByStaffOnly(admin);
+
+        // when
+        var response =
+                requestRenameServiceCategory(admin, category.id(), uniqueServiceCategoryName(), category.version());
+
+        // then
+        response.expectStatus().isOk();
         expectBookedByStaffOnly(admin, category.id(), false);
     }
 
@@ -81,22 +88,22 @@ class LeaveBookingToStaffTest extends ApiTest {
     void edit_that_does_not_say_who_books_is_refused_and_changes_nothing() {
         // given
         var admin = asFirstAdmin();
-        var categoryId = createServiceCategoryBookedByStaffOnly(admin);
+        var category = createServiceCategoryBookedByStaffOnly(admin);
+        Map<String, Object> nameOnly = Map.of("name", uniqueServiceCategoryName());
 
         // when
-        var response = requestEditServiceCategory(
-                admin, categoryId, Map.of("name", uniqueServiceCategoryName(), "version", 1));
+        var response = requestEdit(admin, SERVICE_CATEGORY, category.id(), nameOnly, category.version());
 
         // then
         expectRefused(response, 400, "validation-failed");
-        expectBookedByStaffOnly(admin, categoryId, true);
+        expectBookedByStaffOnly(admin, category.id(), true);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
     void every_signed_in_person_sees_that_only_staff_book_a_service_category(String role) {
         // given
-        var categoryId = createServiceCategoryBookedByStaffOnly(asFirstAdmin());
+        var categoryId = createServiceCategoryBookedByStaffOnly(asFirstAdmin()).id();
         var reader = signedInAs(role);
 
         // when
@@ -121,10 +128,7 @@ class LeaveBookingToStaffTest extends ApiTest {
         var nonAdmin = signedInAs(role);
 
         // when
-        var response = requestEditServiceCategory(
-                nonAdmin,
-                category.id(),
-                Map.of("name", name, "bookedByStaffOnly", true, "version", category.version()));
+        var response = requestLeaveBookingToStaff(nonAdmin, category.id(), name, category.version());
 
         // then
         expectForbidden(response);

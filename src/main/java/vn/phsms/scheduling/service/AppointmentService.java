@@ -71,7 +71,8 @@ public class AppointmentService {
 
     /**
      * Books an Appointment for a Pet of the Customer of this Customer Account. Fails with
-     * service-category-booked-by-staff-only when they have to phone the Clinic for the Service Category.
+     * service-category-booked-by-staff-only when they have to phone the Clinic for the Service Category, unless the
+     * Clinic is deactivated.
      */
     @Transactional
     public NamedAppointment bookOwn(
@@ -82,6 +83,8 @@ public class AppointmentService {
             TimeSlot timeSlot,
             @Nullable String note) {
         var customerId = customers.customerBookingFor(customerAccountId, petId);
+        // The Clinic comes first: nobody is told to phone a deactivated one.
+        clinics.requireActiveClinic(clinicId);
         catalog.requireServiceCategoryBookableByCustomers(serviceCategoryId);
         var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
         log.info("Customer {} booked Appointment {}", customerId, appointment.id());

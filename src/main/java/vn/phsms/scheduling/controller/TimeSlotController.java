@@ -13,7 +13,7 @@ import vn.phsms.scheduling.dto.TimeSlotResponse;
 import vn.phsms.scheduling.service.TimeSlotService;
 import vn.phsms.shared.CurrentActor;
 
-/** The Time Slots a Clinic offers: staff may read them all, Customers those they can book. */
+/** The Time Slots a Clinic offers: for Customers, only of Service Categories they can book. */
 @RestController
 @RequestMapping("/api/v1/clinics/{id}/time-slots")
 class TimeSlotController {
@@ -26,7 +26,10 @@ class TimeSlotController {
         this.currentActor = currentActor;
     }
 
-    /** The Time Slots offered for the Service Category on this date, earliest first; empty when there are none. */
+    /**
+     * The Time Slots offered for the Service Category on this date, earliest first; empty when there are none. Refuses
+     * a Customer a Service Category that only staff book.
+     */
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     List<TimeSlotResponse> list(

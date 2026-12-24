@@ -44,8 +44,9 @@ public class TimeSlotService {
      * The Time Slots the Clinic offers for the Service Category on this date, earliest first; a full one is among them
      * with no remaining capacity. There are none when the Clinic is closed or deactivated, the Service Category is
      * deactivated or has no Slot Capacity there, or the date is past or too far ahead. Fails with clinic-not-found or
-     * service-category-not-found when one does not exist, and for a Customer with service-category-booked-by-staff-only
-     * when only staff book the Service Category.
+     * service-category-not-found when one does not exist. A Customer is refused a Service Category that only staff book
+     * with service-category-booked-by-staff-only on every date, unless it or the Clinic is deactivated: phoning the
+     * Clinic would not help then.
      */
     @Transactional(readOnly = true)
     public List<OfferedTimeSlot> offered(Actor reader, UUID clinicId, UUID serviceCategoryId, LocalDate date) {
