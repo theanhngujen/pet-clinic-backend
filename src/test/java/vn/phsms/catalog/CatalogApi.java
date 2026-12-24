@@ -164,10 +164,14 @@ public final class CatalogApi {
     }
 
     static ResponseSpec requestCreateServiceCategory(RestTestClient client, String name) {
+        return requestCreateServiceCategory(client, Map.of("name", name));
+    }
+
+    static ResponseSpec requestCreateServiceCategory(RestTestClient client, Map<String, Object> category) {
         return client.post()
                 .uri(SERVICE_CATEGORIES)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", name))
+                .body(category)
                 .exchange();
     }
 
@@ -180,11 +184,40 @@ public final class CatalogApi {
                 .getResponseBody();
     }
 
+    /** Creates a uniquely named Service Category that only staff book, and returns its id. */
+    public static UUID createServiceCategoryBookedByStaffOnly(RestTestClient admin) {
+        var category = createServiceCategory(admin, uniqueServiceCategoryName());
+        leaveBookingToStaff(admin, category);
+        return category.id();
+    }
+
+    /** Leaves the booking of this new Service Category to staff only, failing the test if it is refused. */
+    public static void leaveBookingToStaff(RestTestClient admin, CreatedServiceCategory category) {
+        requestEditServiceCategory(
+                        admin,
+                        category.id(),
+                        Map.of(
+                                "name",
+                                uniqueServiceCategoryName(),
+                                "bookedByStaffOnly",
+                                true,
+                                "version",
+                                category.version()))
+                .expectStatus()
+                .isOk();
+    }
+
+    /** Gives a Service Category that Customers book another name. */
     public static ResponseSpec requestRenameServiceCategory(RestTestClient client, UUID id, String name, long version) {
+        return requestEditServiceCategory(
+                client, id, Map.of("name", name, "bookedByStaffOnly", false, "version", version));
+    }
+
+    static ResponseSpec requestEditServiceCategory(RestTestClient client, UUID id, Map<String, Object> category) {
         return client.put()
                 .uri(SERVICE_CATEGORY, id)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("name", name, "version", version))
+                .body(category)
                 .exchange();
     }
 

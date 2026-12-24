@@ -11,16 +11,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.scheduling.dto.TimeSlotResponse;
 import vn.phsms.scheduling.service.TimeSlotService;
+import vn.phsms.shared.CurrentActor;
 
-/** The Time Slots a Clinic offers: everyone signed in may read them. */
+/** The Time Slots a Clinic offers: staff may read them all, Customers those they can book. */
 @RestController
 @RequestMapping("/api/v1/clinics/{id}/time-slots")
 class TimeSlotController {
 
     private final TimeSlotService timeSlots;
+    private final CurrentActor currentActor;
 
-    TimeSlotController(TimeSlotService timeSlots) {
+    TimeSlotController(TimeSlotService timeSlots, CurrentActor currentActor) {
         this.timeSlots = timeSlots;
+        this.currentActor = currentActor;
     }
 
     /** The Time Slots offered for the Service Category on this date, earliest first; empty when there are none. */
@@ -28,7 +31,7 @@ class TimeSlotController {
     @PreAuthorize("isAuthenticated()")
     List<TimeSlotResponse> list(
             @PathVariable UUID id, @RequestParam LocalDate date, @RequestParam UUID serviceCategoryId) {
-        return timeSlots.offered(id, serviceCategoryId, date).stream()
+        return timeSlots.offered(currentActor.get(), id, serviceCategoryId, date).stream()
                 .map(TimeSlotResponse::of)
                 .toList();
     }

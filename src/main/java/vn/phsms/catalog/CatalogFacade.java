@@ -96,6 +96,15 @@ public class CatalogFacade {
         categories.get(serviceCategoryId).requireActive();
     }
 
+    /**
+     * Checks that Customers can book this Service Category themselves: it fails as
+     * {@link #requireActiveServiceCategory} does, and with service-category-booked-by-staff-only when only staff book
+     * it.
+     */
+    public void requireServiceCategoryBookableByCustomers(UUID serviceCategoryId) {
+        categories.get(serviceCategoryId).requireBookableByCustomers();
+    }
+
     /** The current name of each of these Service Categories by its id, active or not. */
     public Map<UUID, String> serviceCategoryNames(Collection<UUID> serviceCategoryIds) {
         return categories.namesOf(serviceCategoryIds);

@@ -69,7 +69,10 @@ public class AppointmentService {
         this.clock = clock.withZone(ClinicTime.ZONE);
     }
 
-    /** Books an Appointment for a Pet of the Customer of this Customer Account. */
+    /**
+     * Books an Appointment for a Pet of the Customer of this Customer Account. Fails with
+     * service-category-booked-by-staff-only when they have to phone the Clinic for the Service Category.
+     */
     @Transactional
     public NamedAppointment bookOwn(
             UUID customerAccountId,
@@ -79,14 +82,15 @@ public class AppointmentService {
             TimeSlot timeSlot,
             @Nullable String note) {
         var customerId = customers.customerBookingFor(customerAccountId, petId);
+        catalog.requireServiceCategoryBookableByCustomers(serviceCategoryId);
         var appointment = book(customerId, petId, clinicId, serviceCategoryId, timeSlot, note);
         log.info("Customer {} booked Appointment {}", customerId, appointment.id());
         return withNames(List.of(appointment)).getFirst();
     }
 
     /**
-     * Books an Appointment at this staff member's Clinic for a Pet of any Customer, by the same rules as in the app.
-     * Fails with not-your-clinic when the Clinic is another one.
+     * Books an Appointment at this staff member's Clinic for a Pet of any Customer, by the same rules as in the app,
+     * also of a Service Category that only staff book. Fails with not-your-clinic when the Clinic is another one.
      */
     @Transactional
     public NamedAppointment bookAtClinic(
