@@ -34,6 +34,7 @@ import static vn.phsms.scheduling.SchedulingApi.requestBookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
 import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
+import static vn.phsms.visits.VisitsApi.requestVisitsOnDate;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.util.HashSet;
@@ -164,6 +165,10 @@ class AnswerExtremeDatesTest extends ApiTest {
                         "GET /api/v1/clinics/{id}/appointments",
                         "2026-06-02",
                         date -> requestDailySchedule(asNewStaffMember("VETERINARIAN", clinic.id()), clinic.id(), date)),
+                new DateRequest(
+                        "GET /api/v1/clinics/{id}/visits",
+                        "2026-06-01",
+                        date -> requestVisitsOnDate(admin, clinic.id(), date)),
                 new DateRequest(
                         "POST /api/v1/visits/{id}/vaccinations",
                         "2026-06-22",

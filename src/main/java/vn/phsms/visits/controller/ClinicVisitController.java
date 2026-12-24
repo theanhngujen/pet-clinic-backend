@@ -1,6 +1,7 @@
 package vn.phsms.visits.controller;
 
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
@@ -37,6 +39,15 @@ class ClinicVisitController {
     VisitResponse start(@PathVariable UUID id, @Valid @RequestBody StartVisitRequest request) {
         return VisitResponse.of(visits.startWithoutAppointment(
                 currentActor.get(), id, request.petId(), request.veterinarianId(), request.emergency()));
+    }
+
+    /** The Visits that started on this local date in Asia/Ho_Chi_Minh, open and completed, earliest started first. */
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    List<VisitResponse> onDate(@PathVariable UUID id, @RequestParam LocalDate date) {
+        return visits.onDateAtClinic(currentActor.get(), id, date).stream()
+                .map(VisitResponse::of)
+                .toList();
     }
 
     /** The Pets that are still at the Clinic: its open Visits, earliest started first. */

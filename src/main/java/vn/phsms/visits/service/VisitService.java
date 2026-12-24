@@ -2,6 +2,7 @@ package vn.phsms.visits.service;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.DomainException;
 import vn.phsms.staff.StaffFacade;
 import vn.phsms.visits.VisitCompleted;
@@ -176,6 +178,17 @@ public class VisitService {
     public List<NamedVisit> openAtClinic(Actor reader, UUID clinicId) {
         clinics.requireReadableBy(reader, clinicId);
         return withNames(visits.findByClinicIdAndStateOrderByStartedAtAscIdAsc(clinicId, VisitState.OPEN));
+    }
+
+    /**
+     * The Visits of a Clinic that started on this date, open and completed, earliest started first, for its staff and
+     * Admins. Fails as {@link ClinicsFacade#requireReadableBy} does.
+     */
+    @Transactional(readOnly = true)
+    public List<NamedVisit> onDateAtClinic(Actor reader, UUID clinicId, LocalDate date) {
+        clinics.requireReadableBy(reader, clinicId);
+        return withNames(visits.findAtClinicStartedWithin(
+                clinicId, ClinicTime.startOf(date), ClinicTime.startOf(date.plusDays(1))));
     }
 
     /**
