@@ -300,6 +300,39 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
+    /**
+     * Finds a helper copied under another name, with other parameter names. Short bodies are left out: they mostly call
+     * one shared helper with the values of their test.
+     */
+    @Test
+    void no_two_test_files_have_a_private_helper_with_the_same_body() throws IOException {
+        var minBodyLength = 100;
+        var helper = Pattern.compile("(?ms)^    private [^=;(]*?\\b([a-z]\\w*)\\(([^)]*)\\)[^{;]*\\{\n(.*?)^    }$");
+        var helpersByBody = new TreeMap<String, Map<String, String>>();
+        try (var sources = Files.walk(Path.of("src", "test", "java"))) {
+            for (var source :
+                    sources.filter(path -> path.toString().endsWith(".java")).toList()) {
+                helper.matcher(Files.readString(source).replace("\r\n", "\n"))
+                        .results()
+                        .forEach(found -> helpersByBody
+                                .computeIfAbsent(
+                                        withoutParameterNames(found.group(3), found.group(2)), body -> new TreeMap<>())
+                                .put(source.getFileName().toString(), found.group(1)));
+            }
+        }
+        assertThat(helpersByBody).as("private helpers read from the tests").isNotEmpty();
+
+        var copies = helpersByBody.entrySet().stream()
+                .filter(helpers -> helpers.getKey().length() >= minBodyLength)
+                .map(Map.Entry::getValue)
+                .filter(nameByFile -> nameByFile.size() > 1)
+                .toList();
+
+        assertThat(copies)
+                .as("CONTRIBUTING.md › Tests: move these helpers to ApiTest or the module's <Module>Api")
+                .isEmpty();
+    }
+
     /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper's name. */
     @Test
     void no_two_test_files_write_the_same_endpoint_path() throws IOException {
@@ -620,6 +653,19 @@ class CodeConventionsTest {
                 + method.getRawParameterTypes().stream()
                         .map(JavaClass::getSimpleName)
                         .collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    /** The body without whitespace, with each parameter replaced by its position. */
+    private static String withoutParameterNames(String body, String parameters) {
+        var names = Pattern.compile("\\s(\\w+)(?=\\s*(?:,|$))")
+                .matcher(parameters)
+                .results()
+                .map(found -> found.group(1))
+                .toList();
+        for (var position = 0; position < names.size(); position++) {
+            body = body.replaceAll("\\b" + names.get(position) + "\\b", "#" + position);
+        }
+        return body.replaceAll("\\s", "");
     }
 
     private static Set<String> avoidedGlossaryTerms() throws IOException {
