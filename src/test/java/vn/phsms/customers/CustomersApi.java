@@ -57,6 +57,41 @@ public final class CustomersApi {
         return client.get().uri(CUSTOMER, customerId).exchange();
     }
 
+    static ResponseSpec requestEditCustomer(RestTestClient client, UUID customerId, Map<String, Object> edit) {
+        return client.put()
+                .uri(CUSTOMER, customerId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(edit)
+                .exchange();
+    }
+
+    static ResponseSpec requestChangePhoneNumber(
+            RestTestClient client, UUID customerId, String phoneNumber, long version) {
+        return client.post()
+                .uri(CUSTOMER + "/change-phone-number", customerId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("phoneNumber", phoneNumber, "version", version))
+                .exchange();
+    }
+
+    /** Gives the Customer this phone number as Customer Service Staff, failing the test if it is refused. */
+    public static void changePhoneNumber(RestTestClient customerServiceStaff, UUID customerId, String phoneNumber) {
+        var version = versionOfCustomer(customerServiceStaff, customerId);
+        requestChangePhoneNumber(customerServiceStaff, customerId, phoneNumber, version)
+                .expectStatus()
+                .isOk();
+    }
+
+    /** The version of the Customer as staff read it, failing the test if they cannot. */
+    static long versionOfCustomer(RestTestClient staffMember, UUID customerId) {
+        return requestCustomer(staffMember, customerId)
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
     /** The national form of a Vietnamese number given in E.164 form: +84901234567 becomes 0901234567. */
     static String nationalForm(String e164PhoneNumber) {
         return "0" + e164PhoneNumber.substring("+84".length());
@@ -64,4 +99,7 @@ public final class CustomersApi {
 
     /** The id of a Customer. */
     private record Identified(UUID id) {}
+
+    /** The version of a Customer. */
+    private record Versioned(long version) {}
 }

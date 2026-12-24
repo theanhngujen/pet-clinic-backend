@@ -1,6 +1,7 @@
 package vn.phsms.notifications.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,18 +35,29 @@ public class DeviceService {
      */
     @Transactional
     public Device register(UUID customerAccountId, String pushToken, Language language) {
-        var customerId = customers.customerIdOf(customerAccountId);
+        // Held, so the account is not closed meanwhile: forgetting its device would miss the one registered here.
+        var customerId = customers.holdCustomerOf(customerAccountId);
         devices.lockForRegistration();
         var current = devices.findByCustomerId(customerId)
                 .filter(device -> device.pushToken().equals(pushToken));
         if (current.isPresent()) {
-            current.get().reportLanguage(language);
+            current.get().registerAgain(language, clock.instant());
             return current.get();
         }
         devices.deleteOfCustomerOrWithPushToken(customerId, pushToken);
         var registered = devices.saveAndFlush(Device.register(customerId, pushToken, language, clock.instant()));
         log.info("Customer {} registered Device {}", customerId, registered.id());
         return registered;
+    }
+
+    /**
+     * Forgets the device this Customer registered before {@code end}, when their Customer Account was closed: it may be
+     * somebody else's. One they registered since, signed in with their new phone number, stays.
+     */
+    @Transactional
+    public void forgetRegisteredBefore(UUID customerId, Instant end) {
+        var forgotten = devices.deleteOfCustomerRegisteredBefore(customerId, end);
+        log.info("Forgot {} devices of Customer {}", forgotten, customerId);
     }
 
     /**

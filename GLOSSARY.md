@@ -23,7 +23,7 @@ The owner of one or more Pets, identified by phone number and shared across all 
 _Avoid_: Owner, client, user
 
 **Customer Account**:
-A Customer's login to the mobile app, linked to the Customer through a verified phone number.
+A Customer's login to the mobile app, linked to the Customer through a verified phone number. It is closed when Customer Service Staff change that number; the Customer gets another one when they sign in with the new number.
 _Avoid_: User, profile
 
 **Admin**:

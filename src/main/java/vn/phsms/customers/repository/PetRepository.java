@@ -12,6 +12,9 @@ public interface PetRepository extends JpaRepository<Pet, UUID> {
     /** The Customer's Pets in this status, oldest added first. */
     List<Pet> findByCustomerIdAndStatusOrderByCreatedAt(UUID customerId, PetStatus status);
 
+    /** Whether the Customer has or ever had a Pet: Pets are never deleted. */
+    boolean existsByCustomerId(UUID customerId);
+
     /** Those of these Pets that are in this status. */
     List<Pet> findByIdInAndStatus(Collection<UUID> ids, PetStatus status);
 }

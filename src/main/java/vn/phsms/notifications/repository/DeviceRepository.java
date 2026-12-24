@@ -1,5 +1,6 @@
 package vn.phsms.notifications.repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +30,13 @@ public interface DeviceRepository extends JpaRepository<Device, UUID> {
     @Modifying
     @Query("delete from Device device where device.customerId = :customerId or device.pushToken = :pushToken")
     void deleteOfCustomerOrWithPushToken(UUID customerId, String pushToken);
+
+    /**
+     * Deletes the device of this Customer if they registered it before {@code end}, and returns how many were deleted.
+     */
+    @Modifying
+    @Query("delete from Device device where device.customerId = :customerId and device.registeredAt < :end")
+    int deleteOfCustomerRegisteredBefore(UUID customerId, Instant end);
 
     @Modifying
     @Query("delete from Device device where device.pushToken = :pushToken")

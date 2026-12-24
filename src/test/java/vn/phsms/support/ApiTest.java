@@ -46,6 +46,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -436,6 +437,31 @@ public abstract class ApiTest {
             }
             return results;
         }
+    }
+
+    /** Runs the clock at the speed of the real one during these requests. */
+    protected List<String> whileTimePasses(Callable<List<String>> requests) throws Exception {
+        var start = clock.instant();
+        var startNanos = System.nanoTime();
+        var done = new AtomicBoolean();
+        try (var ticking = Executors.newSingleThreadExecutor()) {
+            ticking.execute(() -> {
+                while (!done.get()) {
+                    clock.set(start.plusNanos(System.nanoTime() - startNanos));
+                    Thread.onSpinWait();
+                }
+            });
+            try {
+                return requests.call();
+            } finally {
+                done.set(true);
+            }
+        }
+    }
+
+    /** The status of the response, such as {@code 201 CREATED}, for requests that race. */
+    protected static String statusOf(ResponseSpec response) {
+        return response.returnResult(String.class).getStatus().toString();
     }
 
     /** Fails the test unless the request was refused because of the role of the person who sent it. */
