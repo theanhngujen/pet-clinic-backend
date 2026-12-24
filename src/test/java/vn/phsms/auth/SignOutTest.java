@@ -207,7 +207,7 @@ class SignOutTest extends WithSignIns {
     }
 
     /** With one refresh alone, it would rarely fall between the sign-out reading the Sign-In and revoking it. */
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void refreshes_sent_at_the_same_time_as_a_sign_out_leave_no_sign_in_alive() throws Exception {
         // given
         var customer = signInNewCustomerOnDevice();

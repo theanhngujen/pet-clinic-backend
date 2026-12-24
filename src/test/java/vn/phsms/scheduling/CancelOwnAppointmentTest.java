@@ -159,7 +159,7 @@ class CancelOwnAppointmentTest extends ApiTest {
         expectRemainingCapacities(customer, clinicId, grooming, 1, 2);
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void appointment_cancelled_twice_at_once_frees_one_place_only() throws Exception {
         // given
         var grooming = createUniqueServiceCategory();

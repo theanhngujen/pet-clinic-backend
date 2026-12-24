@@ -29,6 +29,8 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.constantpool.StringEntry;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -46,6 +48,7 @@ import java.util.stream.Gatherers;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -300,15 +303,7 @@ class CodeConventionsTest {
     /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper's name. */
     @Test
     void no_two_test_files_write_the_same_endpoint_path() throws IOException {
-        var pathLiteral = Pattern.compile("\"(" + API_PREFIX + "/[^\"]*)\"");
-
-        var filesByPath = javaSourceLines().stream()
-                .filter(line -> line.path().startsWith(Path.of("src", "test")))
-                .flatMap(line -> pathLiteral
-                        .matcher(line.text())
-                        .results()
-                        .map(literal -> Map.entry(
-                                literal.group(1), line.path().getFileName().toString())))
+        var filesByPath = pathsWrittenInTests()
                 .collect(Collectors.groupingBy(
                         Map.Entry::getKey,
                         TreeMap::new,
@@ -320,6 +315,40 @@ class CodeConventionsTest {
         assertThat(filesByPath)
                 .as("CONTRIBUTING.md › Tests: use the request or path constant of the module's <Module>Api")
                 .isEmpty();
+    }
+
+    /** {@code <Module>Api} joins most paths from constants, so the source shows no path that repeats another. */
+    @Test
+    void no_test_writes_an_endpoint_path_that_a_module_api_joins_from_constants() throws IOException {
+        var pathsOfModuleApis = new TreeSet<String>();
+        for (var type : CLASSES) {
+            if (type.getSimpleName().endsWith("Api")) {
+                pathsOfModuleApis.addAll(compiledStringsOf(type.reflect()));
+            }
+        }
+        assertThat(pathsOfModuleApis)
+                .as("strings the module Apis are compiled to")
+                .contains(API_PREFIX + "/staff/{id}/move");
+
+        var pathsWrittenAgain = pathsWrittenInTests()
+                .filter(path -> !path.getValue().endsWith("Api.java"))
+                .filter(path -> pathsOfModuleApis.contains(path.getKey()))
+                .toList();
+
+        assertThat(pathsWrittenAgain)
+                .as("CONTRIBUTING.md › Tests: use the request or path constant of the module's <Module>Api")
+                .isEmpty();
+    }
+
+    /** A race test that fails usually fails every time, each after a wait. */
+    @Test
+    void repeated_tests_stop_at_the_first_failure() {
+        methods()
+                .that()
+                .areAnnotatedWith(RepeatedTest.class)
+                .should(stopAtTheFirstFailure())
+                .because("CONTRIBUTING.md › Tests: @RepeatedTest takes failureThreshold = 1")
+                .check(CLASSES);
     }
 
     /**
@@ -571,6 +600,46 @@ class CodeConventionsTest {
     /** Gives "vet staff", {@code vetStaff}, {@code VetStaff} and {@code VET_STAFF} the same form. */
     private static String withoutWordBreaks(String name) {
         return name.replaceAll("[ _-]", "").toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Each endpoint path in a string of a test, wherever it starts in it, with the name of its file. One after an HTTP
+     * method, such as {@code GET /api/v1/clinics}, names the endpoint and sends no request.
+     */
+    private static Stream<Map.Entry<String, String>> pathsWrittenInTests() throws IOException {
+        var literal = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
+        var path = Pattern.compile("(?<![A-Z] )" + API_PREFIX + "/[^\"'\\s]*");
+        return javaSourceLines().stream()
+                .filter(line -> line.path().startsWith(Path.of("src", "test")))
+                .flatMap(line -> literal.matcher(line.text())
+                        .results()
+                        .flatMap(found -> path.matcher(found.group()).results())
+                        .map(found -> Map.entry(
+                                found.group(), line.path().getFileName().toString())));
+    }
+
+    /** The strings in the class file, where the compiler has joined constants such as {@code STAFF + "/{id}"}. */
+    private static Set<String> compiledStringsOf(Class<?> type) throws IOException {
+        try (var classFile = type.getResourceAsStream(type.getSimpleName() + ".class")) {
+            var strings = new HashSet<String>();
+            for (var entry : ClassFile.of().parse(classFile.readAllBytes()).constantPool()) {
+                if (entry instanceof StringEntry string) {
+                    strings.add(string.stringValue());
+                }
+            }
+            return strings;
+        }
+    }
+
+    private static ArchCondition<JavaMethod> stopAtTheFirstFailure() {
+        return new ArchCondition<>("stop at the first failure") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                var threshold = method.getAnnotationOfType(RepeatedTest.class).failureThreshold();
+                events.add(new SimpleConditionEvent(
+                        method, threshold == 1, method.getFullName() + " has the failureThreshold " + threshold));
+            }
+        };
     }
 
     private static List<SourceLine> javaSourceLines() throws IOException {

@@ -153,7 +153,7 @@ class AddServicesPerformedTest extends ApiTest {
                 .isEqualTo(150_000);
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void grooming_service_added_while_the_weight_is_corrected_takes_the_price_of_the_new_weight() throws Exception {
         // given
         var grooming = createGroomingService();

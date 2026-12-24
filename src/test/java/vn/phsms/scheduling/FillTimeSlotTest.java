@@ -84,7 +84,7 @@ class FillTimeSlotTest extends ApiTest {
         expectRefused(response, 409, "slot-full");
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void last_place_goes_to_exactly_one_of_the_customers_booking_at_once() throws Exception {
         // given
         var grooming = createUniqueServiceCategory();
@@ -105,7 +105,7 @@ class FillTimeSlotTest extends ApiTest {
         expectRemainingCapacities(asFirstAdmin(), clinicId, grooming, 0, 2);
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void pet_booked_twice_at_once_takes_one_place() throws Exception {
         // given
         var grooming = createUniqueServiceCategory();

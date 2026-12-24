@@ -1,8 +1,8 @@
 package vn.phsms.auth;
 
-import java.util.Map;
+import static vn.phsms.staff.StaffApi.requestMoveStaffMember;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import vn.phsms.support.ApiTest;
 import vn.phsms.support.ProbeController;
 
@@ -36,12 +36,7 @@ class ReadCurrentActorTest extends ApiTest {
         var veterinarian = createStaffMember("VETERINARIAN");
         var signedInVeterinarian = signedIn(signIn(veterinarian.username(), veterinarian.password()));
         var otherClinicId = createUniqueClinic();
-        asFirstAdmin()
-                .post()
-                .uri("/api/v1/staff/{id}/move", veterinarian.id())
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("clinicId", otherClinicId, "version", veterinarian.version()))
-                .exchange()
+        requestMoveStaffMember(asFirstAdmin(), veterinarian.id(), otherClinicId, veterinarian.version())
                 .expectStatus()
                 .isOk();
 

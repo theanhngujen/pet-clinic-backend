@@ -125,7 +125,7 @@ class MarkNoShowsTest extends ApiTest {
     }
 
     /** With one Appointment alone, the check-in would rarely fall between the job reading it and saving it. */
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void appointments_checked_in_while_no_shows_are_marked_are_either_one_or_the_other() throws Exception {
         // given
         var places = 8;

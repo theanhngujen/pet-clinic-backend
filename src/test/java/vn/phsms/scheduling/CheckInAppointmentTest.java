@@ -141,7 +141,7 @@ class CheckInAppointmentTest extends ApiTest {
         expectOpenVisits(1);
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void appointment_checked_in_twice_at_once_starts_one_visit() throws Exception {
         // given
         Callable<String> checkingIn = () -> checkInStateOrCode(staffMember, appointmentId, veterinarianId);

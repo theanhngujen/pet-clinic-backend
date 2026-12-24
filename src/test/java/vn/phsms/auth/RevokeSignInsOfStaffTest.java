@@ -114,7 +114,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         await().untilAsserted(() -> assertThat(log).contains("Revoked 2 Sign-Ins of staff member " + staffMember.id()));
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void refreshes_sent_at_the_same_time_as_a_password_reset_leave_no_sign_in_alive() throws Exception {
         // given
         var device = signInStaffMemberOnDevice(staffMember);
@@ -138,7 +138,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
      * The sign-ins begin at different moments around the reset. The clock runs meanwhile, as the real one does, since a
      * Sign-In is told from the reset by when it began.
      */
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, failureThreshold = 1)
     void sign_ins_with_the_old_password_while_it_is_reset_are_not_left_alive() throws Exception {
         // given
         var before = signInStaffMemberOnDevice(staffMember);
