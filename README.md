@@ -10,7 +10,7 @@ Each module is one top-level package and owns one PostgreSQL schema (ADR 0004). 
 src/main/java/vn/phsms/
 ├── PhsmsApplication.java
 ├── shared/          # problem details, correlation ids, clock, jobs pool and ShedLock, current actor
-├── auth/            # sign-in, access tokens, security configuration
+├── auth/            # Sign-Ins, access and refresh tokens, security configuration
 ├── clinics/         # Clinics, Opening Hours, Closure Days, Slot Capacity
 ├── staff/           # Admins, Veterinarians, Customer Service Staff, the first Admin
 ├── customers/       # Customers, Customer Accounts, Pets
@@ -57,7 +57,14 @@ On macOS or Linux, export the same variables and run `./mvnw spring-boot:run`.
 
 The API listens on port 8080 and serves its OpenAPI document at [/v3/api-docs](http://localhost:8080/v3/api-docs). Readiness is on the management port, at [http://localhost:8081/actuator/health/readiness](http://localhost:8081/actuator/health/readiness). The MinIO console is at [http://localhost:9001](http://localhost:9001). Logs are JSON, and each line of a request carries its `correlationId`.
 
-On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`; it expires after 15 minutes. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every other endpoint except the OpenAPI document and the PayOS webhook needs a token.
+On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every endpoint except those of `/api/v1/auth`, the OpenAPI document and the PayOS webhook needs a token.
+
+An access token expires after 15 minutes. Each app stays signed in by exchanging its refresh token, which lasts 30 days, for a new access token and the next refresh token ([ADR 0006](docs/adr/0006-refresh-tokens-in-a-cookie-for-the-web-app.md)):
+
+- The web app calls `POST /api/v1/auth/staff/refresh` without a body. The browser holds the refresh token in a cookie and sends it along, so the web app must run on the same site as the API. No script can read the cookie.
+- The mobile app gets `refreshToken` in the response, keeps it in the device's secure storage, and sends it in the body of `POST /api/v1/auth/customers/refresh`.
+
+When a refresh answers `invalid-refresh-token`, the person signs in again. A refresh token works once, and again for 30 seconds; using it later than that ends all Sign-Ins of that person, so an app always stores the newest one.
 
 The apps upload and read Pet photos directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
 
