@@ -24,6 +24,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Version;
+import jakarta.servlet.http.Cookie;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import java.io.IOException;
@@ -60,6 +61,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -208,6 +210,15 @@ class CodeConventionsTest {
                 .orShould()
                 .beAnnotatedWith(Digits.class)
                 .because("CONTRIBUTING.md › Java: a number in a request body has an upper bound")
+                .check(CLASSES);
+    }
+
+    /** Spring decodes a cookie taken as a String before the controller runs, and fails on a malformed one. */
+    @Test
+    void controllers_take_cookies_undecoded() {
+        methods()
+                .should(takeCookiesAsServletCookies())
+                .because("CONTRIBUTING.md › Java: a controller takes a cookie as @CookieValue Cookie")
                 .check(CLASSES);
     }
 
@@ -492,6 +503,19 @@ class CodeConventionsTest {
     }
 
     /** The fields of every type a controller reads as a request body, and of the types nested in them. */
+    private static ArchCondition<JavaMethod> takeCookiesAsServletCookies() {
+        return new ArchCondition<>("take cookies as servlet cookies") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                method.getParameters().stream()
+                        .filter(parameter -> parameter.isAnnotatedWith(CookieValue.class))
+                        .filter(parameter -> !parameter.getRawType().isEquivalentTo(Cookie.class))
+                        .forEach(parameter -> events.add(SimpleConditionEvent.violated(
+                                method, parameter.getDescription() + " takes a decoded cookie")));
+            }
+        };
+    }
+
     private static DescribedPredicate<JavaField> areInARequestBody() {
         var bodies = new HashSet<JavaClass>();
         CLASSES.stream()

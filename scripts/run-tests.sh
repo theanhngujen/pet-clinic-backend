@@ -28,6 +28,22 @@ if [[ -n $running ]]; then
   exit 2
 fi
 
+# Every test but these two classes starts PostgreSQL and MinIO in Docker.
+needs_docker=true
+if (($#)); then
+  needs_docker=false
+  for class in $(IFS=,; echo "$*" | tr ',' ' '); do
+    case ${class%%#*} in
+      CodeConventionsTest | ModularityTest) ;;
+      *) needs_docker=true ;;
+    esac
+  done
+fi
+if [[ $needs_docker == true ]] && ! docker info >/dev/null 2>&1; then
+  echo "Docker is not running, and these tests need it. Start Docker Desktop, then run them again." >&2
+  exit 3
+fi
+
 # Maven copies migrations but never removes the copy of one that was renamed or belongs to another branch. Flyway would
 # then find a version twice, or one that is not in this checkout.
 for compiled in target/classes/db/migration/*.sql; do

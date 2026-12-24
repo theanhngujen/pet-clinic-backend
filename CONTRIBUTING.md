@@ -13,7 +13,7 @@ How code gets into this repository. Domain vocabulary is in [GLOSSARY.md](GLOSSA
 | `docs`, `chore`, `test`, `ci`, `build`, and `refactor` outside `src/main` | Pushed directly to `main` |
 
 - Name branches `<type>/<short-description>`, for example `feat/book-appointment` or `fix/invoice-total`. Don't put the issue number in the branch name.
-- Before pushing directly to `main`, run `.\mvnw.cmd spotless:apply` and `.\mvnw.cmd verify` locally. CI runs after the push. If `main` goes red, fixing it comes before anything else.
+- Before pushing directly to `main`, run `.\mvnw.cmd spotless:apply` and `.\mvnw.cmd verify` locally. When only Markdown files changed, `scripts/run-tests.sh CodeConventionsTest` is enough: it checks the terms of GLOSSARY.md and needs no Docker. CI runs after the push. If `main` goes red, fixing it comes before anything else.
 - On your own branch you may `git push --force-with-lease` after a rebase. Never force-push `main`.
 - Branch commits can be messy: pull requests are squash-merged.
 - A branch may start from another unmerged branch; its pull request then targets that branch. Once the parent is squash-merged, GitHub retargets the child to `main` and reports add/add conflicts on every file the child changed. Merge `main` into the child and resolve each such conflict to the child's version, which already contains the parent's. Rebasing with `git rebase --onto main <parent branch>` and force-pushing with lease also works when you do it by hand.
@@ -43,6 +43,7 @@ Refs #14
 - Branches are deleted automatically after merge.
 - Write the description in the `/pr` skill's format: the smallest visual that shows the change, before and after evidence that it works, and whether the change is easy or hard to reverse.
 - Include `Closes #N` so the issue closes on merge.
+- Run `verify` once, after the fixes of the code review are in. Until then run the test classes of what changed.
 - No review approval is required while the project has one developer.
 
 ## Code conventions
@@ -73,6 +74,7 @@ Refs #14
 - Veterinarians and Customer Service Staff reach only their own Clinic's records. A record of another Clinic, looked up by its id, answers the same `<record>-not-found` (404) as an unknown id. A path under `/api/v1/clinics/{id}` of another Clinic answers `not-your-clinic` (403). A Pet's history is the exception: staff of every Clinic read it.
 - Request bodies refuse unknown fields and values of another type. Annotate a body that an external service defines, such as a webhook, with `@JsonIgnoreProperties(ignoreUnknown = true)`, so a field the service adds later does not break it.
 - A number in a request body, other than `version`, has an upper bound (`@Max` or `@Digits`), so what is calculated from it never overflows. A price takes `PriceLimit.MAX_VND`.
+- A controller takes a cookie as `@CookieValue Cookie` and reads its value itself. Spring URL-decodes one taken as a `String`, so a malformed cookie such as `%zz` answers 500 and its value reaches the log.
 - Optional text that is blank counts as left out: the entity stores it through `OptionalText.strippedOrNull`.
 - Never swallow exceptions. Facades never return `null`: return `Optional` or throw.
 - An edit of a main entity carries the `version` the client last read. The entity compares it with its own and throws `ConcurrentModificationException` when it is outdated; the service saves with `saveAndFlush` so the response carries the new version. Two saves that race reach the same `concurrent-modification` code through the shared advice. An edit sets fields to values the client chose, such as editing a Clinic or moving a staff member to another Clinic; a state change whose result does not depend on what the client read, such as deactivating or resetting a password, carries no `version`.
@@ -96,7 +98,7 @@ Refs #14
 - A lock or other guard against a race has a test that sends the racing requests with `ApiTest.atOnce` and fails without the guard. If it passes without the guard, race more records at once, as `MarkNoShowsTest` does. When no response can show the race, say so in the pull request.
 - A test of one constraint sends a value that breaks only that constraint: 4001 letters for a maximum length, since 4001 spaces are refused as blank already.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
-- `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) runs these test classes and prints only failures and totals; without arguments it runs `verify`. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.
+- `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) runs these test classes and prints only failures and totals; without arguments it runs `verify`. It stops at once when the tests need Docker and it is not running. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
 
 ### Logging
