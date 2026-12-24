@@ -39,7 +39,7 @@ Refs #14
 
 ## Pull requests
 
-- Only squash merge is enabled. The pull request title becomes the commit on `main`, so it must follow the commit message format.
+- Only squash merge is enabled. The pull request title becomes the commit on `main`, so it must follow the commit message format. The pr-title job in CI checks it, and that a scope's module has at least a third of the changed module files.
 - Branches are deleted automatically after merge.
 - Write the description in the `/pr` skill's format: the smallest visual that shows the change, before and after evidence that it works, and whether the change is easy or hard to reverse.
 - Include `Closes #N` so the issue closes on merge.
@@ -69,6 +69,7 @@ Refs #14
 - No Lombok. DTOs are Java records, mapped by hand.
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
 - `open-in-view` is off, so a lazy collection read after the service returns fails with `LazyInitializationException`. Load the collections a response shows with `@EntityGraph` on the repository method, as `ClinicRepository` does. A query that locks a row loads no collection: read it after the lock, in the same transaction, so it includes what was added during the wait, as `VisitService.addAddendum` does.
+- Every endpoint has a `@PreAuthorize`. `docs/endpoint-access.txt` lists who may call each one, and `CodeConventionsTest` compares it with the code: an endpoint that opens or closes to a role changes that file in the same pull request.
 - Use constructor injection with `final` fields. Never use field `@Autowired`.
 - A broken business rule throws a domain exception carrying an error code, such as `slot-full`. One `@RestControllerAdvice` maps those exceptions to the shared problem-details response.
 - Veterinarians and Customer Service Staff reach only their own Clinic's records. A record of another Clinic, looked up by its id, answers the same `<record>-not-found` (404) as an unknown id. A path under `/api/v1/clinics/{id}` of another Clinic answers `not-your-clinic` (403). A Pet's history is the exception: staff of every Clinic read it.
@@ -104,7 +105,7 @@ Refs #14
 - A lock or other guard against a race has a test that sends the racing requests with `ApiTest.atOnce` and fails without the guard. Measure that in a copy of the checkout with the guard taken out: it fails in at least 19 of 20 runs. If it passes more often, race more records at once, as `MarkNoShowsTest` does. Where the race is rarely caught because its result shows only after a listener ran, race the change against itself too, as `RemoveServicePerformedTest` does: that checks the same lock. When no response can show the race, say so in the pull request. Repeat it with `@RepeatedTest(value = 5, failureThreshold = 1)`, which stops at the first failure.
 - A test of one constraint sends a value that breaks only that constraint: 4001 letters for a maximum length, since 4001 spaces are refused as blank already.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
-- `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) runs these test classes and prints only failures and totals; without arguments it runs `verify`. It stops at once when the tests need Docker and it is not running. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.
+- `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) runs these test classes and `CodeConventionsTest`, and prints only failures and totals; without arguments it runs `verify`. It stops at once when the tests need Docker and it is not running. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.
 - The application's log during a test goes to `target/surefire-reports/<test class>-output.txt` as ECS JSON, not to the console. When a request answers 500, search that file for `"error":{"type"` to find the exception.
 
 ### Logging

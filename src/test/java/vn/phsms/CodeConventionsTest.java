@@ -33,7 +33,10 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.constantpool.StringEntry;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +62,7 @@ import org.springframework.data.repository.core.support.RepositoryFactorySupport
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionManager;
@@ -69,6 +73,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.JobsDatabase;
+import vn.phsms.shared.Role;
 import vn.phsms.support.MinioImage;
 import vn.phsms.support.PostgresImage;
 
@@ -77,6 +82,15 @@ class CodeConventionsTest {
 
     private static final String API_PREFIX = "/api/v1";
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("vn.phsms");
+
+    /** Who may call each endpoint, so the diff of a pull request shows who gains or loses access. */
+    private static final Path LISTED_ENDPOINT_ACCESS = Path.of("docs", "endpoint-access.txt");
+
+    private static final Path ACTUAL_ENDPOINT_ACCESS = Path.of("target", "endpoint-access.txt");
+
+    /** The controllers whose requests carry no access token, which SecurityConfiguration permits by their path. */
+    private static final Set<String> CONTROLLERS_WITHOUT_ACCESS_TOKEN =
+            Set.of("StaffSignInController", "CustomerSignInController", "PayOsWebhookController");
 
     /**
      * Declarations whose name is an avoided term of GLOSSARY.md but means another concept. Each is listed with its
@@ -266,6 +280,37 @@ class CodeConventionsTest {
                 .because("CONTRIBUTING.md › Naming: REST paths are under " + API_PREFIX)
                 .allowEmptyShould(true)
                 .check(CLASSES);
+    }
+
+    @Test
+    void every_endpoint_says_who_may_call_it() {
+        var withoutRule = endpoints()
+                .filter(endpoint -> !needsNoAccessToken(endpoint))
+                .filter(endpoint -> accessRuleOf(endpoint) == null)
+                .map(JavaMethod::getFullName)
+                .toList();
+        assertThat(withoutRule)
+                .as("CONTRIBUTING.md › Java: without @PreAuthorize everyone signed in, Customers too, may call it")
+                .isEmpty();
+    }
+
+    @Test
+    void access_to_every_endpoint_is_the_one_listed_in_docs() throws IOException {
+        var actual = endpoints()
+                .flatMap(CodeConventionsTest::accessTo)
+                .sorted(Comparator.comparing(EndpointAccess::path).thenComparing(EndpointAccess::httpMethod))
+                .map(EndpointAccess::line)
+                .toList();
+        Files.write(ACTUAL_ENDPOINT_ACCESS, actual);
+        var listed = Files.readAllLines(LISTED_ENDPOINT_ACCESS);
+        var changes = Stream.concat(
+                        listed.stream().filter(line -> !actual.contains(line)).map(line -> "- " + line),
+                        actual.stream().filter(line -> !listed.contains(line)).map(line -> "+ " + line))
+                .toList();
+        assertThat(changes)
+                .as("Who may call an endpoint changed. When that is meant, copy " + ACTUAL_ENDPOINT_ACCESS + " to "
+                        + LISTED_ENDPOINT_ACCESS)
+                .isEmpty();
     }
 
     @Test
@@ -805,6 +850,68 @@ class CodeConventionsTest {
                 }
             }
         };
+    }
+
+    /** The methods of the application's controllers that answer requests. */
+    private static Stream<JavaMethod> endpoints() {
+        return CLASSES.stream()
+                .filter(type -> type.isAnnotatedWith(RestController.class))
+                .filter(type -> !type.getPackageName().startsWith("vn.phsms.support"))
+                .flatMap(type -> type.getMethods().stream())
+                .filter(method -> AnnotatedElementUtils.hasAnnotation(method.reflect(), RequestMapping.class));
+    }
+
+    private static boolean needsNoAccessToken(JavaMethod endpoint) {
+        return CONTROLLERS_WITHOUT_ACCESS_TOKEN.contains(endpoint.getOwner().getSimpleName());
+    }
+
+    /** The {@link PreAuthorize} expression of the endpoint or its controller, or null when neither has one. */
+    private static String accessRuleOf(JavaMethod endpoint) {
+        var rule = AnnotatedElementUtils.findMergedAnnotation(endpoint.reflect(), PreAuthorize.class);
+        if (rule == null) {
+            rule = AnnotatedElementUtils.findMergedAnnotation(
+                    endpoint.getOwner().reflect(), PreAuthorize.class);
+        }
+        return rule == null ? null : rule.value();
+    }
+
+    private static Stream<EndpointAccess> accessTo(JavaMethod endpoint) {
+        var classMapping =
+                AnnotatedElementUtils.findMergedAnnotation(endpoint.getOwner().reflect(), RequestMapping.class);
+        var methodMapping = AnnotatedElementUtils.findMergedAnnotation(endpoint.reflect(), RequestMapping.class);
+        var access =
+                needsNoAccessToken(endpoint) ? "everyone, without an access token" : accessBy(accessRuleOf(endpoint));
+        var found = new ArrayList<EndpointAccess>();
+        for (var classPath : pathsOf(classMapping)) {
+            for (var methodPath : pathsOf(methodMapping)) {
+                for (var httpMethod : methodMapping.method()) {
+                    found.add(new EndpointAccess(classPath + methodPath, httpMethod.name(), access));
+                }
+            }
+        }
+        return found.stream();
+    }
+
+    /** Who a {@link PreAuthorize} expression lets in, with the roles in the order {@link Role} declares them. */
+    private static String accessBy(String rule) {
+        if (rule == null || rule.equals("isAuthenticated()")) {
+            return "everyone signed in";
+        }
+        assertThat(rule).as("An access rule this test can list").matches("has(Any)?Role\\('\\w+'(, '\\w+')*\\)");
+        var roles = Pattern.compile("'(\\w+)'")
+                .matcher(rule)
+                .results()
+                .map(role -> Role.valueOf(role.group(1)))
+                .collect(Collectors.toCollection(() -> EnumSet.noneOf(Role.class)));
+        return roles.stream().map(Role::name).collect(Collectors.joining(", "));
+    }
+
+    /** Who may call one endpoint. */
+    private record EndpointAccess(String path, String httpMethod, String access) {
+
+        String line() {
+            return "%-6s %-72s %s".formatted(httpMethod, path, access);
+        }
     }
 
     private static Iterable<String> pathsOf(RequestMapping mapping) {

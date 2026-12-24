@@ -1,0 +1,110 @@
+POST   /api/v1/appointments/{id}/cancel                                         CUSTOMER_SERVICE_STAFF
+POST   /api/v1/appointments/{id}/check-in                                       CUSTOMER_SERVICE_STAFF
+POST   /api/v1/auth/customers/refresh                                           everyone, without an access token
+POST   /api/v1/auth/customers/sign-in                                           everyone, without an access token
+POST   /api/v1/auth/customers/sign-out                                          everyone, without an access token
+POST   /api/v1/auth/staff/refresh                                               everyone, without an access token
+POST   /api/v1/auth/staff/sign-in                                               everyone, without an access token
+POST   /api/v1/auth/staff/sign-out                                              everyone, without an access token
+GET    /api/v1/clinics                                                          everyone signed in
+POST   /api/v1/clinics                                                          ADMIN
+GET    /api/v1/clinics/{id}                                                     ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/clinics/{id}                                                     ADMIN
+GET    /api/v1/clinics/{id}/appointments                                        ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/clinics/{id}/appointments                                        CUSTOMER_SERVICE_STAFF
+GET    /api/v1/clinics/{id}/closure-days                                        ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/clinics/{id}/closure-days                                        ADMIN
+DELETE /api/v1/clinics/{id}/closure-days/{date}                                 ADMIN
+POST   /api/v1/clinics/{id}/deactivate                                          ADMIN
+GET    /api/v1/clinics/{id}/invoices                                            ADMIN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/clinics/{id}/opening-hours                                       ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/clinics/{id}/opening-hours                                       ADMIN
+GET    /api/v1/clinics/{id}/slot-capacities                                     ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/clinics/{id}/slot-capacities                                     ADMIN
+GET    /api/v1/clinics/{id}/time-slots                                          everyone signed in
+GET    /api/v1/clinics/{id}/vaccination-calls                                   CUSTOMER_SERVICE_STAFF
+GET    /api/v1/clinics/{id}/veterinarians                                       CUSTOMER_SERVICE_STAFF
+GET    /api/v1/clinics/{id}/visits                                              ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/clinics/{id}/visits                                              CUSTOMER_SERVICE_STAFF
+GET    /api/v1/clinics/{id}/visits/open                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/customers                                                        ADMIN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/customers                                                        CUSTOMER_SERVICE_STAFF
+GET    /api/v1/customers/me                                                     CUSTOMER
+PUT    /api/v1/customers/me                                                     CUSTOMER
+POST   /api/v1/customers/me/appointments                                        CUSTOMER
+GET    /api/v1/customers/me/appointments/past                                   CUSTOMER
+GET    /api/v1/customers/me/appointments/upcoming                               CUSTOMER
+POST   /api/v1/customers/me/appointments/{id}/cancel                            CUSTOMER
+POST   /api/v1/customers/me/devices                                             CUSTOMER
+DELETE /api/v1/customers/me/devices/{id}                                        CUSTOMER
+GET    /api/v1/customers/me/invoices                                            CUSTOMER
+POST   /api/v1/customers/me/invoices/{id}/payment-links                         CUSTOMER
+GET    /api/v1/customers/me/pets                                                CUSTOMER
+POST   /api/v1/customers/me/pets                                                CUSTOMER
+GET    /api/v1/customers/me/pets/{id}/prescriptions                             CUSTOMER
+GET    /api/v1/customers/me/pets/{id}/vaccinations                              CUSTOMER
+GET    /api/v1/customers/me/pets/{id}/visits                                    CUSTOMER
+GET    /api/v1/customers/{customerId}/pets                                      ADMIN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/customers/{customerId}/pets                                      CUSTOMER_SERVICE_STAFF
+GET    /api/v1/customers/{id}                                                   ADMIN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/customers/{id}                                                   CUSTOMER_SERVICE_STAFF
+POST   /api/v1/customers/{id}/change-phone-number                               CUSTOMER_SERVICE_STAFF
+DELETE /api/v1/invoices/{id}                                                    CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/invoices/{id}                                                    CUSTOMER_SERVICE_STAFF
+POST   /api/v1/invoices/{id}/cash-payments                                      CUSTOMER_SERVICE_STAFF
+POST   /api/v1/invoices/{id}/payment-links                                      CUSTOMER_SERVICE_STAFF
+POST   /api/v1/invoices/{id}/refunds                                            CUSTOMER_SERVICE_STAFF
+GET    /api/v1/medicines                                                        ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/medicines                                                        ADMIN
+GET    /api/v1/medicines/{id}                                                   ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/medicines/{id}                                                   ADMIN
+POST   /api/v1/medicines/{id}/deactivate                                        ADMIN
+POST   /api/v1/payos-webhooks                                                   everyone, without an access token
+GET    /api/v1/pets/{id}                                                        everyone signed in
+PUT    /api/v1/pets/{id}                                                        CUSTOMER_SERVICE_STAFF, CUSTOMER
+POST   /api/v1/pets/{id}/mark-deceased                                          CUSTOMER_SERVICE_STAFF, CUSTOMER
+POST   /api/v1/pets/{id}/mark-no-longer-owned                                   CUSTOMER_SERVICE_STAFF, CUSTOMER
+PUT    /api/v1/pets/{id}/photo                                                  CUSTOMER_SERVICE_STAFF, CUSTOMER
+POST   /api/v1/pets/{id}/photo-uploads                                          CUSTOMER_SERVICE_STAFF, CUSTOMER
+GET    /api/v1/pets/{id}/vaccinations                                           ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/pets/{id}/visits                                                 ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/reports/next-due-dates                                           ADMIN
+GET    /api/v1/reports/revenue                                                  ADMIN
+GET    /api/v1/reports/visits                                                   ADMIN
+GET    /api/v1/service-categories                                               everyone signed in
+POST   /api/v1/service-categories                                               ADMIN
+GET    /api/v1/service-categories/{id}                                          everyone signed in
+PUT    /api/v1/service-categories/{id}                                          ADMIN
+POST   /api/v1/service-categories/{id}/deactivate                               ADMIN
+GET    /api/v1/services                                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/services                                                         ADMIN
+GET    /api/v1/services/{id}                                                    ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/services/{id}                                                    ADMIN
+POST   /api/v1/services/{id}/deactivate                                         ADMIN
+GET    /api/v1/staff                                                            ADMIN
+POST   /api/v1/staff                                                            ADMIN
+GET    /api/v1/staff/me                                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/staff/{id}                                                       ADMIN
+POST   /api/v1/staff/{id}/deactivate                                            ADMIN
+POST   /api/v1/staff/{id}/move                                                  ADMIN
+POST   /api/v1/staff/{id}/reset-password                                        ADMIN
+GET    /api/v1/vaccines                                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/vaccines                                                         ADMIN
+GET    /api/v1/vaccines/{id}                                                    ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/vaccines/{id}                                                    ADMIN
+POST   /api/v1/vaccines/{id}/deactivate                                         ADMIN
+POST   /api/v1/visits/{id}/addenda                                              VETERINARIAN
+GET    /api/v1/visits/{id}/anesthesia-consents                                  ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/anesthesia-consents                                  VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/anesthesia-consents/photo-uploads                    VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/complete                                             CUSTOMER_SERVICE_STAFF
+GET    /api/v1/visits/{id}/invoice                                              ADMIN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/visits/{id}/medical-record                                       VETERINARIAN
+GET    /api/v1/visits/{id}/prescription/medicines                               ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/prescription/medicines                               VETERINARIAN
+GET    /api/v1/visits/{id}/services                                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/services                                             VETERINARIAN, CUSTOMER_SERVICE_STAFF
+DELETE /api/v1/visits/{id}/services/{servicePerformedId}                        VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/visits/{id}/services/{servicePerformedId}/price                  VETERINARIAN
+POST   /api/v1/visits/{id}/vaccinations                                         VETERINARIAN
+PUT    /api/v1/visits/{id}/weight                                               VETERINARIAN, CUSTOMER_SERVICE_STAFF

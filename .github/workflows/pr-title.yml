@@ -1,0 +1,22 @@
+# The title of a pull request becomes its commit on main. Apart from ci.yml, so that editing a title runs only this.
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Pull request title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # A pull request is checked out merged into its base, which is the first parent.
+      - run: bash .github/scripts/check-pr-title.sh "$TITLE" HEAD^1
+        env:
+          TITLE: ${{ github.event.pull_request.title }}

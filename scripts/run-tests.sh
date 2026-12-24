@@ -2,6 +2,7 @@
 # Runs tests and prints only what failed and the totals; the whole Maven output goes to target/run-tests.log.
 # Usage: run-tests.sh                               every check, as CI runs them (mvnw verify)
 #        run-tests.sh CreatePetTest,EditPetTest     these test classes; Class#method and Remind*Test work too
+# CodeConventionsTest always runs with them: it takes seconds and finds a broken convention while the code is fresh.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -55,7 +56,9 @@ done
 log=target/run-tests.log
 mkdir -p target
 if (($#)); then
-  goal=(test "-Dtest=$(IFS=,; echo "$*")")
+  tests=$(IFS=,; echo "$*")
+  [[ ,$tests, == *,CodeConventionsTest,* ]] || tests+=,CodeConventionsTest
+  goal=(test "-Dtest=$tests")
 else
   goal=(verify)
 fi
