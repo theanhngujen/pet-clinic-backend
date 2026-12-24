@@ -23,7 +23,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 /** Every test starts at 09:00 in Vietnam on Monday 1 June 2026 with a Clinic that has no Visits. */
@@ -57,7 +56,7 @@ class ListVisitsOfADayTest extends ApiTest {
         var response = requestVisitsOnDate(staffMember, clinicId, "2026-06-01");
 
         // then
-        expectVisits(response, completed, open)
+        expectRecords(response, completed, open)
                 .jsonPath("$[0].state")
                 .isEqualTo("COMPLETED")
                 .jsonPath("$[1].state")
@@ -121,7 +120,7 @@ class ListVisitsOfADayTest extends ApiTest {
         var response = requestVisitsOnDate(staffMember, clinicId, "2026-06-01");
 
         // then
-        expectVisits(response, visitId)
+        expectRecords(response, visitId)
                 .jsonPath("$[0].medicalRecord.addenda.length()")
                 .isEqualTo(2)
                 .jsonPath("$[0].medicalRecord.addenda[0].text")
@@ -146,9 +145,9 @@ class ListVisitsOfADayTest extends ApiTest {
         var thirdOfJune = requestVisitsOnDate(reader, clinicId, "2026-06-03");
 
         // then
-        expectVisits(firstOfJune, beforeMidnight);
-        expectVisits(secondOfJune, atMidnight, beforeNextMidnight);
-        expectVisits(thirdOfJune, atNextMidnight);
+        expectRecords(firstOfJune, beforeMidnight);
+        expectRecords(secondOfJune, atMidnight, beforeNextMidnight);
+        expectRecords(thirdOfJune, atNextMidnight);
     }
 
     @Test
@@ -165,8 +164,8 @@ class ListVisitsOfADayTest extends ApiTest {
         var completionDate = requestVisitsOnDate(staffOfNextDay, clinicId, "2026-06-02");
 
         // then
-        expectVisits(startDate, visitId).jsonPath("$[0].completedAt").isEqualTo("2026-06-02T02:00:00Z");
-        expectVisits(completionDate);
+        expectRecords(startDate, visitId).jsonPath("$[0].completedAt").isEqualTo("2026-06-02T02:00:00Z");
+        expectRecords(completionDate);
     }
 
     @Test
@@ -231,7 +230,7 @@ class ListVisitsOfADayTest extends ApiTest {
         var response = requestVisitsOnDate(asFirstAdmin(), clinicId, "2026-06-01");
 
         // then
-        expectVisits(response, visitId);
+        expectRecords(response, visitId);
     }
 
     @Test
@@ -244,7 +243,7 @@ class ListVisitsOfADayTest extends ApiTest {
         var response = requestVisitsOnDate(asFirstAdmin(), clinicId, "2026-06-01");
 
         // then
-        expectVisits(response, visitId);
+        expectRecords(response, visitId);
     }
 
     @Test
@@ -288,18 +287,5 @@ class ListVisitsOfADayTest extends ApiTest {
     private UUID startVisitAt(String instant) {
         clock.set(Instant.parse(instant));
         return startVisit(asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId), clinicId, petId, veterinarianId);
-    }
-
-    /** Fails the test unless the list has exactly these Visits, in this order. */
-    private static RestTestClient.BodyContentSpec expectVisits(ResponseSpec response, UUID... visitIds) {
-        var body = response.expectStatus()
-                .isOk()
-                .expectBody()
-                .jsonPath("$.length()")
-                .isEqualTo(visitIds.length);
-        for (var i = 0; i < visitIds.length; i++) {
-            body.jsonPath("$[" + i + "].id").isEqualTo(visitIds[i].toString());
-        }
-        return body;
     }
 }

@@ -44,14 +44,34 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         var lastInCash = paidInCash(clinicId, 70_000);
 
         // when
-        var response = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-01");
+        var response = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-01");
 
         // then
-        expectInvoices(response, inCash, byBankTransfer, lastInCash)
+        expectRecords(response, inCash, byBankTransfer, lastInCash)
                 .jsonPath("$[0].paymentMethod")
                 .isEqualTo("CASH")
                 .jsonPath("$[1].paymentMethod")
                 .isEqualTo("BANK_TRANSFER");
+    }
+
+    @Test
+    void invoices_paid_on_a_later_date_than_issued_are_on_that_date_in_the_order_they_were_paid() {
+        // given
+        var issuedFirst = unpaidInvoice(clinicId, 150_000);
+        clock.advance(Duration.ofMinutes(1));
+        var issuedLast = unpaidInvoice(clinicId, 200_000);
+        clock.advance(Duration.ofDays(1));
+        payInCash(asStaffSignedInNow(), issuedLast, 200_000);
+        clock.advance(Duration.ofMinutes(1));
+        payInCash(asStaffSignedInNow(), issuedFirst, 150_000);
+
+        // when
+        var issueDate = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-01");
+        var paymentDate = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-02");
+
+        // then
+        expectRecords(issueDate);
+        expectRecords(paymentDate, issuedLast, issuedFirst);
     }
 
     @Test
@@ -61,33 +81,33 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         clock.advance(Duration.ofMinutes(1));
         var byBankTransfer = paidByBankTransfer(clinicId, 200_000);
         clock.advance(Duration.ofDays(2));
-        refund(asCustomerServiceStaff(), byBankTransfer, "Medicine returned unopened", "CASH");
+        refund(asStaffSignedInNow(), byBankTransfer, "Medicine returned unopened", "CASH");
         clock.advance(Duration.ofMinutes(1));
-        refund(asCustomerServiceStaff(), inCash, "Charged twice", "BANK_TRANSFER");
+        refund(asStaffSignedInNow(), inCash, "Charged twice", "BANK_TRANSFER");
         var paidOnRefundDate = paidInCash(clinicId, 70_000);
 
         // when
-        var paymentDate = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-01");
-        var dateBetween = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-02");
-        var refundDate = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-03");
+        var paymentDate = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-01");
+        var dateBetween = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-02");
+        var refundDate = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-03");
 
         // then
-        expectInvoices(paymentDate, inCash, byBankTransfer);
-        expectInvoices(dateBetween);
-        expectInvoices(refundDate, inCash, byBankTransfer, paidOnRefundDate);
+        expectRecords(paymentDate, inCash, byBankTransfer);
+        expectRecords(dateBetween);
+        expectRecords(refundDate, inCash, byBankTransfer, paidOnRefundDate);
     }
 
     @Test
     void invoice_paid_and_refunded_on_the_same_date_is_listed_once() {
         // given
         var refunded = paidInCash(clinicId, 150_000);
-        refund(asCustomerServiceStaff(), refunded, "Medicine returned unopened", "CASH");
+        refund(asStaffSignedInNow(), refunded, "Medicine returned unopened", "CASH");
 
         // when
-        var response = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-01");
+        var response = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-01");
 
         // then
-        expectInvoices(response, refunded).jsonPath("$[0].state").isEqualTo("REFUNDED");
+        expectRecords(response, refunded).jsonPath("$[0].state").isEqualTo("REFUNDED");
     }
 
     @Test
@@ -121,15 +141,15 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
     void unpaid_invoice_is_on_no_date() {
         // given
         clock.advance(Duration.ofDays(1));
-        var reader = asCustomerServiceStaff();
+        var reader = asStaffSignedInNow();
 
         // when
         var issueDate = requestInvoicesOnDate(reader, clinicId, "2026-06-01");
         var today = requestInvoicesOnDate(reader, clinicId, "2026-06-02");
 
         // then
-        expectInvoices(issueDate);
-        expectInvoices(today);
+        expectRecords(issueDate);
+        expectRecords(today);
     }
 
     /** The dates are those in Vietnam, where a day starts at 17:00 of the day before in UTC. */
@@ -140,15 +160,15 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         var beforeMidnight = paidInCash(clinicId, 150_000);
         clock.set(Instant.parse("2026-06-01T17:00:00Z"));
         var atMidnight = paidByBankTransfer(clinicId, 200_000);
-        var reader = asCustomerServiceStaff();
+        var reader = asStaffSignedInNow();
 
         // when
         var firstOfJune = requestInvoicesOnDate(reader, clinicId, "2026-06-01");
         var secondOfJune = requestInvoicesOnDate(reader, clinicId, "2026-06-02");
 
         // then
-        expectInvoices(firstOfJune, beforeMidnight);
-        expectInvoices(secondOfJune, atMidnight);
+        expectRecords(firstOfJune, beforeMidnight);
+        expectRecords(secondOfJune, atMidnight);
     }
 
     @Test
@@ -157,18 +177,18 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         var refundedBeforeMidnight = paidInCash(clinicId, 150_000);
         var refundedAtMidnight = paidInCash(clinicId, 200_000);
         clock.set(Instant.parse("2026-06-02T16:59:59.999999Z"));
-        refund(asCustomerServiceStaff(), refundedBeforeMidnight, "Medicine returned unopened", "CASH");
+        refund(asStaffSignedInNow(), refundedBeforeMidnight, "Medicine returned unopened", "CASH");
         clock.set(Instant.parse("2026-06-02T17:00:00Z"));
-        refund(asCustomerServiceStaff(), refundedAtMidnight, "Medicine returned unopened", "CASH");
-        var reader = asCustomerServiceStaff();
+        refund(asStaffSignedInNow(), refundedAtMidnight, "Medicine returned unopened", "CASH");
+        var reader = asStaffSignedInNow();
 
         // when
         var secondOfJune = requestInvoicesOnDate(reader, clinicId, "2026-06-02");
         var thirdOfJune = requestInvoicesOnDate(reader, clinicId, "2026-06-03");
 
         // then
-        expectInvoices(secondOfJune, refundedBeforeMidnight);
-        expectInvoices(thirdOfJune, refundedAtMidnight);
+        expectRecords(secondOfJune, refundedBeforeMidnight);
+        expectRecords(thirdOfJune, refundedAtMidnight);
     }
 
     @Test
@@ -179,13 +199,13 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         paidInCash(clinicId, 150_000);
         paidByBankTransfer(clinicId, 300_000);
         var refundedAtOnce = paidInCash(clinicId, 70_000);
-        refund(asCustomerServiceStaff(), refundedAtOnce, "Charged twice", "BANK_TRANSFER");
-        refund(asCustomerServiceStaff(), paidTheDayBefore, "Medicine returned unopened", "CASH");
+        refund(asStaffSignedInNow(), refundedAtOnce, "Charged twice", "BANK_TRANSFER");
+        refund(asStaffSignedInNow(), paidTheDayBefore, "Medicine returned unopened", "CASH");
         clock.advance(Duration.ofDays(1));
-        refund(asCustomerServiceStaff(), paidInCash(clinicId, 90_000), "Charged twice", "CASH");
+        refund(asStaffSignedInNow(), paidInCash(clinicId, 90_000), "Charged twice", "CASH");
 
         // when
-        var response = requestInvoicesOnDate(asCustomerServiceStaff(), clinicId, "2026-06-02");
+        var response = requestInvoicesOnDate(asStaffSignedInNow(), clinicId, "2026-06-02");
 
         // then
         var reported = requestRevenue(asFirstAdmin(), "DAY", "2026-06-02", "2026-06-02");
@@ -237,11 +257,32 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         var otherResponse = requestInvoicesOnDate(asFirstAdmin(), otherClinicId, "2026-06-01");
 
         // then
-        expectInvoices(response, ofClinic);
-        expectInvoices(otherResponse, ofOtherClinic);
+        expectRecords(response, ofClinic);
+        expectRecords(otherResponse, ofOtherClinic);
         expectSameRecords(
                 requestInvoicesOnDate(asFirstAdmin(), clinicId, "2026-06-01"),
                 requestInvoicesOnDate(customerServiceStaff, clinicId, "2026-06-01"));
+    }
+
+    @Test
+    void list_has_no_invoices_refunded_at_another_clinic() {
+        // given
+        var otherClinicId = createUniqueClinic();
+        var refundedAtOtherClinic = paidInCash(otherClinicId, 200_000);
+        clock.advance(Duration.ofDays(1));
+        refund(
+                asNewStaffMember("CUSTOMER_SERVICE_STAFF", otherClinicId),
+                refundedAtOtherClinic,
+                "Medicine returned unopened",
+                "CASH");
+
+        // when
+        var response = requestInvoicesOnDate(asFirstAdmin(), clinicId, "2026-06-02");
+        var otherResponse = requestInvoicesOnDate(asFirstAdmin(), otherClinicId, "2026-06-02");
+
+        // then
+        expectRecords(response);
+        expectRecords(otherResponse, refundedAtOtherClinic);
     }
 
     @Test
@@ -254,7 +295,7 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
         var response = requestInvoicesOnDate(asFirstAdmin(), clinicId, "2026-06-01");
 
         // then
-        expectInvoices(response, paid);
+        expectRecords(response, paid);
     }
 
     @Test
@@ -295,21 +336,8 @@ class ListInvoicesOfADayTest extends WithUnpaidInvoice {
     }
 
     /** Signs in a new staff member of the Clinic now: a client from before the clock moved may have expired. */
-    private RestTestClient asCustomerServiceStaff() {
+    private RestTestClient asStaffSignedInNow() {
         return asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
-    }
-
-    /** Fails the test unless the list has exactly these Invoices, in this order. */
-    private static RestTestClient.BodyContentSpec expectInvoices(ResponseSpec response, UUID... invoiceIds) {
-        var body = response.expectStatus()
-                .isOk()
-                .expectBody()
-                .jsonPath("$.length()")
-                .isEqualTo(invoiceIds.length);
-        for (var i = 0; i < invoiceIds.length; i++) {
-            body.jsonPath("$[" + i + "].id").isEqualTo(invoiceIds[i].toString());
-        }
-        return body;
     }
 
     /** By Payment Method, what the listed Invoices paid on this date add up to, less those refunded on it. */

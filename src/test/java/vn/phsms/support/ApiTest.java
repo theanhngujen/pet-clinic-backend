@@ -462,6 +462,19 @@ public abstract class ApiTest {
         response.expectStatus().isOk().expectBody().json(records, JsonCompareMode.STRICT);
     }
 
+    /** Fails the test unless the list has exactly the records with these ids, in this order. */
+    protected static RestTestClient.BodyContentSpec expectRecords(ResponseSpec response, UUID... ids) {
+        var body = response.expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.length()")
+                .isEqualTo(ids.length);
+        for (var i = 0; i < ids.length; i++) {
+            body.jsonPath("$[" + i + "].id").isEqualTo(ids[i].toString());
+        }
+        return body;
+    }
+
     /** The part of a sign-in response the helpers need. */
     private record AccessToken(String accessToken) {}
 
