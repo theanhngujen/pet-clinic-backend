@@ -16,6 +16,7 @@ import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.staff.StaffApi.STAFF;
 import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.vaccinate;
+import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
@@ -291,13 +292,22 @@ public abstract class ApiTest {
 
     /** Gives this Pet the Vaccine now, at a new walk-in Visit at this Clinic. */
     protected void vaccinateAt(UUID vaccinatingClinicId, UUID petId, UUID givenVaccineId) {
-        var veterinarian = createStaffMember("VETERINARIAN", vaccinatingClinicId);
+        var visit = startVisitWithItsVeterinarian(vaccinatingClinicId, petId);
+        vaccinate(visit.veterinarian(), visit.id(), givenVaccineId);
+    }
+
+    /** Starts a walk-in Visit of this Pet at this Clinic whose Veterinarian wrote an Internal Note. */
+    protected void startVisitWithInternalNote(UUID visitedClinicId, UUID petId) {
+        var visit = startVisitWithItsVeterinarian(visitedClinicId, petId);
+        writeMedicalRecord(visit.veterinarian(), visit.id(), "Otitis externa", 0);
+    }
+
+    /** Starts a walk-in Visit of this Pet at this Clinic, with new staff members, and signs its Veterinarian in. */
+    private StartedVisit startVisitWithItsVeterinarian(UUID visitedClinicId, UUID petId) {
+        var veterinarian = createStaffMember("VETERINARIAN", visitedClinicId);
         var visitId = startVisit(
-                asNewStaffMember("CUSTOMER_SERVICE_STAFF", vaccinatingClinicId),
-                vaccinatingClinicId,
-                petId,
-                veterinarian.id());
-        vaccinate(signedIn(signIn(veterinarian.username(), veterinarian.password())), visitId, givenVaccineId);
+                asNewStaffMember("CUSTOMER_SERVICE_STAFF", visitedClinicId), visitedClinicId, petId, veterinarian.id());
+        return new StartedVisit(visitId, signedIn(signIn(veterinarian.username(), veterinarian.password())));
     }
 
     /**
@@ -416,6 +426,9 @@ public abstract class ApiTest {
 
     /** The part of a sign-in response the helpers need. */
     private record AccessToken(String accessToken) {}
+
+    /** A Visit and a client signed in as its Veterinarian. */
+    private record StartedVisit(UUID id, RestTestClient veterinarian) {}
 
     /** The id and version of a created record. */
     private record Versioned(UUID id, long version) {}

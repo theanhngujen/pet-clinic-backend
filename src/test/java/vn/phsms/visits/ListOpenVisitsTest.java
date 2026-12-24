@@ -3,7 +3,6 @@ package vn.phsms.visits;
 import static vn.phsms.clinics.ClinicsApi.requestDeactivateClinic;
 import static vn.phsms.visits.VisitsApi.requestOpenVisits;
 import static vn.phsms.visits.VisitsApi.startVisit;
-import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 
 import java.time.Duration;
 import java.util.UUID;
@@ -89,9 +88,9 @@ class ListOpenVisitsTest extends ApiTest {
     @Test
     void admin_lists_the_open_visits_of_every_clinic_with_internal_notes_as_its_staff_do() {
         // given
-        startVisitWithInternalNote(clinicId);
+        startVisitWithInternalNote(clinicId, petId);
         var otherClinicId = createUniqueClinic();
-        startVisitWithInternalNote(otherClinicId);
+        startVisitWithInternalNote(otherClinicId, petId);
 
         // when
         var openVisits = requestOpenVisits(asFirstAdmin(), clinicId);
@@ -143,14 +142,5 @@ class ListOpenVisitsTest extends ApiTest {
 
         // then
         expectForbidden(response);
-    }
-
-    /** Starts a walk-in Visit of the Pet at this Clinic whose Veterinarian wrote an Internal Note. */
-    private void startVisitWithInternalNote(UUID visitedClinicId) {
-        var veterinarian = createStaffMember("VETERINARIAN", visitedClinicId);
-        var visitId = startVisit(
-                asNewStaffMember("CUSTOMER_SERVICE_STAFF", visitedClinicId), visitedClinicId, petId, veterinarian.id());
-        writeMedicalRecord(
-                signedIn(signIn(veterinarian.username(), veterinarian.password())), visitId, "Otitis externa", 0);
     }
 }

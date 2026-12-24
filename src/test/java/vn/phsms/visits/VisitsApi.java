@@ -54,6 +54,14 @@ public final class VisitsApi {
         return staffMember.get().uri(CLINIC_VISITS + "/open", clinicId).exchange();
     }
 
+    /** Reads the Visits of a Clinic that started on this date. */
+    public static ResponseSpec requestVisitsOnDate(RestTestClient staffMember, UUID clinicId, String date) {
+        return staffMember
+                .get()
+                .uri(CLINIC_VISITS + "?date={date}", clinicId, date)
+                .exchange();
+    }
+
     static ResponseSpec requestRecordWeight(RestTestClient staffMember, UUID visitId, double weightKg, long version) {
         return requestRecordWeight(staffMember, visitId, Map.of("weightKg", weightKg, "version", version));
     }

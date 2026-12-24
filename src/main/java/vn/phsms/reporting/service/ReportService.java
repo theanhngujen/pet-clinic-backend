@@ -3,6 +3,7 @@ package vn.phsms.reporting.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -134,9 +135,9 @@ public class ReportService {
         }
     }
 
-    /** The first instant of this date at the Clinics. */
+    /** The first instant of this date at the Clinics, as a type the JDBC driver takes. */
     private static OffsetDateTime startOf(LocalDate date) {
-        return date.atStartOfDay(ClinicTime.ZONE).toOffsetDateTime();
+        return ClinicTime.startOf(date).atOffset(ZoneOffset.UTC);
     }
 
     /**
