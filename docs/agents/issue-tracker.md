@@ -35,21 +35,10 @@ Before showing the tickets of a spec to the user, match each user story and each
 
 ## When a skill says "fetch the relevant ticket"
 
-1. Read it with `gh issue view <n> --json number,title,body,labels,comments,state,closedByPullRequestsReferences`. When it is closed, name the pull request that closed it and stop before any work.
-2. List its open blockers: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. The ticket builds on what they add.
-3. Find open tickets with work that is not on `main` yet, on local and remote branches:
-
-   ```bash
-   git fetch origin
-   # Squash merging leaves the commits of a merged branch off main, so its head is left out too.
-   merged=$(gh pr list --state merged --limit 1000 --json headRefOid --jq '.[].headRefOid')
-   for n in $(gh issue list --state open --limit 200 --json number --jq '.[].number'); do
-     git log --ignore-missing --branches --remotes --not origin/main $merged -E --grep="#$n([^0-9]|\$)" --format="#$n %h %D %s"
-   done
-   ```
-
-   When this ticket is among them, ask the user whether to continue that branch before any work. For another one, compare `git diff --name-only origin/main...<branch>` with the files this ticket will change, and name the branch and the shared files with the trace of step 7, so the user can choose which lands first.
-4. List the open tickets it blocks: `gh api repos/<owner>/<repo>/issues/<n>/dependencies/blocking --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'`. They build on what this ticket adds: read their acceptance criteria and note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another ticket** says.
+1. Run `scripts/ticket-status.sh <n>` (Git Bash). It prints the ticket, its open blockers, the work of open tickets that is not on `main` yet, the acceptance criteria of the open tickets it blocks, and the Domain rules of its parent spec.
+2. When the ticket is closed, name the pull request that closed it and stop before any work.
+3. When this ticket has unmerged work, ask the user whether to continue that branch before any work. For another ticket with such work, compare `git diff --name-only origin/main...<branch>` with the files this ticket will change, and name the branch and the shared files with the trace of step 7, so the user can choose which lands first.
+4. In the criteria of the tickets it blocks, note each field or endpoint of this ticket they will read. A need this ticket's design leaves out goes to that ticket's criteria, as **When the work leaves something for another ticket** says.
 5. Trace every acceptance criterion to the endpoint that shows it, built by this ticket or a closed one, for the role that performs it. A criterion that names several states or roles is traced for each of them. Trace the same way each Domain rule of the parent spec that names a record this ticket creates or changes, including what a later correction of that record does to it. When two criteria divide a group between them, such as Customers who get a push notification and Customers whom staff phone, trace those who are in neither, including those who change sides later.
 6. List each value the ticket leaves open, such as whose records a list shows, how many days "near" is and at what time a job runs, with your choice and its reason. Ask the user first only when no convention or decision settles it.
 7. Post the trace to the user before the first file edit, together with the choices of step 6, the open blockers, the unmerged work of step 3 and the needs of the tickets it blocks. It has one row per criterion:
@@ -62,7 +51,7 @@ Before showing the tickets of a spec to the user, match each user story and each
 
 Settle it before opening the pull request:
 
-- An open ticket covers it: add it to that ticket's acceptance criteria, naming the endpoint or field it builds on.
+- An open ticket covers it: add it to that ticket's acceptance criteria, naming the endpoint or field it builds on. Write the criterion as the scenario that must hold, with its order of events when it is a race. A fix you have in mind follows it as "Possible fix, not proven".
 - No open ticket covers it, and the spec or this ticket asks for it: create a sub-issue of the spec labelled `needs-triage`, and name its number in the pull request where the gap is described.
 
 ## Wayfinding operations
