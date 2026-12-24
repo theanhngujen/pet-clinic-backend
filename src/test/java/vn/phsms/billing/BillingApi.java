@@ -18,12 +18,21 @@ public final class BillingApi {
     static final String INVOICE_OF_VISIT = "/api/v1/visits/{id}/invoice";
     static final String INVOICE = "/api/v1/invoices/{id}";
 
+    static final String CLINIC_INVOICES = "/api/v1/clinics/{id}/invoices";
+
     static final String OWN_INVOICES = "/api/v1/customers/me/invoices";
 
     private BillingApi() {}
 
     static ResponseSpec requestInvoiceOfVisit(RestTestClient staffMember, UUID visitId) {
         return staffMember.get().uri(INVOICE_OF_VISIT, visitId).exchange();
+    }
+
+    /** Reads the Invoices of a Clinic that were paid or refunded on this date. */
+    public static ResponseSpec requestInvoicesOnDate(RestTestClient client, UUID clinicId, String date) {
+        return client.get()
+                .uri(CLINIC_INVOICES + "?date={date}", clinicId, date)
+                .exchange();
     }
 
     /** Waits for the Invoice of a Visit that was just completed, failing the test if it is never issued. */

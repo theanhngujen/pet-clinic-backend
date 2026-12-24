@@ -1,6 +1,9 @@
 package vn.phsms.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.billing.BillingApi.awaitInvoiceOfVisit;
+import static vn.phsms.billing.BillingApi.payByBankTransfer;
+import static vn.phsms.billing.BillingApi.payInCash;
 import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
@@ -14,6 +17,9 @@ import static vn.phsms.customers.CustomersApi.createCustomer;
 import static vn.phsms.customers.PetsApi.addPetOfCustomer;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.staff.StaffApi.STAFF;
+import static vn.phsms.visits.VisitsApi.addService;
+import static vn.phsms.visits.VisitsApi.completeVisit;
+import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
@@ -308,6 +314,38 @@ public abstract class ApiTest {
         var visitId = startVisit(
                 asNewStaffMember("CUSTOMER_SERVICE_STAFF", visitedClinicId), visitedClinicId, petId, veterinarian.id());
         return new StartedVisit(visitId, signedIn(signIn(veterinarian.username(), veterinarian.password())));
+    }
+
+    /** Completes a walk-in Visit at this Clinic with one Service at this price and returns the id of its Invoice. */
+    protected UUID unpaidInvoice(UUID clinicId, long total) {
+        var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+        var visitId = startVisit(
+                customerServiceStaff,
+                clinicId,
+                addPetOfNewCustomer(customerServiceStaff),
+                createStaffMember("VETERINARIAN", clinicId).id());
+        var service = fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), total);
+        addService(
+                customerServiceStaff,
+                visitId,
+                createService(asFirstAdmin(), service).id());
+        recordWeight(customerServiceStaff, visitId, 4.35);
+        completeVisit(customerServiceStaff, visitId);
+        return awaitInvoiceOfVisit(customerServiceStaff, visitId).id();
+    }
+
+    /** Issues an Invoice as {@link #unpaidInvoice} does, paid now in cash, and returns its id. */
+    protected UUID paidInCash(UUID clinicId, long total) {
+        var invoiceId = unpaidInvoice(clinicId, total);
+        payInCash(asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId), invoiceId, total);
+        return invoiceId;
+    }
+
+    /** Issues an Invoice as {@link #unpaidInvoice} does, paid now by bank transfer, and returns its id. */
+    protected UUID paidByBankTransfer(UUID clinicId, long total) {
+        var invoiceId = unpaidInvoice(clinicId, total);
+        payByBankTransfer(asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId), invoiceId, api, payOs);
+        return invoiceId;
     }
 
     /**

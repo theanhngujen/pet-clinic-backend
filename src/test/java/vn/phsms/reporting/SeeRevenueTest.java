@@ -1,20 +1,10 @@
 package vn.phsms.reporting;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static vn.phsms.billing.BillingApi.awaitInvoiceOfVisit;
-import static vn.phsms.billing.BillingApi.payByBankTransfer;
-import static vn.phsms.billing.BillingApi.payInCash;
 import static vn.phsms.billing.BillingApi.refund;
-import static vn.phsms.catalog.CatalogApi.createService;
-import static vn.phsms.catalog.CatalogApi.fixedPriceService;
-import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.reporting.ReportsApi.requestRevenue;
-import static vn.phsms.visits.VisitsApi.addService;
-import static vn.phsms.visits.VisitsApi.completeVisit;
-import static vn.phsms.visits.VisitsApi.recordWeight;
-import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Instant;
 import java.util.List;
@@ -157,36 +147,6 @@ class SeeRevenueTest extends ApiTest {
 
         // then
         expectRefused(response, 400, "date-range-ends-before-start");
-    }
-
-    /** Completes a walk-in Visit at this Clinic with one Service at this price and returns the id of its Invoice. */
-    private UUID unpaidInvoice(UUID ofClinicId, long total) {
-        var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", ofClinicId);
-        var visitId = startVisit(
-                customerServiceStaff,
-                ofClinicId,
-                addPetOfNewCustomer(customerServiceStaff),
-                createStaffMember("VETERINARIAN", ofClinicId).id());
-        var service = fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), total);
-        addService(
-                customerServiceStaff,
-                visitId,
-                createService(asFirstAdmin(), service).id());
-        recordWeight(customerServiceStaff, visitId, 4.35);
-        completeVisit(customerServiceStaff, visitId);
-        return awaitInvoiceOfVisit(customerServiceStaff, visitId).id();
-    }
-
-    private UUID paidInCash(UUID ofClinicId, long total) {
-        var invoiceId = unpaidInvoice(ofClinicId, total);
-        payInCash(asNewStaffMember("CUSTOMER_SERVICE_STAFF", ofClinicId), invoiceId, total);
-        return invoiceId;
-    }
-
-    private UUID paidByBankTransfer(UUID ofClinicId, long total) {
-        var invoiceId = unpaidInvoice(ofClinicId, total);
-        payByBankTransfer(asNewStaffMember("CUSTOMER_SERVICE_STAFF", ofClinicId), invoiceId, api, payOs);
-        return invoiceId;
     }
 
     /**
