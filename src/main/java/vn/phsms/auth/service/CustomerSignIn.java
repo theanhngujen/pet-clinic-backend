@@ -45,7 +45,7 @@ public class CustomerSignIn {
                         "invalid-firebase-token", HttpStatus.UNAUTHORIZED, "The Firebase ID token is not valid"));
         var customerAccountId = customers.customerAccountIdFor(phoneNumber);
         log.info("Customer Account {} signed in", customerAccountId);
-        return issue(customerAccountId, signIns.startOfCustomer(customerAccountId));
+        return issue(customerAccountId, signIns.startForCustomer(customerAccountId));
     }
 
     /**

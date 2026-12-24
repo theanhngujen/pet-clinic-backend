@@ -35,7 +35,7 @@ public class StaffSignIn {
         var staffMember = staff.authenticate(username, password)
                 .orElseThrow(() -> new DomainException(
                         "invalid-credentials", HttpStatus.UNAUTHORIZED, "The username or password is incorrect"));
-        var refreshToken = signIns.startOfStaffMember(staffMember, startedAt);
+        var refreshToken = signIns.startForStaffMember(staffMember, startedAt);
         if (refreshToken.isEmpty()) {
             // An Admin changed the staff member meanwhile, perhaps their password: check it again.
             return signIn(username, password);

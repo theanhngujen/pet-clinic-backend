@@ -51,7 +51,7 @@ class SignInService {
 
     /** Starts a Sign-In of this Customer Account in the mobile app and returns its first refresh token. */
     @Transactional
-    public String startOfCustomer(UUID customerAccountId) {
+    public String startForCustomer(UUID customerAccountId) {
         return start(App.MOBILE, customerAccountId, clock.instant());
     }
 
@@ -64,7 +64,7 @@ class SignInService {
      * while it is saved: the change came first and is seen here, or it waits and its revocation finds the Sign-In.
      */
     @Transactional
-    public Optional<String> startOfStaffMember(ActiveStaffMember staffMember, Instant startedAt) {
+    public Optional<String> startForStaffMember(ActiveStaffMember staffMember, Instant startedAt) {
         if (!staff.holdUnchanged(staffMember)) {
             return Optional.empty();
         }

@@ -4,8 +4,8 @@ import static vn.phsms.auth.AuthApi.CUSTOMER_SIGN_OUT;
 import static vn.phsms.auth.AuthApi.REFRESH_TOKEN_COOKIE;
 import static vn.phsms.auth.AuthApi.STAFF_AUTH;
 import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
+import static vn.phsms.auth.AuthApi.customerRefreshTokenOrNone;
 import static vn.phsms.auth.AuthApi.customerTokensIn;
-import static vn.phsms.auth.AuthApi.refreshTokenOrNone;
 import static vn.phsms.auth.AuthApi.requestCustomerRefresh;
 import static vn.phsms.auth.AuthApi.requestCustomerSignOut;
 import static vn.phsms.auth.AuthApi.requestStaffRefresh;
@@ -217,7 +217,7 @@ class SignOutTest extends WithSignIns {
             return "";
         });
         for (var refresh = 0; refresh < 8; refresh++) {
-            requests.add(() -> refreshTokenOrNone(requestCustomerRefresh(api, customer.refreshToken())));
+            requests.add(() -> customerRefreshTokenOrNone(requestCustomerRefresh(api, customer.refreshToken())));
         }
 
         // when
@@ -225,11 +225,7 @@ class SignOutTest extends WithSignIns {
 
         // then
         expectRefused(requestCustomerRefresh(api, customer.refreshToken()), 401, "invalid-refresh-token");
-        for (var refreshToken : answers) {
-            if (!refreshToken.isEmpty()) {
-                expectRefused(requestCustomerRefresh(api, refreshToken), 401, "invalid-refresh-token");
-            }
-        }
+        expectNoneWorks(answers, refreshToken -> requestCustomerRefresh(api, refreshToken));
     }
 
     private static void expectCookieRemoved(ResponseSpec response) {

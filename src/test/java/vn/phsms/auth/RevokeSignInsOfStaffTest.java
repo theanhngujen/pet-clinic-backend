@@ -4,6 +4,7 @@ import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static vn.phsms.auth.AuthApi.requestStaffRefresh;
+import static vn.phsms.auth.AuthApi.staffRefreshTokenOrNone;
 import static vn.phsms.auth.AuthApi.staffTokensIn;
 import static vn.phsms.staff.StaffApi.requestDeactivateStaffMember;
 import static vn.phsms.staff.StaffApi.requestResetStaffPassword;
@@ -23,7 +24,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.phsms.staff.StaffPasswordReset;
 
@@ -56,6 +56,21 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         awaitRevoked(device.refreshToken());
         expectRefused(requestStaffRefresh(api, otherDevice.refreshToken()), 401, "invalid-refresh-token");
         requestStaffRefresh(api, somebodyElse.refreshToken()).expectStatus().isOk();
+    }
+
+    @Test
+    void sign_in_with_the_new_password_stays_alive_when_the_ones_before_the_reset_are_revoked() {
+        // given
+        var before = signInStaffMemberOnDevice(staffMember);
+        clock.advance(Duration.ofSeconds(1));
+
+        // when
+        resetPassword();
+        var after = staffTokensIn(requestSignIn(api, staffMember.username(), NEW_PASSWORD));
+
+        // then
+        awaitRevoked(before.refreshToken());
+        requestStaffRefresh(api, after.refreshToken()).expectStatus().isOk();
     }
 
     /** Published by the test: the API cannot be made to deliver an event late, or twice. */
@@ -105,7 +120,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         var device = signInStaffMemberOnDevice(staffMember);
         clock.advance(Duration.ofSeconds(1));
         var requests = new ArrayList<Callable<String>>(
-                nCopies(8, () -> refreshTokenOrNone(requestStaffRefresh(api, device.refreshToken()))));
+                nCopies(8, () -> staffRefreshTokenOrNone(requestStaffRefresh(api, device.refreshToken()))));
         requests.add(() -> {
             resetPassword();
             return "";
@@ -116,7 +131,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
 
         // then
         awaitRevoked(device.refreshToken());
-        expectNoneWorks(refreshTokens);
+        expectNoneWorks(refreshTokens, refreshToken -> requestStaffRefresh(api, refreshToken));
     }
 
     /**
@@ -133,7 +148,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
             var startsAfter = Duration.ofMillis(delay * 15L);
             requests.add(() -> {
                 Thread.sleep(startsAfter);
-                return refreshTokenOrNone(requestSignIn(api, staffMember.username(), staffMember.password()));
+                return staffRefreshTokenOrNone(requestSignIn(api, staffMember.username(), staffMember.password()));
             });
         }
         requests.add(() -> {
@@ -147,7 +162,7 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
 
         // then
         awaitRevoked(before.refreshToken());
-        expectNoneWorks(refreshTokens);
+        expectNoneWorks(refreshTokens, refreshToken -> requestStaffRefresh(api, refreshToken));
     }
 
     /** Runs the clock at the speed of the real one during these requests. */
@@ -170,12 +185,6 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         }
     }
 
-    private static String refreshTokenOrNone(ResponseSpec response) {
-        return response.returnResult(String.class).getStatus().is2xxSuccessful()
-                ? staffTokensIn(response).refreshToken()
-                : "";
-    }
-
     private void resetPassword() {
         requestResetStaffPassword(admin, staffMember.id(), NEW_PASSWORD)
                 .expectStatus()
@@ -186,13 +195,5 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
     private void awaitRevoked(String refreshToken) {
         await().untilAsserted(
                         () -> expectRefused(requestStaffRefresh(api, refreshToken), 401, "invalid-refresh-token"));
-    }
-
-    private void expectNoneWorks(Iterable<String> refreshTokens) {
-        for (var refreshToken : refreshTokens) {
-            if (!refreshToken.isEmpty()) {
-                expectRefused(requestStaffRefresh(api, refreshToken), 401, "invalid-refresh-token");
-            }
-        }
     }
 }
