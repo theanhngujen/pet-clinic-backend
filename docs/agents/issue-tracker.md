@@ -47,6 +47,12 @@ Before showing the tickets of a spec to the user, match each user story and each
    |---|---|---|---|
    | A CheckedIn Appointment blocks its Pet's Time Slot | `POST /api/v1/customers/me/appointments` | Customer | nothing reaches CheckedIn before #19 |
 
+## Before opening the pull request
+
+1. Call the Skill tool with `mattpocock-skills:code-review` against `origin/main`, however the ticket was started, and fix what it finds.
+2. Run `verify`.
+3. Name in the pull request each finding left unfixed, with the reason.
+
 ## When the work leaves something for another ticket
 
 Settle it before opening the pull request:
