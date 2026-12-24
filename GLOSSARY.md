@@ -67,7 +67,7 @@ An Appointment still Booked 30 minutes after its Time Slot started.
 _Avoid_: Missed appointment, absence
 
 **Visit**:
-One occasion on which a Pet is actually present at a Clinic. It starts at Appointment check-in, or directly for a walk-in or an Emergency Visit. Its states are Open and Completed.
+One occasion on which a Pet is actually present at a Clinic, overnight stays included. It starts at Appointment check-in, or directly for a walk-in or an Emergency Visit. Its states are Open and Completed.
 _Avoid_: Encounter, session, consultation
 
 **Emergency Visit**:
@@ -77,7 +77,7 @@ _Avoid_: Urgent appointment, walk-in
 ## Services and pricing
 
 **Service Category**:
-A broad group a Customer picks when booking, such as medical treatment, vaccination, or grooming.
+A broad group picked when booking, such as medical treatment, vaccination, or grooming. An Admin may leave the booking of one to staff only, as for surgery.
 _Avoid_: Department, service type
 
 **Service**:
@@ -99,7 +99,7 @@ The clinical record of a Visit: weight, symptoms, diagnosis, treatment plan, and
 _Avoid_: Chart, case file
 
 **Addendum**:
-A timestamped note a Veterinarian adds to a locked Medical Record; the only way to correct one.
+A timestamped note a Veterinarian adds to a locked Medical Record; the only way to correct one, or a Surgery of its Visit.
 _Avoid_: Edit, correction
 
 **Internal Note**:
@@ -159,13 +159,17 @@ _Avoid_: Income, turnover, sales
 ## Export and surgery (phase 2)
 
 **Microchip**:
-A permanent 15-digit ISO identifier implanted in a Pet through a Service in a Visit.
+A permanent 15-digit ISO identifier that a Pet carries, implanted through a Service in a Visit, or implanted elsewhere and read by staff. A Pet has at most one, and no two active Pets share one.
 _Avoid_: Chip ID, tag
 
 **Health Certificate**:
-A document with an expiry date, issued by a Veterinarian in a Visit, stating a Pet is fit for export.
-_Avoid_: Health paper, export paper
+A document with an expiry date, issued by a Veterinarian in a Visit, stating that the Pet was examined and is healthy enough for export. It is not the official export certificate, which only the state veterinary authority issues. It never changes once issued: a wrong one is revoked with a reason.
+_Avoid_: Health paper, export paper, quarantine certificate
 
 **Anesthesia Consent**:
-A Customer's acceptance of anesthesia risk before a surgical Service.
+A Customer's acceptance, signed on paper, of the risk of anesthesia before a Service that requires it, surgical or not. One covers a whole Visit. Only a Veterinarian may go on without one, with a reason.
 _Avoid_: Waiver, agreement
+
+**Surgery**:
+The record of one operation on a Pet during a Visit: who operated and when, the anesthetic, what was done, and the aftercare for the Customer to follow at home.
+_Avoid_: Surgical operation, surgical procedure
