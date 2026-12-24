@@ -9,16 +9,20 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Role;
+import vn.phsms.staff.StaffMemberDeactivated;
+import vn.phsms.staff.StaffPasswordReset;
 import vn.phsms.staff.entity.StaffMember;
 import vn.phsms.staff.repository.StaffMemberRepository;
 
@@ -33,15 +37,21 @@ public class StaffService {
     private final StaffMemberRepository staffMembers;
     private final ClinicsFacade clinics;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
     /** Checked when the username is unknown, so a wrong username takes as long as a wrong password. */
     private final String unknownUsernameHash;
 
     StaffService(
-            StaffMemberRepository staffMembers, ClinicsFacade clinics, PasswordEncoder passwordEncoder, Clock clock) {
+            StaffMemberRepository staffMembers,
+            ClinicsFacade clinics,
+            PasswordEncoder passwordEncoder,
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.staffMembers = staffMembers;
         this.clinics = clinics;
         this.passwordEncoder = passwordEncoder;
+        this.events = events;
         this.clock = clock;
         this.unknownUsernameHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -60,6 +70,18 @@ public class StaffService {
     @Transactional(readOnly = true)
     public Optional<StaffMember> findById(UUID id) {
         return staffMembers.findById(id);
+    }
+
+    /**
+     * Whether this is still the version of this staff member. If so, it stays so until the transaction of the caller
+     * ends.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean holdAtVersion(UUID id, long version) {
+        return staffMembers
+                .findHeldById(id)
+                .filter(held -> held.savedVersion() == version)
+                .isPresent();
     }
 
     /** Creates a Veterinarian or Customer Service Staff member of one Clinic. */
@@ -137,22 +159,29 @@ public class StaffService {
         return moved;
     }
 
-    /** Deactivates a staff member: they can no longer sign in, and their access tokens stop working at once. */
+    /**
+     * Deactivates a staff member and publishes {@link StaffMemberDeactivated}: they can no longer sign in, and their
+     * access tokens stop working at once.
+     */
     @Transactional
     public StaffMember deactivate(UUID id) {
         var staffMember = get(id);
         staffMember.deactivate();
         var deactivated = staffMembers.saveAndFlush(staffMember);
+        events.publishEvent(new StaffMemberDeactivated(id));
         log.info("Deactivated staff member {}", id);
         return deactivated;
     }
 
-    /** Gives a staff member a new password; the old one stops working. */
+    /** Gives a staff member a new password and publishes {@link StaffPasswordReset}; the old one stops working. */
     @Transactional
     public void resetPassword(UUID id, String newPassword) {
-        var staffMember = get(id);
+        // Locked before the time is taken, so every Sign-In with the old password is saved by then and began earlier.
+        var staffMember = staffMembers.findLockedById(id).orElseThrow(() -> staffMemberNotFound(id));
+        var resetAt = clock.instant();
         staffMember.resetPassword(newPassword, passwordEncoder);
         staffMembers.save(staffMember);
+        events.publishEvent(new StaffPasswordReset(id, resetAt));
         log.info("Reset the password of staff member {}", id);
     }
 

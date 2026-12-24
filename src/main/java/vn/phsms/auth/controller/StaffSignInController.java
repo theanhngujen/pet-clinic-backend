@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.Cookie;
 import jakarta.validation.Valid;
+import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -47,19 +48,44 @@ class StaffSignInController {
                     @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false)
                     @Nullable
                     Cookie refreshToken) {
-        return toResponse(staffSignIn.refresh(refreshToken == null ? null : refreshToken.getValue()));
+        return toResponse(staffSignIn.refresh(valueOf(refreshToken)));
+    }
+
+    /**
+     * Signs the staff member out of this device and removes the cookie. It succeeds as well when there is no cookie or
+     * its refresh token does not work.
+     */
+    @PostMapping("/sign-out")
+    ResponseEntity<Void> signOut(
+            @Parameter(schema = @Schema(type = "string"))
+                    @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false)
+                    @Nullable
+                    Cookie refreshToken) {
+        staffSignIn.signOut(valueOf(refreshToken));
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO))
+                .build();
+    }
+
+    private static @Nullable String valueOf(@Nullable Cookie refreshToken) {
+        return refreshToken == null ? null : refreshToken.getValue();
     }
 
     private static ResponseEntity<AccessTokenResponse> toResponse(IssuedTokens tokens) {
-        var cookie = ResponseCookie.from(REFRESH_TOKEN_COOKIE, tokens.refreshToken())
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie(tokens.refreshToken(), RefreshToken.LIFETIME))
+                .body(tokens.accessToken());
+    }
+
+    /** The cookie with this refresh token. A browser removes one with no time left, given the same name and path. */
+    private static String cookie(String refreshToken, Duration timeLeft) {
+        return ResponseCookie.from(REFRESH_TOKEN_COOKIE, refreshToken)
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Strict")
                 .path(STAFF_AUTH)
-                .maxAge(RefreshToken.LIFETIME)
-                .build();
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                .body(tokens.accessToken());
+                .maxAge(timeLeft)
+                .build()
+                .toString();
     }
 }

@@ -2,6 +2,7 @@ package vn.phsms.auth.service;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,8 @@ import vn.phsms.auth.repository.RefreshTokenRepository;
 import vn.phsms.auth.repository.SignInRepository;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Pepper;
+import vn.phsms.staff.ActiveStaffMember;
+import vn.phsms.staff.StaffFacade;
 
 /** The Sign-Ins and the refresh tokens that keep them alive (ADR 0006). */
 @Service
@@ -28,22 +31,48 @@ class SignInService {
 
     private final SignInRepository signIns;
     private final RefreshTokenRepository refreshTokens;
+    private final StaffFacade staff;
     private final Pepper pepper;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    SignInService(SignInRepository signIns, RefreshTokenRepository refreshTokens, Pepper pepper, Clock clock) {
+    SignInService(
+            SignInRepository signIns,
+            RefreshTokenRepository refreshTokens,
+            StaffFacade staff,
+            Pepper pepper,
+            Clock clock) {
         this.signIns = signIns;
         this.refreshTokens = refreshTokens;
+        this.staff = staff;
         this.pepper = pepper;
         this.clock = clock;
     }
 
-    /** Starts a Sign-In of this person in this app and returns its first refresh token. */
+    /** Starts a Sign-In of this Customer Account in the mobile app and returns its first refresh token. */
     @Transactional
-    public String start(App app, UUID personId) {
-        var signIn = signIns.save(SignIn.start(app, personId, clock.instant()));
-        return issueTokenOf(signIn);
+    public String startForCustomer(UUID customerAccountId) {
+        return start(App.MOBILE, customerAccountId, clock.instant());
+    }
+
+    /**
+     * Starts a Sign-In of this staff member in the web app and returns its first refresh token, or returns empty when
+     * they changed since their password was checked. {@code startedAt} is a time before that check.
+     *
+     * <p>Checking a password is slow, so an Admin may reset it or deactivate the staff member meanwhile. Their Sign-Ins
+     * are revoked once, right after that, and one saved later would stay alive. So the staff member is held unchanged
+     * while it is saved: the change came first and is seen here, or it waits and its revocation finds the Sign-In.
+     */
+    @Transactional
+    public Optional<String> startForStaffMember(ActiveStaffMember staffMember, Instant startedAt) {
+        if (!staff.holdUnchanged(staffMember)) {
+            return Optional.empty();
+        }
+        return Optional.of(start(App.WEB, staffMember.id(), startedAt));
+    }
+
+    private String start(App app, UUID personId, Instant startedAt) {
+        return issueTokenOf(signIns.save(SignIn.start(app, personId, startedAt)));
     }
 
     /**
@@ -79,6 +108,40 @@ class SignInService {
                 yield Optional.empty();
             }
         };
+    }
+
+    /**
+     * Ends the Sign-In of this refresh token of this app, also when the token is spent or expired. Does nothing when
+     * there is no token or it is unknown. A refresh at the same time needs no lock: the token it hands out belongs to
+     * the same Sign-In.
+     */
+    @Transactional
+    public void signOut(App app, @Nullable String refreshToken) {
+        if (refreshToken == null) {
+            return;
+        }
+        refreshTokens
+                .findByTokenHash(pepper.hash(refreshToken))
+                .map(token -> signIns.findById(token.signInId()).orElseThrow())
+                .filter(signIn -> signIn.app() == app)
+                .ifPresent(signIn -> {
+                    signIn.revoke(clock.instant());
+                    log.info("{} signed out of Sign-In {}", signIn.personId(), signIn.id());
+                });
+    }
+
+    /** Revokes every Sign-In of this staff member that began before {@code end}. */
+    @Transactional
+    public void revokeStartedBefore(UUID staffMemberId, Instant end) {
+        var revoked = signIns.revokeAllOfStartedBefore(staffMemberId, end, clock.instant());
+        log.info("Revoked {} Sign-Ins of staff member {} that began before {}", revoked, staffMemberId, end);
+    }
+
+    /** Revokes every Sign-In of this staff member. */
+    @Transactional
+    public void revokeAll(UUID staffMemberId) {
+        var revoked = signIns.revokeAllOf(staffMemberId, clock.instant());
+        log.info("Revoked {} Sign-Ins of staff member {}", revoked, staffMemberId);
     }
 
     /** The one answer to a refresh token that does not work, whatever the reason. */

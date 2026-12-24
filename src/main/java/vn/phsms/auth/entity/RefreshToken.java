@@ -47,6 +47,14 @@ public class RefreshToken {
         return new RefreshToken(signInId, tokenHash, now.plus(LIFETIME));
     }
 
+    /**
+     * The latest expiry of the refresh tokens that can be deleted at {@code now}. One first used right before it
+     * expired still works for the rest of its grace period.
+     */
+    public static Instant latestExpiryToDelete(Instant now) {
+        return now.minus(GRACE_PERIOD);
+    }
+
     /** Uses the token, which spends it if it was not spent yet. */
     public Use use(Instant now) {
         if (firstUsedAt != null && !now.isAfter(firstUsedAt.plus(GRACE_PERIOD))) {

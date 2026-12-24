@@ -29,6 +29,14 @@ public class StaffFacade {
     }
 
     /**
+     * Whether the staff member is still as they were read here, with the same password. If so, they stay so until the
+     * transaction of the caller ends: a change of them waits for it.
+     */
+    public boolean holdUnchanged(ActiveStaffMember staffMember) {
+        return staff.holdAtVersion(staffMember.id(), staffMember.version());
+    }
+
+    /**
      * Checks that this is an active Veterinarian of this Clinic. Fails with veterinarian-not-found otherwise, also for
      * a Veterinarian of another Clinic.
      */
@@ -43,6 +51,6 @@ public class StaffFacade {
 
     private static ActiveStaffMember toActiveStaffMember(StaffMember staffMember) {
         return new ActiveStaffMember(
-                staffMember.id(), staffMember.role(), staffMember.clinicId().orElse(null));
+                staffMember.id(), staffMember.role(), staffMember.clinicId().orElse(null), staffMember.savedVersion());
     }
 }

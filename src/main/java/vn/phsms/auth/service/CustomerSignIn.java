@@ -45,7 +45,7 @@ public class CustomerSignIn {
                         "invalid-firebase-token", HttpStatus.UNAUTHORIZED, "The Firebase ID token is not valid"));
         var customerAccountId = customers.customerAccountIdFor(phoneNumber);
         log.info("Customer Account {} signed in", customerAccountId);
-        return issue(customerAccountId, signIns.start(App.MOBILE, customerAccountId));
+        return issue(customerAccountId, signIns.startForCustomer(customerAccountId));
     }
 
     /**
@@ -54,6 +54,11 @@ public class CustomerSignIn {
     public IssuedTokens refresh(@Nullable String refreshToken) {
         var refreshed = signIns.refresh(App.MOBILE, refreshToken).orElseThrow(SignInService::invalidRefreshToken);
         return issue(refreshed.personId(), refreshed.refreshToken());
+    }
+
+    /** Signs a Customer out of the device with this refresh token, if there is one and it is known. */
+    public void signOut(@Nullable String refreshToken) {
+        signIns.signOut(App.MOBILE, refreshToken);
     }
 
     private IssuedTokens issue(UUID customerAccountId, String refreshToken) {

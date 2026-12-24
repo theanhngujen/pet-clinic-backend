@@ -16,4 +16,5 @@ A refresh token is replaced on every use, and using a spent one again is a sign 
 - The web app keeps its access token in memory only, and asks for a new one after a page reload.
 - A thief who uses a stolen token within 30 seconds of its owner is not detected.
 - A refresh token of a Sign-In that is already revoked is only refused. A thief who sends the stolen copy again cannot end the Sign-In its owner has started since.
+- Signing out ends the Sign-In of whichever of its refresh tokens is sent, also a spent one, and never the person's other Sign-Ins. An expired token is deleted within about an hour, and signing out with it then does nothing.
 - Access tokens are not revoked. After a sign-out, a password reset or a detected reuse they work until they expire, at most 15 minutes later. A deactivated staff member is refused at once, because every request reads the staff member again.

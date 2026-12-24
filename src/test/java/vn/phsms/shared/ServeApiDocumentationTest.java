@@ -1,6 +1,8 @@
 package vn.phsms.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.auth.AuthApi.STAFF_REFRESH;
+import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,10 +55,11 @@ class ServeApiDocumentationTest extends ApiTest {
     }
 
     /** The controller takes it as a servlet cookie, whose own fields would be documented otherwise. */
-    @Test
-    void refresh_token_cookie_of_the_web_app_is_documented_as_a_string() {
+    @ParameterizedTest
+    @ValueSource(strings = {STAFF_REFRESH, STAFF_SIGN_OUT})
+    void refresh_token_cookie_of_the_web_app_is_documented_as_a_string(String path) {
         // given
-        var cookie = "$.paths['/api/v1/auth/staff/refresh'].post.parameters[0]";
+        var cookie = "$.paths['" + path + "'].post.parameters[0]";
 
         // when
         var response = api.get().uri("/v3/api-docs").exchange();

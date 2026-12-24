@@ -37,12 +37,14 @@ import vn.phsms.auth.service.AccessTokens;
 @EnableMethodSecurity
 class SecurityConfiguration {
 
-    /** The endpoints that hand out access tokens, so they need none. */
-    private static final RequestMatcher HANDS_OUT_TOKENS = new OrRequestMatcher(Stream.of(
+    /** The endpoints that hand out access tokens, and those that sign out, also after the last one expired. */
+    private static final RequestMatcher NEEDS_NO_ACCESS_TOKEN = new OrRequestMatcher(Stream.of(
                     "/api/v1/auth/staff/sign-in",
                     "/api/v1/auth/staff/refresh",
+                    "/api/v1/auth/staff/sign-out",
                     "/api/v1/auth/customers/sign-in",
-                    "/api/v1/auth/customers/refresh")
+                    "/api/v1/auth/customers/refresh",
+                    "/api/v1/auth/customers/sign-out")
             .<RequestMatcher>map(path -> PathPatternRequestMatcher.pathPattern(HttpMethod.POST, path))
             .toList());
 
@@ -78,7 +80,7 @@ class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
-                        .requestMatchers(HANDS_OUT_TOKENS)
+                        .requestMatchers(NEEDS_NO_ACCESS_TOKEN)
                         .permitAll()
                         // Signed by PayOS instead.
                         .requestMatchers(HttpMethod.POST, "/api/v1/payos-webhooks")
@@ -98,11 +100,11 @@ class SecurityConfiguration {
     }
 
     /**
-     * Reads the access token from the {@code Authorization} header. Where tokens are handed out it is ignored: a client
-     * that sends the last one along with every request would be refused the next one as soon as it expired.
+     * Reads the access token from the {@code Authorization} header. Where none is needed it is ignored: a client that
+     * sends the last one along with every request could neither refresh nor sign out once it expired.
      */
     private static BearerTokenResolver accessTokenResolver() {
         var header = new DefaultBearerTokenResolver();
-        return request -> HANDS_OUT_TOKENS.matches(request) ? null : header.resolve(request);
+        return request -> NEEDS_NO_ACCESS_TOKEN.matches(request) ? null : header.resolve(request);
     }
 }
