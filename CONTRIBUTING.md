@@ -67,6 +67,7 @@ Refs #14
 ### Java
 
 - No Lombok. DTOs are Java records, mapped by hand.
+- A new kind of record kept with a Visit follows Surgery in every layer: `Surgery`, `SurgeryRepository`, `SurgeryService`, `SurgeryController` and `SurgeryResponse`, tested by `StartSurgeryTest` and `FinishSurgeryTest`. Read these first, and other records only for what a Surgery lacks: `VaccinationService` adds a Service to the Visit, and `AnesthesiaConsentService` keeps a photo.
 - JPA entities have no public setters. State changes go through business methods such as `cancel()` or `markPaid()`, which enforce the rules.
 - `open-in-view` is off, so a lazy collection read after the service returns fails with `LazyInitializationException`. Load the collections a response shows with `@EntityGraph` on the repository method, as `ClinicRepository` does. A query that locks a row loads no collection: read it after the lock, in the same transaction, so it includes what was added during the wait, as `VisitService.addAddendum` does.
 - Every endpoint has a `@PreAuthorize`. `docs/endpoint-access.txt` lists who may call each one, and `CodeConventionsTest` compares it with the code: an endpoint that opens or closes to a role changes that file in the same pull request.
@@ -95,7 +96,7 @@ Refs #14
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.
 - Separate each test into given, when, and then sections, with one `// when` in each test. When `@BeforeEach` sets up everything a test needs, it starts at `// when`.
-- Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers and makes unique phone numbers; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests and the paths of its endpoints. An endpoint's path is written in one test file only; other tests use that file's request or constant.
+- Shared helpers: `src/test/java/vn/phsms/support/ApiTest.java` signs in Admins, staff members and Customers, makes unique phone numbers and checks refusals, with `expectRefused` for a code and `expectInvalid` for the field of a `validation-failed`; each module's `<Module>Api.java`, such as `CustomersApi`, holds its shared requests and the paths of its endpoints. An endpoint's path is written in one test file only; other tests use that file's request or constant.
 - Test classes run in four processes at once (`surefire.forkCount` in `pom.xml`), each with one application, one fake clock, one MinIO and one PostgreSQL database that is never reset, so classes that share a process share its database. Create data with unique values and assert on what the test itself created, never on totals. For behaviour across a restart, use `ApiTest.startAnotherInstance`; it runs on the real clock, so sign in to it with `ApiTest.signedInTo`.
 - What a domain event's listener changes lands after the response. Wait for it with Awaitility, as `SchedulingApi.awaitAppointmentState` does.
 - A test publishes a domain event itself only to deliver it late or twice. Another test reaches the same listener through the endpoint that publishes the event, so what the event carries is tested too.

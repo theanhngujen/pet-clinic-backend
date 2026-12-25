@@ -171,5 +171,5 @@ A Customer's acceptance, signed on paper, of the risk of anesthesia before a Ser
 _Avoid_: Waiver, agreement
 
 **Surgery**:
-The record of one operation on a Pet during a Visit: who operated and when, the anesthetic, what was done, and the aftercare for the Customer to follow at home.
+The record of one operation on a Pet during a Visit: who operated and when, the anesthetic, what was done, and the aftercare for the Customer to follow at home. The Veterinarian who starts it is its surgeon.
 _Avoid_: Surgical operation, surgical procedure
