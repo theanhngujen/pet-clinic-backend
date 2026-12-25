@@ -8,7 +8,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 /** Requests to the auth endpoints that several tests share, and what they answer. */
 public final class AuthApi {
 
-    static final String REFRESH_TOKEN_COOKIE = "phsms_refresh_token";
+    public static final String REFRESH_TOKEN_COOKIE = "phsms_refresh_token";
     /** The path the refresh token cookie is limited to. */
     static final String STAFF_AUTH = "/api/v1/auth/staff";
 
