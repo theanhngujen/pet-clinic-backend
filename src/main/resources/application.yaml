@@ -89,6 +89,10 @@ logging:
     # Hibernate logs each SQL error message, which quotes the values that broke a constraint.
     # ProblemDetailsAdvice logs unexpected database errors without them.
     org.hibernate.orm.jdbc.error: "off"
+    # Tomcat logs a request it cannot read at INFO and quotes its URL, header or cookie, with the phone number or token
+    # in it. The client is told in any case: such a request answers 400, and a malformed cookie counts as none.
+    org.apache.coyote.http11.Http11Processor: warn
+    org.apache.tomcat.util.http.parser.Cookie: warn
 
 management:
   server:

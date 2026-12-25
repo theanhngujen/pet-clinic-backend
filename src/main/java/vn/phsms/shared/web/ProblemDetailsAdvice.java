@@ -4,6 +4,7 @@ import java.net.URI;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -75,6 +76,17 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         var problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.FORBIDDEN, "Your role does not allow access to this resource");
         return respond(problem, ProblemCodes.forStatus(HttpStatus.FORBIDDEN), request);
+    }
+
+    /**
+     * Tomcat could not decode a parameter, such as one that ends in {@code %zz}. Its message quotes the value, which
+     * may be a phone number, so it is neither logged nor shown.
+     */
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<ProblemDetail> handleUnreadableParameter(InvalidParameterException ex, WebRequest request) {
+        var status = HttpStatusCode.valueOf(ex.getErrorCode());
+        var problem = ProblemDetail.forStatusAndDetail(status, "The parameters of the request cannot be read");
+        return respond(problem, ProblemCodes.forStatus(status), request);
     }
 
     @ExceptionHandler(Exception.class)

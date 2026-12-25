@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 /** Requests to the endpoints of the Microchip of a Pet that several tests share. */
 public final class MicrochipsApi {
 
-    static final String PETS = "/api/v1/pets";
+    public static final String PETS = "/api/v1/pets";
     static final String MICROCHIP = PetsApi.PET + "/microchip";
 
     /** Counts up from a random start, so numbers never repeat within a test run and rarely across runs. */

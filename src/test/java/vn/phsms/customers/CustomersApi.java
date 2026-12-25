@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 /** Requests to the Customer endpoints that several tests share, also those of modules that build on Customers. */
 public final class CustomersApi {
 
-    static final String CUSTOMERS = "/api/v1/customers";
+    public static final String CUSTOMERS = "/api/v1/customers";
     static final String CUSTOMER = CUSTOMERS + "/{id}";
     public static final String CURRENT_CUSTOMER = CUSTOMERS + "/me";
 
