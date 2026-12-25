@@ -203,6 +203,11 @@
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
                     <forkCount>${surefire.forkCount}</forkCount>
                     <reuseForks>true</reuseForks>
+                    <systemPropertyVariables>
+                        <!-- Tomcat logs only the first few requests it cannot read. Here it logs each, so that a test
+                             that looks for their values in the log finds them whatever ran before it. -->
+                        <org.apache.juli.logging.UserDataHelper.CONFIG>INFO_ALL</org.apache.juli.logging.UserDataHelper.CONFIG>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>

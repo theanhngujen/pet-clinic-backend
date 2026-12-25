@@ -21,14 +21,17 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import vn.phsms.support.ApiTest;
 
 /**
- * Tomcat quotes what it cannot read of a request in its messages. It logs only the first such request of a connection
- * or of the process, so to see one of these tests fail without its guard, run it alone.
+ * Tomcat quotes what it cannot read of a request. The log levels in {@code application.yaml} keep a URL, a header and a
+ * cookie out of the log, and {@code ProblemDetailsAdvice} a parameter.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class KeepMalformedRequestsOutOfLogsTest extends ApiTest {
 
-    @LocalServerPort
-    private int port;
+    private final int port;
+
+    KeepMalformedRequestsOutOfLogsTest(@LocalServerPort int port) {
+        this.port = port;
+    }
 
     @Test
     void phone_number_in_a_url_with_a_forbidden_character_is_never_logged(CapturedOutput output) throws Exception {
@@ -67,9 +70,10 @@ class KeepMalformedRequestsOutOfLogsTest extends ApiTest {
     void access_token_in_a_malformed_header_is_never_logged(CapturedOutput output) throws Exception {
         // given
         var accessToken = "access-token-" + UUID.randomUUID();
+        var headerWithSpaceBeforeColon = "Authorization : Bearer " + accessToken;
 
         // when
-        var answer = answerTo("GET " + CUSTOMERS, "Authorization : Bearer " + accessToken);
+        var answer = answerTo("GET " + CUSTOMERS, headerWithSpaceBeforeColon);
 
         // then
         assertThat(answer).startsWith("HTTP/1.1 400");
@@ -80,9 +84,10 @@ class KeepMalformedRequestsOutOfLogsTest extends ApiTest {
     void refresh_token_in_a_malformed_cookie_is_never_logged(CapturedOutput output) throws Exception {
         // given
         var refreshToken = "refresh-token-" + UUID.randomUUID();
+        var cookieWithSpaceInValue = "Cookie: " + REFRESH_TOKEN_COOKIE + "=" + refreshToken + " x";
 
         // when
-        var answer = answerTo("POST " + STAFF_REFRESH, "Cookie: " + REFRESH_TOKEN_COOKIE + "=" + refreshToken + " x");
+        var answer = answerTo("POST " + STAFF_REFRESH, cookieWithSpaceInValue);
 
         // then
         assertThat(answer).startsWith("HTTP/1.1 401");

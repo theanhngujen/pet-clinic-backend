@@ -79,8 +79,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * Tomcat could not decode a parameter, such as one that ends in {@code %zz}. Its message quotes the value, which
-     * may be a phone number, so it is neither logged nor shown.
+     * Tomcat cannot read the parameters, such as one that ends in {@code %zz} (400) or a form that is too large (413).
+     * Its message may quote a value, such as a phone number, so it is neither logged nor shown.
      */
     @ExceptionHandler(InvalidParameterException.class)
     ResponseEntity<ProblemDetail> handleUnreadableParameter(InvalidParameterException ex, WebRequest request) {
