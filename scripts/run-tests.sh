@@ -6,18 +6,24 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-# The ids of the Maven and test processes that build this checkout, whoever started them.
+dir=$PWD
+if command -v cygpath >/dev/null; then
+  dir=$(cygpath -m "$PWD")
+fi
+
+# The ids of the Maven and test processes that build this checkout, whoever started them. A test process names its
+# checkout only in the options of the JaCoCo agent, or in the checkout property that replaces them below.
 builds_of_this_checkout() {
-  local dir=$PWD list=(ps -eo pid,args)
+  local list=(ps -eo pid,args)
   if command -v powershell >/dev/null; then
-    dir=$(cygpath -m "$PWD")
     list=(powershell -NoProfile -Command 'Get-CimInstance Win32_Process -Filter "Name='\''java.exe'\''" |
       ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }')
   fi
   "${list[@]}" | tr -s '\\' '/' | awk -v dir="$dir" '
     BEGIN { dir = tolower(dir) }
     { line = tolower($0) " " }
-    index(line, "multimoduleprojectdirectory=" dir " ") || index(line, "destfile=" dir "/target/") { print $1 }
+    index(line, "multimoduleprojectdirectory=" dir " ") || index(line, "destfile=" dir "/target/") ||
+      index(line, "dcheckout=" dir "/target/") { print $1 }
   '
 }
 
@@ -58,7 +64,9 @@ mkdir -p target
 if (($#)); then
   tests=$(IFS=,; echo "$*")
   [[ ,$tests, == *,CodeConventionsTest,* ]] || tests+=,CodeConventionsTest
-  goal=(test "-Dtest=$tests")
+  # Most of the time is the start of the application: compiled lightly and without coverage, it takes less.
+  goal=(test "-Dtest=$tests" -Djacoco.skip=true
+    "-DargLine=-XX:TieredStopAtLevel=1 \"-Dcheckout=$dir/target/\"")
 else
   goal=(verify)
 fi
