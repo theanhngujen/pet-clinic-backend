@@ -420,12 +420,13 @@ class CodeConventionsTest {
 
     /** Without {@code // given}, a test takes all its setup from {@code @BeforeEach}. */
     @Test
-    void api_tests_have_a_when_section_and_then_a_then_section() throws IOException {
+    void api_tests_have_one_when_section_and_then_a_then_section() throws IOException {
         // ApiTest itself, or a class With... that extends it. This class and ModularityTest extend nothing.
         var apiTest = Pattern.compile("(?m)^class \\w+ extends \\w+");
         var test = Pattern.compile("(?ms)^    @(?:Parameterized|Repeated)?Test\\b.*?^    }$");
         var name = Pattern.compile("(?m)^    void (\\w+)\\(");
         var sections = Pattern.compile("(?s)// when\\b.*// then\\b");
+        var when = Pattern.compile("// when\\b");
         var testsBySource = new TreeMap<Path, List<String>>();
         try (var sources = Files.walk(Path.of("src", "test"))) {
             for (var source : sources.filter(path -> path.toString().endsWith("Test.java"))
@@ -443,9 +444,10 @@ class CodeConventionsTest {
                 .isNotEmpty()
                 .noneMatch(List::isEmpty);
 
-        var withoutSections = testsBySource.entrySet().stream()
+        var withOtherSections = testsBySource.entrySet().stream()
                 .flatMap(source -> source.getValue().stream()
-                        .filter(code -> !sections.matcher(code).find())
+                        .filter(code -> !sections.matcher(code).find()
+                                || when.matcher(code).results().count() > 1)
                         .map(code -> source.getKey() + " "
                                 + name.matcher(code)
                                         .results()
@@ -453,8 +455,8 @@ class CodeConventionsTest {
                                         .toList()))
                 .toList();
 
-        assertThat(withoutSections)
-                .as("CONTRIBUTING.md › Tests: separate each test into given, when, and then sections")
+        assertThat(withOtherSections)
+                .as("CONTRIBUTING.md › Tests: separate each test into given, when, and then sections, with one // when")
                 .isEmpty();
     }
 
