@@ -272,6 +272,15 @@ public abstract class ApiTest {
                 .id();
     }
 
+    /** Starts a walk-in Visit of a new Pet with a new Veterinarian at this Clinic and returns its id. */
+    protected UUID startWalkInVisitOfNewPet(RestTestClient customerServiceStaff, UUID clinicId) {
+        return startVisit(
+                customerServiceStaff,
+                clinicId,
+                addPetOfNewCustomer(customerServiceStaff),
+                createStaffMember("VETERINARIAN", clinicId).id());
+    }
+
     /** Gives this Pet the Vaccine now, at a new walk-in Visit at this Clinic. */
     protected void vaccinateAt(UUID vaccinatingClinicId, UUID petId, UUID givenVaccineId) {
         var visit = startVisitWithItsVeterinarian(vaccinatingClinicId, petId);
@@ -295,11 +304,7 @@ public abstract class ApiTest {
     /** Completes a walk-in Visit at this Clinic with one Service at this price and returns the id of its Invoice. */
     protected UUID unpaidInvoice(UUID clinicId, long total) {
         var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
-        var visitId = startVisit(
-                customerServiceStaff,
-                clinicId,
-                addPetOfNewCustomer(customerServiceStaff),
-                createStaffMember("VETERINARIAN", clinicId).id());
+        var visitId = startWalkInVisitOfNewPet(customerServiceStaff, clinicId);
         var service = fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), total);
         addService(
                 customerServiceStaff,

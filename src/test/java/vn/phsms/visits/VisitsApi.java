@@ -1,7 +1,15 @@
 package vn.phsms.visits;
 
+import static vn.phsms.customers.PetPhotosApi.photoOf;
+import static vn.phsms.customers.PetPhotosApi.uploadTo;
+
+import java.io.IOException;
+import java.net.URI;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
@@ -14,6 +22,7 @@ public final class VisitsApi {
     static final String SERVICES_PERFORMED = VISIT + "/services";
     static final String PRESCRIPTION = VISIT + "/prescription/medicines";
     static final String VACCINATIONS = VISIT + "/vaccinations";
+    static final String ANESTHESIA_CONSENTS = VISIT + "/anesthesia-consents";
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
     static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
@@ -258,6 +267,59 @@ public final class VisitsApi {
         requestVaccinate(veterinarian, visitId, vaccineId).expectStatus().isCreated();
     }
 
+    static ResponseSpec requestConsentPhotoUpload(
+            RestTestClient staffMember, UUID visitId, String contentType, long sizeBytes) {
+        return staffMember
+                .post()
+                .uri(ANESTHESIA_CONSENTS + "/photo-uploads", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("contentType", contentType, "sizeBytes", sizeBytes))
+                .exchange();
+    }
+
+    /** Uploads the bytes as a JPEG photo of the paper signed for this Visit and returns the photo's id. */
+    public static UUID uploadConsentPhoto(RestTestClient staffMember, UUID visitId, byte[] photo)
+            throws IOException, InterruptedException {
+        return uploadTo(requestConsentPhotoUpload(staffMember, visitId, "image/jpeg", photo.length), photo);
+    }
+
+    /** An Anesthesia Consent signed at this local date and time, such as {@code 2026-06-01T08:45}. */
+    public static Map<String, Object> anesthesiaConsent(String signerName, String signedAt, UUID photoId) {
+        return Map.of("signerName", signerName, "signedAt", signedAt, "photoId", photoId);
+    }
+
+    public static ResponseSpec requestRecordAnesthesiaConsent(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> anesthesiaConsent) {
+        return staffMember
+                .post()
+                .uri(ANESTHESIA_CONSENTS, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(anesthesiaConsent)
+                .exchange();
+    }
+
+    /** Uploads a photo and records an Anesthesia Consent signed by this person at 08:45 on the first day of a test. */
+    public static void recordAnesthesiaConsent(RestTestClient staffMember, UUID visitId, String signerName)
+            throws IOException, InterruptedException {
+        var photoId = uploadConsentPhoto(staffMember, visitId, photoOf("the paper signed by " + signerName));
+        requestRecordAnesthesiaConsent(staffMember, visitId, anesthesiaConsent(signerName, "2026-06-01T08:45", photoId))
+                .expectStatus()
+                .isCreated();
+    }
+
+    /** The Anesthesia Consents of a Visit as this client reads them, failing the test if it cannot. */
+    static List<AnesthesiaConsent> anesthesiaConsentsAt(RestTestClient staffMember, UUID visitId) {
+        return requestAnesthesiaConsents(staffMember, visitId)
+                .expectStatus()
+                .isOk()
+                .returnResult(new ParameterizedTypeReference<List<AnesthesiaConsent>>() {})
+                .getResponseBody();
+    }
+
+    static ResponseSpec requestAnesthesiaConsents(RestTestClient staffMember, UUID visitId) {
+        return staffMember.get().uri(ANESTHESIA_CONSENTS, visitId).exchange();
+    }
+
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {
         return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
     }
@@ -276,6 +338,10 @@ public final class VisitsApi {
 
     /** The parts of a Service performed the tests need. */
     public record ServicePerformed(UUID id, long version) {}
+
+    /** The parts of an Anesthesia Consent the tests need. */
+    record AnesthesiaConsent(
+            String signerName, URI photoUrl, String recordedByUsername, Instant recordedAt, Instant replacedAt) {}
 
     /** The id of a Visit. */
     private record Identified(UUID id) {}

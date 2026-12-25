@@ -71,7 +71,7 @@ services:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
 
-  # Creates the bucket for Pet photos, then exits.
+  # Creates the bucket for photos, then exits.
   minio-bucket:
     image: cgr.dev/chainguard/minio-client:latest
     depends_on:

@@ -43,7 +43,8 @@ phsms:
     project-id: ${PHSMS_FIREBASE_PROJECT_ID}
     # Sends push notifications: the JSON key of a service account of that project.
     service-account: ${PHSMS_FIREBASE_SERVICE_ACCOUNT}
-  # Pet photos in S3-compatible object storage. The key needs to read, write and list the objects of the bucket.
+  # Photos of Pets and of signed Anesthesia Consents in S3-compatible object storage. The key needs to read, write and
+  # list the objects of the bucket.
   photo-storage:
     endpoint: ${PHSMS_STORAGE_ENDPOINT:http://localhost:9000}
     # Where clients reach the storage, when that is not where the API does.

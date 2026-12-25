@@ -9,14 +9,14 @@ Each module is one top-level package and owns one PostgreSQL schema (ADR 0004). 
 ```text
 src/main/java/vn/phsms/
 ├── PhsmsApplication.java
-├── shared/          # problem details, correlation ids, clock, jobs pool and ShedLock, current actor
+├── shared/          # problem details, correlation ids, clock, jobs pool and ShedLock, current actor, photo storage
 ├── auth/            # Sign-Ins, access and refresh tokens, security configuration
 ├── clinics/         # Clinics, Opening Hours, Closure Days, Slot Capacity
 ├── staff/           # Admins, Veterinarians, Customer Service Staff, the first Admin
 ├── customers/       # Customers, Customer Accounts, Pets
 ├── catalog/         # Service Categories, Services, Weight Tiers, Medicines, Vaccines
 ├── scheduling/      # Time Slots, Appointments, the No-Show job
-├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations
+├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations, Anesthesia Consents
 ├── billing/         # Invoices, payments, Refunds, PayOS
 ├── notifications/   # devices, reminder jobs, push delivery
 └── reporting/       # read-only Admin reports
@@ -68,7 +68,7 @@ To sign out of the device, the web app calls `POST /api/v1/auth/staff/sign-out`,
 
 When a refresh answers `invalid-refresh-token`, the person signs in again. A refresh token works once, and again for 30 seconds; using it later than that ends all Sign-Ins of that person, so an app always stores the newest one.
 
-The apps upload and read Pet photos directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
+The apps upload and read photos, of Pets and of signed Anesthesia Consents, directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
 
 Bank transfers go through a payment channel of [PayOS](https://my.payos.vn), set with the `PHSMS_PAYOS_*` variables. PayOS confirms them at `POST /api/v1/payos-webhooks`: register that URL, at the public address of the API, as the webhook of the channel. PayOS has no sandbox, so a link created with real keys takes real money.
 

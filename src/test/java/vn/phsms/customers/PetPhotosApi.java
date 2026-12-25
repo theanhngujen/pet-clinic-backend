@@ -14,8 +14,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-/** Requests about the photo of a Pet that several tests share: to the API, and to object storage as a client does. */
-final class PetPhotosApi {
+/**
+ * Requests about the photo of a Pet that several tests share: to the API, and to object storage as a client does. Tests
+ * of the photos of other records send and read theirs the same way.
+ */
+public final class PetPhotosApi {
 
     static final String PHOTO_UPLOADS = PetsApi.PET + "/photo-uploads";
     static final String PHOTO = PetsApi.PET + "/photo";
@@ -41,7 +44,16 @@ final class PetPhotosApi {
 
     /** Uploads the bytes as a JPEG photo for the Pet and returns the photo's id, failing the test if it is refused. */
     static UUID uploadPhoto(RestTestClient client, UUID petId, byte[] photo) throws IOException, InterruptedException {
-        var upload = startPhotoUpload(client, petId, "image/jpeg", photo.length);
+        return uploadTo(requestPhotoUpload(client, petId, "image/jpeg", photo.length), photo);
+    }
+
+    /**
+     * Uploads the bytes as the JPEG photo this upload was started for and returns the photo's id, failing the test if
+     * either was refused.
+     */
+    public static UUID uploadTo(ResponseSpec started, byte[] photo) throws IOException, InterruptedException {
+        var upload =
+                started.expectStatus().isOk().returnResult(StartedUpload.class).getResponseBody();
         var response = sendToStorage(upload.uploadUrl(), "image/jpeg", photo);
         if (response.statusCode() != 200) {
             throw new AssertionError("The storage refused the photo: " + response.statusCode());
@@ -88,7 +100,7 @@ final class PetPhotosApi {
     }
 
     /** Reads a photo from object storage as a client does, without an access token. */
-    static HttpResponse<byte[]> readFromStorage(URI photoUrl) throws IOException, InterruptedException {
+    public static HttpResponse<byte[]> readFromStorage(URI photoUrl) throws IOException, InterruptedException {
         return exchange(HttpRequest.newBuilder(photoUrl).build());
     }
 
@@ -99,7 +111,7 @@ final class PetPhotosApi {
     }
 
     /** Different bytes for each photo; the storage and the API never look into them. */
-    static byte[] photoOf(String name) {
+    public static byte[] photoOf(String name) {
         return ("a photo of " + name).getBytes(StandardCharsets.UTF_8);
     }
 

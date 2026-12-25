@@ -21,7 +21,6 @@ import static vn.phsms.visits.VisitsApi.requestOverridePrice;
 import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestRemoveService;
 import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
-import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 
 import java.time.Duration;
@@ -56,7 +55,7 @@ class RemoveServicePerformedTest extends ApiTest {
         admin = asFirstAdmin();
         clinicId = createUniqueClinic();
         customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
-        visitId = startWalkInVisitOfNewPet();
+        visitId = startWalkInVisitOfNewPet(customerServiceStaff, clinicId);
         examination = createService(
                         admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 150_000))
                 .id();
@@ -128,7 +127,7 @@ class RemoveServicePerformedTest extends ApiTest {
         // given
         var performed = addService(customerServiceStaff, visitId, examination);
         var staffOfAnotherClinic = asNewStaffMember("CUSTOMER_SERVICE_STAFF");
-        var anotherVisitId = startWalkInVisitOfNewPet();
+        var anotherVisitId = startWalkInVisitOfNewPet(customerServiceStaff, clinicId);
 
         // when
         var anotherClinic = requestRemoveService(staffOfAnotherClinic, visitId, performed.id());
@@ -257,13 +256,5 @@ class RemoveServicePerformedTest extends ApiTest {
                 .isOk()
                 .returnResult(new ParameterizedTypeReference<List<ServicePerformed>>() {})
                 .getResponseBody();
-    }
-
-    private UUID startWalkInVisitOfNewPet() {
-        return startVisit(
-                customerServiceStaff,
-                clinicId,
-                addPetOfNewCustomer(customerServiceStaff),
-                createStaffMember("VETERINARIAN", clinicId).id());
     }
 }

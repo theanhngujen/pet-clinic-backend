@@ -1,21 +1,17 @@
-package vn.phsms.customers.photo;
+package vn.phsms.shared;
 
 import java.net.URI;
 import java.time.Duration;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import vn.phsms.shared.DomainException;
-import vn.phsms.shared.ExternalCall;
 
 /**
  * Photos in object storage. Clients send and read the bytes themselves through signed URLs, which hold on the real
  * clock because the storage checks them on its own.
  */
-@Component
 public class PhotoStorage {
 
     /** Long enough to send a photo over a slow mobile connection. */
@@ -27,10 +23,10 @@ public class PhotoStorage {
     private final S3Presigner signer;
     private final String bucket;
 
-    PhotoStorage(S3Client storage, S3Presigner signer, PhotoStorageSettings settings) {
+    public PhotoStorage(S3Client storage, S3Presigner signer, String bucket) {
         this.storage = storage;
         this.signer = signer;
-        this.bucket = settings.bucket();
+        this.bucket = bucket;
     }
 
     /**
