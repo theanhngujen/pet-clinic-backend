@@ -1,0 +1,94 @@
+package vn.phsms.customers.controller;
+
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import vn.phsms.customers.dto.CorrectMicrochipNumberRequest;
+import vn.phsms.customers.dto.EarlierMicrochipNumberResponse;
+import vn.phsms.customers.dto.PetResponse;
+import vn.phsms.customers.dto.RecordMicrochipRequest;
+import vn.phsms.customers.entity.MicrochipNumber;
+import vn.phsms.customers.service.MicrochipService;
+import vn.phsms.shared.CurrentActor;
+
+/**
+ * The Microchips of Pets, as Customer Service Staff and Veterinarians at any Clinic record and correct them, and as
+ * they and Admins find Pets by them.
+ */
+@RestController
+@RequestMapping("/api/v1/pets")
+class MicrochipController {
+
+    private final MicrochipService microchips;
+    private final PetResponses responses;
+    private final CurrentActor currentActor;
+
+    MicrochipController(MicrochipService microchips, PetResponses responses, CurrentActor currentActor) {
+        this.microchips = microchips;
+        this.responses = responses;
+        this.currentActor = currentActor;
+    }
+
+    /**
+     * The Pets that carry the Microchip with this number: the active one, if any, then those no longer active, latest
+     * added first. Several do when a Pet changed Customers, since each has a record of its own. Refused with
+     * invalid-microchip-number.
+     */
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    List<PetResponse> findByNumber(@RequestParam String microchipNumber) {
+        return responses.of(microchips.findPets(new MicrochipNumber(microchipNumber)));
+    }
+
+    /**
+     * Records the Microchip an active Pet already carries, without a Visit. Refused with invalid-microchip-number, with
+     * pet-not-active, with pet-already-has-microchip, whose number is only corrected, with implantation-date-in-future,
+     * and with duplicate-microchip while another active Pet has the number.
+     */
+    @PostMapping("/{id}/microchip")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    PetResponse record(@PathVariable UUID id, @Valid @RequestBody RecordMicrochipRequest request) {
+        return responses.of(microchips.record(
+                id,
+                new MicrochipNumber(request.number()),
+                request.implantedOn(),
+                currentActor.get().id()));
+    }
+
+    /**
+     * Gives the Microchip of an active Pet its correct number; the earlier one stays readable, with the reason. The
+     * number it already has changes nothing. Refused with invalid-microchip-number, with pet-not-active, with
+     * pet-has-no-microchip, with concurrent-modification, and with duplicate-microchip while another active Pet has the
+     * number.
+     */
+    @PostMapping("/{id}/microchip/correct")
+    @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    PetResponse correctNumber(@PathVariable UUID id, @Valid @RequestBody CorrectMicrochipNumberRequest request) {
+        return responses.of(microchips.correctNumber(
+                id,
+                new MicrochipNumber(request.number()),
+                request.reason(),
+                request.version(),
+                currentActor.get().id()));
+    }
+
+    /** The numbers the Microchip of the Pet had before they were corrected, latest replaced first. */
+    @GetMapping("/{id}/microchip/earlier-numbers")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
+    List<EarlierMicrochipNumberResponse> earlierNumbers(@PathVariable UUID id) {
+        return microchips.earlierNumbersOf(id).stream()
+                .map(EarlierMicrochipNumberResponse::of)
+                .toList();
+    }
+}

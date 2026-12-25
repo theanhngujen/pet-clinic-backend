@@ -60,10 +60,14 @@ GET    /api/v1/medicines/{id}                                                   
 PUT    /api/v1/medicines/{id}                                                   ADMIN
 POST   /api/v1/medicines/{id}/deactivate                                        ADMIN
 POST   /api/v1/payos-webhooks                                                   everyone, without an access token
+GET    /api/v1/pets                                                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 GET    /api/v1/pets/{id}                                                        everyone signed in
 PUT    /api/v1/pets/{id}                                                        CUSTOMER_SERVICE_STAFF, CUSTOMER
 POST   /api/v1/pets/{id}/mark-deceased                                          CUSTOMER_SERVICE_STAFF, CUSTOMER
 POST   /api/v1/pets/{id}/mark-no-longer-owned                                   CUSTOMER_SERVICE_STAFF, CUSTOMER
+POST   /api/v1/pets/{id}/microchip                                              VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/pets/{id}/microchip/correct                                      VETERINARIAN, CUSTOMER_SERVICE_STAFF
+GET    /api/v1/pets/{id}/microchip/earlier-numbers                              ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/pets/{id}/photo                                                  CUSTOMER_SERVICE_STAFF, CUSTOMER
 POST   /api/v1/pets/{id}/photo-uploads                                          CUSTOMER_SERVICE_STAFF, CUSTOMER
 GET    /api/v1/pets/{id}/vaccinations                                           ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF

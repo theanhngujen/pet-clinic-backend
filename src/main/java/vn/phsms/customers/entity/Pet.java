@@ -1,5 +1,6 @@
 package vn.phsms.customers.entity;
 
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -48,6 +49,9 @@ public class Pet {
 
     private @Nullable String photoKey;
 
+    @Embedded
+    private @Nullable Microchip microchip;
+
     private Instant createdAt;
 
     protected Pet() {
@@ -69,7 +73,8 @@ public class Pet {
 
     /**
      * Replaces the Pet's details, provided the edit is based on the version that is stored; otherwise another change
-     * came first and this one fails with concurrent-modification. A detail left out is cleared; the photo stays.
+     * came first and this one fails with concurrent-modification. A detail left out is cleared; the photo and the
+     * Microchip stay.
      */
     public void edit(PetDetails details, long expectedVersion) {
         requireVersion(expectedVersion);
@@ -85,6 +90,49 @@ public class Pet {
         this.photoKey = photoKey;
     }
 
+    /**
+     * Records the Microchip the Pet already carries, with the date it was implanted if known. Fails with
+     * pet-not-active, with pet-already-has-microchip, since another number is only a correction, and with
+     * implantation-date-in-future.
+     */
+    public void recordMicrochip(MicrochipNumber number, @Nullable LocalDate implantedOn, LocalDate today) {
+        requireActive();
+        if (microchip != null) {
+            throw new DomainException(
+                    "pet-already-has-microchip",
+                    HttpStatus.CONFLICT,
+                    "The Pet " + id + " has a Microchip already; correct its number instead");
+        }
+        if (implantedOn != null && implantedOn.isAfter(today)) {
+            throw new DomainException(
+                    "implantation-date-in-future",
+                    HttpStatus.BAD_REQUEST,
+                    "A Microchip is recorded after it was implanted, not before");
+        }
+        this.microchip = new Microchip(number, implantedOn);
+    }
+
+    /**
+     * Gives the Pet's Microchip its correct number and returns the one it had, with why it was wrong; empty, and
+     * nothing changes, when it has this number already. The implantation date stays. Fails with pet-not-active, with
+     * pet-has-no-microchip, and with concurrent-modification unless the change is based on the version that is stored.
+     */
+    public Optional<EarlierMicrochipNumber> correctMicrochipNumber(
+            MicrochipNumber number, String reason, UUID staffMemberId, Instant now, long expectedVersion) {
+        requireActive();
+        if (microchip == null) {
+            throw new DomainException(
+                    "pet-has-no-microchip", HttpStatus.CONFLICT, "The Pet " + id + " has no Microchip on record");
+        }
+        if (microchip.number().equals(number)) {
+            return Optional.empty();
+        }
+        requireVersion(expectedVersion);
+        var earlierNumber = new EarlierMicrochipNumber(id, microchip.number(), staffMemberId, reason, now);
+        this.microchip = new Microchip(number, microchip.implantedOn().orElse(null));
+        return Optional.of(earlierNumber);
+    }
+
     /** The Pet died: it stays on record for its history but is no longer served. */
     public void markDeceased() {
         this.status = PetStatus.DECEASED;
@@ -95,7 +143,10 @@ public class Pet {
         this.status = PetStatus.NO_LONGER_OWNED;
     }
 
-    /** Fails with pet-not-active unless the Pet is active, so nothing is booked for a deceased or given away Pet. */
+    /**
+     * Fails with pet-not-active unless the Pet is active, so nothing is booked for a deceased or given away Pet, and it
+     * gets no Microchip.
+     */
     public void requireActive() {
         if (status != PetStatus.ACTIVE) {
             throw new DomainException("pet-not-active", HttpStatus.CONFLICT, "The Pet " + id + " is no longer active");
@@ -151,6 +202,14 @@ public class Pet {
     /** The key of the Pet's photo in object storage; empty when it has none. */
     public Optional<String> photoKey() {
         return Optional.ofNullable(photoKey);
+    }
+
+    /**
+     * The Microchip the Pet carries; empty when none is on record. No other active Pet has its number; a Pet that is no
+     * longer active keeps it on record.
+     */
+    public Optional<Microchip> microchip() {
+        return Optional.ofNullable(microchip);
     }
 
     /** The optimistic-lock version, which grows with every change. */
