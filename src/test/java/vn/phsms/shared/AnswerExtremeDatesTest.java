@@ -21,6 +21,8 @@ import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
 import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.MicrochipsApi.requestRecordMicrochip;
+import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.requestAddOwnPet;
@@ -153,6 +155,11 @@ class AnswerExtremeDatesTest extends ApiTest {
                                 customer,
                                 petId,
                                 Map.of("name", "Vàng", "species", "DOG", "dateOfBirth", date, "version", petVersion))),
+                new DateRequest(
+                        "POST /api/v1/pets/{id}/microchip",
+                        "2024-03-09",
+                        date -> requestRecordMicrochip(
+                                veterinarian, petId, Map.of("number", uniqueMicrochipNumber(), "implantedOn", date))),
                 new DateRequest(
                         "POST /api/v1/customers/me/appointments",
                         "2026-06-02",

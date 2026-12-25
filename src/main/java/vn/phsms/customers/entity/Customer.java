@@ -13,8 +13,8 @@ import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.OptionalText;
 
 /**
- * The owner of one or more Pets, identified by phone number and shared by every Clinic. The phone number never changes
- * here: it is the Customer's identity (ADR 0001).
+ * The owner of one or more Pets, identified by phone number and shared by every Clinic. Only Customer Service Staff
+ * change the phone number, for example when it was mistyped (ADR 0001).
  */
 @Entity
 @Table(schema = "customers", name = "customer")

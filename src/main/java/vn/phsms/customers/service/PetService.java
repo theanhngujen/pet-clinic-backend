@@ -22,8 +22,8 @@ import vn.phsms.shared.Role;
 
 /**
  * Pets, as their Customer and Customer Service Staff of any Clinic reach them, and as Veterinarians and Admins read
- * them. A Customer reaches only their own Pets: another Customer's Pet is not found for them, so they cannot even learn
- * that it exists.
+ * them. Their Microchips, which Veterinarians record too, are changed by {@link MicrochipService}. A Customer reaches
+ * only their own Pets: another Customer's Pet is not found for them, so they cannot even learn that it exists.
  */
 @Service
 public class PetService {

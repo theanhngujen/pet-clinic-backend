@@ -11,8 +11,8 @@ import vn.phsms.shared.Species;
 
 /**
  * A Pet as the API shows it. {@code breed}, {@code sex} and {@code dateOfBirth} are null until given. {@code photoUrl}
- * reads the photo without an access token for 15 minutes, and is null when the Pet has none. An edit sends back the
- * {@code version} it is based on.
+ * reads the photo without an access token for 15 minutes, and is null when the Pet has none. {@code microchip} is null
+ * while none is on record. An edit sends back the {@code version} it is based on.
  */
 public record PetResponse(
         UUID id,
@@ -24,6 +24,7 @@ public record PetResponse(
         @Nullable LocalDate dateOfBirth,
         PetStatus status,
         @Nullable URI photoUrl,
+        @Nullable MicrochipResponse microchip,
         long version) {
 
     public static PetResponse of(Pet pet, @Nullable URI photoUrl) {
@@ -37,6 +38,7 @@ public record PetResponse(
                 pet.dateOfBirth().orElse(null),
                 pet.status(),
                 photoUrl,
+                pet.microchip().map(MicrochipResponse::of).orElse(null),
                 pet.savedVersion());
     }
 }
