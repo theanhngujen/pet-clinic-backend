@@ -320,6 +320,27 @@ public final class VisitsApi {
         return staffMember.get().uri(ANESTHESIA_CONSENTS, visitId).exchange();
     }
 
+    static ResponseSpec requestGoOnWithoutAnesthesiaConsent(RestTestClient staffMember, UUID visitId, String reason) {
+        return requestGoOnWithoutAnesthesiaConsent(staffMember, visitId, Map.of("reason", reason));
+    }
+
+    static ResponseSpec requestGoOnWithoutAnesthesiaConsent(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> decision) {
+        return staffMember
+                .post()
+                .uri(VISIT + "/go-on-without-anesthesia-consent", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(decision)
+                .exchange();
+    }
+
+    /** Decides that an open Visit goes on without an Anesthesia Consent, failing the test if it is refused. */
+    public static void goOnWithoutAnesthesiaConsent(RestTestClient veterinarian, UUID visitId, String reason) {
+        requestGoOnWithoutAnesthesiaConsent(veterinarian, visitId, reason)
+                .expectStatus()
+                .isOk();
+    }
+
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {
         return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
     }

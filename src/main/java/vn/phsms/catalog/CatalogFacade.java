@@ -60,7 +60,12 @@ public class CatalogFacade {
     public PricedService priceService(UUID serviceId, @Nullable BigDecimal weightKg) {
         var service = services.get(serviceId);
         service.requireActive();
-        return new PricedService(service.id(), service.name(), service.priceFor(weightKg), service.pricedByWeight());
+        return new PricedService(
+                service.id(),
+                service.name(),
+                service.priceFor(weightKg),
+                service.pricedByWeight(),
+                service.requiresAnesthesia());
     }
 
     /**

@@ -36,15 +36,31 @@ public final class CatalogApi {
         return "Service " + UUID.randomUUID();
     }
 
-    /** The body of a request for a Service with a fixed price. */
+    /** The body of a request for a Service with a fixed price that requires no anesthesia. */
     public static Map<String, Object> fixedPriceService(UUID serviceCategoryId, String name, long price) {
-        return Map.of("serviceCategoryId", serviceCategoryId, "name", name, "price", price);
+        return Map.of(
+                "serviceCategoryId", serviceCategoryId, "name", name, "price", price, "requiresAnesthesia", false);
     }
 
-    /** The body of a request for a Service priced by these Weight Tiers. */
+    /** The body of the same request for a Service, but one that requires anesthesia. */
+    public static Map<String, Object> requiringAnesthesia(Map<String, Object> service) {
+        var requiring = new HashMap<>(service);
+        requiring.put("requiresAnesthesia", true);
+        return requiring;
+    }
+
+    /** The body of a request for a Service priced by these Weight Tiers that requires no anesthesia. */
     public static Map<String, Object> weightTieredService(
             UUID serviceCategoryId, String name, List<Map<String, Object>> weightTiers) {
-        return Map.of("serviceCategoryId", serviceCategoryId, "name", name, "weightTiers", weightTiers);
+        return Map.of(
+                "serviceCategoryId",
+                serviceCategoryId,
+                "name",
+                name,
+                "weightTiers",
+                weightTiers,
+                "requiresAnesthesia",
+                false);
     }
 
     /** A Weight Tier from {@code minWeightKg} up to, but not including, {@code maxWeightKg}. */

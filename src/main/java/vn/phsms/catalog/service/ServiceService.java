@@ -30,9 +30,15 @@ public class ServiceService {
      * with service-category-deactivated when it is deactivated.
      */
     @Transactional
-    public Service create(UUID serviceCategoryId, String name, @Nullable Long price, List<WeightTier> weightTiers) {
+    public Service create(
+            UUID serviceCategoryId,
+            String name,
+            @Nullable Long price,
+            List<WeightTier> weightTiers,
+            boolean requiresAnesthesia) {
         categories.get(serviceCategoryId).requireActive();
-        return services.save(Service.create(serviceCategoryId, name, price, weightTiers, clock.instant()));
+        return services.save(
+                Service.create(serviceCategoryId, name, price, weightTiers, requiresAnesthesia, clock.instant()));
     }
 
     /** Every Service, active or not, ordered by name. */
@@ -58,12 +64,13 @@ public class ServiceService {
             String name,
             @Nullable Long price,
             List<WeightTier> weightTiers,
+            boolean requiresAnesthesia,
             long expectedVersion) {
         var service = get(id);
         if (!service.serviceCategoryId().equals(serviceCategoryId)) {
             categories.get(serviceCategoryId).requireActive();
         }
-        service.edit(serviceCategoryId, name, price, weightTiers, expectedVersion);
+        service.edit(serviceCategoryId, name, price, weightTiers, requiresAnesthesia, expectedVersion);
         // Flushed now, so the returned Service carries its new version.
         return services.saveAndFlush(service);
     }

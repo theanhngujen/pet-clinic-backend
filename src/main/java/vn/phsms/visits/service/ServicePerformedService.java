@@ -13,6 +13,7 @@ import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DomainException;
 import vn.phsms.visits.entity.ServicePerformed;
+import vn.phsms.visits.repository.AnesthesiaConsentRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 
 /** The Services performed at the Visits of a Clinic, as its staff reach them and Admins read them. */
@@ -23,13 +24,19 @@ public class ServicePerformedService {
 
     private final VisitService visits;
     private final ServicePerformedRepository servicesPerformed;
+    private final AnesthesiaConsentRepository anesthesiaConsents;
     private final CatalogFacade catalog;
     private final Clock clock;
 
     ServicePerformedService(
-            VisitService visits, ServicePerformedRepository servicesPerformed, CatalogFacade catalog, Clock clock) {
+            VisitService visits,
+            ServicePerformedRepository servicesPerformed,
+            AnesthesiaConsentRepository anesthesiaConsents,
+            CatalogFacade catalog,
+            Clock clock) {
         this.visits = visits;
         this.servicesPerformed = servicesPerformed;
+        this.anesthesiaConsents = anesthesiaConsents;
         this.catalog = catalog;
         this.clock = clock;
     }
@@ -37,8 +44,10 @@ public class ServicePerformedService {
     /**
      * Adds a Service performed to an open Visit of this staff member's Clinic, at the price the catalog asks now for
      * the weight recorded at the Visit. Fails with visit-not-found when there is no such Visit or it is at another
-     * Clinic, with visit-not-open once it is completed, with service-not-found, service-deactivated, and with
-     * weight-not-recorded for a Service priced by Weight Tiers before the weight is recorded.
+     * Clinic, with visit-not-open once it is completed, with service-not-found, service-deactivated, with
+     * weight-not-recorded for a Service priced by Weight Tiers before the weight is recorded, and with
+     * anesthesia-consent-missing for one that requires anesthesia, unless the Visit has an Anesthesia Consent or goes
+     * on without one.
      */
     @Transactional
     public ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId) {
@@ -57,8 +66,9 @@ public class ServicePerformedService {
     private ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId, boolean addedByHand) {
         var visit = visits.lockAtClinicOf(staffMember, visitId);
         var priced = catalog.priceService(serviceId, visit.weightKg().orElse(null));
+        var consentInForce = anesthesiaConsents.existsByVisitIdAndReplacedAtIsNull(visitId);
         var performed = servicesPerformed.saveAndFlush(
-                visit.performService(priced, addedByHand, staffMember.id(), clock.instant()));
+                visit.performService(priced, consentInForce, addedByHand, staffMember.id(), clock.instant()));
         log.info("Staff member {} added Service {} to Visit {}", staffMember.id(), serviceId, visitId);
         return performed;
     }

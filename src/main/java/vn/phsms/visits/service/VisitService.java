@@ -29,6 +29,8 @@ import vn.phsms.visits.entity.MedicalRecord;
 import vn.phsms.visits.entity.PrescribedMedicine;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
+import vn.phsms.visits.entity.WithoutAnesthesiaConsent;
+import vn.phsms.visits.repository.AnesthesiaConsentRepository;
 import vn.phsms.visits.repository.PrescribedMedicineRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VisitRepository;
@@ -45,6 +47,7 @@ public class VisitService {
     private final VisitRepository visits;
     private final ServicePerformedRepository servicesPerformed;
     private final PrescribedMedicineRepository prescribedMedicines;
+    private final AnesthesiaConsentRepository anesthesiaConsents;
     private final CatalogFacade catalog;
     private final ClinicsFacade clinics;
     private final CustomersFacade customers;
@@ -56,6 +59,7 @@ public class VisitService {
             VisitRepository visits,
             ServicePerformedRepository servicesPerformed,
             PrescribedMedicineRepository prescribedMedicines,
+            AnesthesiaConsentRepository anesthesiaConsents,
             CatalogFacade catalog,
             ClinicsFacade clinics,
             CustomersFacade customers,
@@ -65,6 +69,7 @@ public class VisitService {
         this.visits = visits;
         this.servicesPerformed = servicesPerformed;
         this.prescribedMedicines = prescribedMedicines;
+        this.anesthesiaConsents = anesthesiaConsents;
         this.catalog = catalog;
         this.clinics = clinics;
         this.customers = customers;
@@ -137,6 +142,26 @@ public class VisitService {
         // The Medical Record itself is never logged: it is clinical content.
         log.info("Veterinarian {} wrote the Medical Record of Visit {}", veterinarian.id(), id);
         return withNames(List.of(written)).getFirst();
+    }
+
+    /**
+     * Records the decision of this Veterinarian that an open Visit of their Clinic goes on without an Anesthesia
+     * Consent, for this reason, so that Services that require anesthesia are accepted from then on. Fails with
+     * visit-not-found when there is no such Visit or it is at another Clinic, with visit-not-open once it is completed,
+     * with already-going-on-without-anesthesia-consent when it was decided before, and with anesthesia-consent-in-force
+     * when the Visit has one.
+     */
+    @Transactional
+    public NamedVisit goOnWithoutAnesthesiaConsent(Actor veterinarian, UUID id, String reason) {
+        // Locked, so neither an Anesthesia Consent nor another decision is recorded meanwhile.
+        var visit = lockAtClinicOf(veterinarian, id);
+        var consentInForce = anesthesiaConsents.existsByVisitIdAndReplacedAtIsNull(id);
+        visit.goOnWithoutAnesthesiaConsent(consentInForce, reason, veterinarian.id(), clock.instant());
+        // Flushed now, so the returned Visit carries its new version.
+        var decided = visits.saveAndFlush(visit);
+        // The reason is never logged: it may be clinical content.
+        log.info("Veterinarian {} decided that Visit {} goes on without an Anesthesia Consent", veterinarian.id(), id);
+        return withNames(List.of(decided)).getFirst();
     }
 
     /**
@@ -295,9 +320,11 @@ public class VisitService {
         var clinicNames =
                 clinics.clinicNames(found.stream().map(Visit::clinicId).collect(Collectors.toSet()));
         var usernames = staff.usernames(found.stream()
-                .flatMap(visit -> Stream.concat(
-                        Stream.of(visit.veterinarianId()),
-                        visit.addenda().stream().map(Addendum::authorId)))
+                .flatMap(visit -> Stream.of(
+                                Stream.of(visit.veterinarianId()),
+                                visit.addenda().stream().map(Addendum::authorId),
+                                visit.withoutAnesthesiaConsent().map(WithoutAnesthesiaConsent::decidedBy).stream())
+                        .flatMap(staffMemberIds -> staffMemberIds))
                 .collect(Collectors.toSet()));
         var medicinesByVisit =
                 prescribedMedicines
