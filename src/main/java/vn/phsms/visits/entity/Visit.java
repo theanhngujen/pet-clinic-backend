@@ -186,12 +186,7 @@ public class Visit {
      */
     public void complete(boolean hasUnfinishedSurgery, Instant now) {
         requireOpen();
-        if (weightKg == null) {
-            throw new DomainException(
-                    "weight-not-recorded",
-                    HttpStatus.CONFLICT,
-                    "The Visit " + id + " cannot be completed before the weight of its Pet is recorded");
-        }
+        requireWeight("Completing a Visit");
         if (hasUnfinishedSurgery) {
             throw new DomainException(
                     "surgery-not-finished",
@@ -301,6 +296,32 @@ public class Visit {
     }
 
     /**
+     * Issues the Health Certificate with this serial number for the Pet, signed by this Veterinarian, with the weight
+     * of this Visit and what these records say now. The Visit charges this Service performed for it. Fails with
+     * visit-not-open once the Visit is completed, with weight-not-recorded without a weight, and with
+     * expiry-date-not-after-date-of-issue.
+     */
+    public HealthCertificate issueHealthCertificate(
+            long serialNumber,
+            ServicePerformed billedAs,
+            CertifiedRecords records,
+            HealthCertificateEntries entries,
+            UUID veterinarianId,
+            Instant now) {
+        requireOpen();
+        requireAtThisVisit(billedAs);
+        var weight = requireWeight("A Health Certificate");
+        var issuedOn = LocalDate.ofInstant(now, ClinicTime.ZONE);
+        if (!entries.expiryDate().isAfter(issuedOn)) {
+            throw new DomainException(
+                    "expiry-date-not-after-date-of-issue",
+                    HttpStatus.BAD_REQUEST,
+                    "A Health Certificate issued on " + issuedOn + " expires on a later date");
+        }
+        return new HealthCertificate(serialNumber, this, weight, billedAs, records, entries, veterinarianId, now);
+    }
+
+    /**
      * Records the Anesthesia Consent signed on paper for this Visit at this local time, with the key of the photo of
      * the paper. Fails with visit-not-open once the Visit is completed, and with signing-time-in-future.
      */
@@ -368,6 +389,17 @@ public class Visit {
         requireOpen();
         requireAtThisVisit(performed);
         performed.remove(staffMemberId, now);
+    }
+
+    /** The weight of the Pet at this Visit; fails with weight-not-recorded while there is none. */
+    private BigDecimal requireWeight(String whatNeedsIt) {
+        if (weightKg == null) {
+            throw new DomainException(
+                    "weight-not-recorded",
+                    HttpStatus.CONFLICT,
+                    whatNeedsIt + " needs the weight of the Pet, which is not recorded at the Visit " + id);
+        }
+        return weightKg;
     }
 
     /** Fails with anesthesia-consent-missing, unless one is in force or a Veterinarian decided to go on without one. */

@@ -34,12 +34,26 @@ public class AutomaticBillingService {
      */
     @Transactional(readOnly = true)
     public UUID serviceOfMicrochipImplants() {
-        return get(BilledRecord.MICROCHIP_IMPLANT)
+        return serviceOf(BilledRecord.MICROCHIP_IMPLANT, "microchip-implant-service-not-chosen", "Microchip implants");
+    }
+
+    /**
+     * The id of the Service each Health Certificate is billed as, which may be deactivated since it was chosen. Fails
+     * with health-certificate-service-not-chosen while no Admin has chosen one.
+     */
+    @Transactional(readOnly = true)
+    public UUID serviceOfHealthCertificates() {
+        return serviceOf(
+                BilledRecord.HEALTH_CERTIFICATE, "health-certificate-service-not-chosen", "Health Certificates");
+    }
+
+    private UUID serviceOf(BilledRecord billedRecord, String codeWhenNotChosen, String records) {
+        return get(billedRecord)
                 .serviceId()
                 .orElseThrow(() -> new DomainException(
-                        "microchip-implant-service-not-chosen",
+                        codeWhenNotChosen,
                         HttpStatus.CONFLICT,
-                        "No Admin has chosen the Service that Microchip implants are billed as"));
+                        "No Admin has chosen the Service that " + records + " are billed as"));
     }
 
     /**

@@ -7,12 +7,14 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.phsms.customers.entity.MicrochipNumber;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
 import vn.phsms.customers.service.MicrochipService;
 import vn.phsms.customers.service.PetService;
+import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Species;
 
 /** What other modules may ask of the customers module. */
@@ -96,6 +98,32 @@ public class CustomersFacade {
      */
     public Species petSpecies(UUID petId) {
         return pets.get(petId).species();
+    }
+
+    /**
+     * What a Health Certificate says about this Pet and its Customer, as they are now. Fails as {@link PetService#get}
+     * and {@link vn.phsms.customers.entity.Pet#requireActive} do, and with customer-name-not-given for a Customer who
+     * signed up in the app and has not given a name yet. Only for staff, and never logged.
+     */
+    public PetToCertify petToCertify(UUID petId) {
+        var pet = pets.get(petId);
+        pet.requireActive();
+        var customer = customers.get(pet.customerId());
+        var customerName = customer.name()
+                .orElseThrow(() -> new DomainException(
+                        "customer-name-not-given",
+                        HttpStatus.CONFLICT,
+                        "The Customer " + customer.id() + " has not given the name a Health Certificate shows"));
+        return new PetToCertify(
+                pet.name(),
+                pet.species(),
+                pet.breed().orElse(null),
+                pet.sex().orElse(null),
+                pet.dateOfBirth().orElse(null),
+                pet.microchip().map(microchip -> microchip.number().digits()).orElse(null),
+                customerName,
+                customer.phoneNumber().e164(),
+                customer.address().orElse(null));
     }
 
     /**

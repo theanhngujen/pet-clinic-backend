@@ -65,6 +65,15 @@ public final class CustomersApi {
                 .exchange();
     }
 
+    /** Gives the Customer this name and address and no email, failing the test if it is refused. */
+    public static void editCustomer(RestTestClient customerServiceStaff, UUID customerId, String name, String address) {
+        var version = versionOfCustomer(customerServiceStaff, customerId);
+        requestEditCustomer(
+                        customerServiceStaff, customerId, Map.of("name", name, "address", address, "version", version))
+                .expectStatus()
+                .isOk();
+    }
+
     static ResponseSpec requestChangePhoneNumber(
             RestTestClient client, UUID customerId, String phoneNumber, long version) {
         return client.post()

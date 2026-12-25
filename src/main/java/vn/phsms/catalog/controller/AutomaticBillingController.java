@@ -39,4 +39,21 @@ class AutomaticBillingController {
         return AutomaticBillingResponse.of(
                 billings.choose(BilledRecord.MICROCHIP_IMPLANT, request.serviceId(), request.version()));
     }
+
+    @GetMapping("/health-certificates")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VETERINARIAN', 'CUSTOMER_SERVICE_STAFF')")
+    AutomaticBillingResponse ofHealthCertificates() {
+        return AutomaticBillingResponse.of(billings.get(BilledRecord.HEALTH_CERTIFICATE));
+    }
+
+    /**
+     * Health Certificates issued before keep the Service they added to their Visit. Refused with service-not-found,
+     * with service-deactivated, and with concurrent-modification.
+     */
+    @PutMapping("/health-certificates")
+    @PreAuthorize("hasRole('ADMIN')")
+    AutomaticBillingResponse chooseForHealthCertificates(@Valid @RequestBody ChooseBilledServiceRequest request) {
+        return AutomaticBillingResponse.of(
+                billings.choose(BilledRecord.HEALTH_CERTIFICATE, request.serviceId(), request.version()));
+    }
 }

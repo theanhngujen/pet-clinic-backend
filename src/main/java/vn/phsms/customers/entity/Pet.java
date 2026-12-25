@@ -18,6 +18,7 @@ import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.OptionalText;
+import vn.phsms.shared.Sex;
 import vn.phsms.shared.Species;
 
 /** A dog or a cat that belongs to exactly one Customer, for good: a Pet never moves to another Customer. */
@@ -190,7 +191,7 @@ public class Pet {
 
     /**
      * Fails with pet-not-active unless the Pet is active, so nothing is booked for a deceased or given away Pet, and it
-     * gets no Microchip.
+     * gets neither a Microchip nor a Health Certificate.
      */
     public void requireActive() {
         if (status != PetStatus.ACTIVE) {
