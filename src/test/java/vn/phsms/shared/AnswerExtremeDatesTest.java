@@ -34,9 +34,13 @@ import static vn.phsms.scheduling.SchedulingApi.requestBookAppointment;
 import static vn.phsms.scheduling.SchedulingApi.requestBookAtFrontDesk;
 import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
 import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
+import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.visits.VisitsApi.anesthesiaConsent;
+import static vn.phsms.visits.VisitsApi.requestRecordAnesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.requestVisitsOnDate;
 import static vn.phsms.visits.VisitsApi.startVisit;
+import static vn.phsms.visits.VisitsApi.uploadConsentPhoto;
 
 import java.util.HashSet;
 import java.util.List;
@@ -64,7 +68,7 @@ class AnswerExtremeDatesTest extends ApiTest {
     private static final Set<String> DATE_FORMATS = Set.of("date", "date-time", "date-time-local");
 
     @Test
-    void every_endpoint_that_takes_a_date_is_checked_with_a_request_that_works() {
+    void every_endpoint_that_takes_a_date_is_checked_with_a_request_that_works() throws Exception {
         // given
         var requests = requestsTakingADate();
 
@@ -85,7 +89,7 @@ class AnswerExtremeDatesTest extends ApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0000-01-01", "9999-12-31", "+300000-01-01", "+999999999-12-31", "-999999999-01-01"})
-    void extreme_date_never_makes_an_endpoint_fail(String date) {
+    void extreme_date_never_makes_an_endpoint_fail(String date) throws Exception {
         // given
         var requests = requestsTakingADate();
 
@@ -99,7 +103,7 @@ class AnswerExtremeDatesTest extends ApiTest {
     }
 
     /** One request for every endpoint that takes a date or a date with a time, with all its other values valid. */
-    private List<DateRequest> requestsTakingADate() {
+    private List<DateRequest> requestsTakingADate() throws Exception {
         var admin = asFirstAdmin();
         var serviceCategoryId =
                 createServiceCategory(admin, uniqueServiceCategoryName()).id();
@@ -119,6 +123,7 @@ class AnswerExtremeDatesTest extends ApiTest {
                 .id();
         var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, serviceId))
                 .id();
+        var consentPhotoId = uploadConsentPhoto(veterinarian, visitId, photoOf("the signed paper"));
         return List.of(
                 new DateRequest(
                         "GET /api/v1/clinics/{id}/time-slots",
@@ -179,6 +184,13 @@ class AnswerExtremeDatesTest extends ApiTest {
                         "2026-06-22",
                         date -> requestVaccinate(
                                 veterinarian, visitId, Map.of("vaccineId", vaccineId, "nextDueDate", date))),
+                new DateRequest(
+                        "POST /api/v1/visits/{id}/anesthesia-consents",
+                        "2026-06-01",
+                        date -> requestRecordAnesthesiaConsent(
+                                veterinarian,
+                                visitId,
+                                anesthesiaConsent("Nguyễn Thị Hoa", date + "T08:45", consentPhotoId))),
                 new DateRequest(
                         "GET /api/v1/reports/revenue", "2026-06-01", date -> requestRevenue(admin, "DAY", date, date)),
                 new DateRequest(

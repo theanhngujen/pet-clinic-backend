@@ -2,15 +2,15 @@ package vn.phsms.customers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.customers.PetPhotosApi.givePhoto;
-import static vn.phsms.customers.PetPhotosApi.photoOf;
 import static vn.phsms.customers.PetPhotosApi.photoUrlOf;
-import static vn.phsms.customers.PetPhotosApi.readFromStorage;
 import static vn.phsms.customers.PetPhotosApi.requestAttachPhoto;
 import static vn.phsms.customers.PetPhotosApi.requestPhotoUpload;
 import static vn.phsms.customers.PetPhotosApi.uploadPhoto;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.versionOf;
+import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.support.StoredPhotos.readFromStorage;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

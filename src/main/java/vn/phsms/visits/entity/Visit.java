@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -238,6 +239,22 @@ public class Visit {
     }
 
     /**
+     * Records the Anesthesia Consent signed on paper for this Visit at this local time, with the key of the photo of
+     * the paper. Fails with visit-not-open once the Visit is completed, and with signing-time-in-future.
+     */
+    public AnesthesiaConsent recordAnesthesiaConsent(
+            String signerName, LocalDateTime signedAt, String photoKey, UUID staffMemberId, Instant now) {
+        requireOpen();
+        if (signedAt.isAfter(LocalDateTime.ofInstant(now, ClinicTime.ZONE))) {
+            throw new DomainException(
+                    "signing-time-in-future",
+                    HttpStatus.BAD_REQUEST,
+                    "An Anesthesia Consent is recorded after it was signed, not before");
+        }
+        return new AnesthesiaConsent(id, signerName, signedAt, photoKey, staffMemberId, now);
+    }
+
+    /**
      * Prices a Service performed at this Visit again at the list price of the Weight Tier for the weight now recorded.
      * Fails with visit-not-open once the Visit is completed.
      */
@@ -280,7 +297,8 @@ public class Visit {
         }
     }
 
-    private void requireOpen() {
+    /** Fails with visit-not-open once the Visit is completed. */
+    public void requireOpen() {
         if (state != VisitState.OPEN) {
             throw new DomainException(
                     "visit-not-open", HttpStatus.CONFLICT, "The Visit " + id + " is already completed");

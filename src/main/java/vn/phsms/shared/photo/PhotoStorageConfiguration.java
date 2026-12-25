@@ -1,4 +1,4 @@
-package vn.phsms.customers.photo;
+package vn.phsms.shared.photo;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -10,8 +10,12 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import vn.phsms.shared.PhotoStorage;
 
-/** The clients of S3-compatible object storage. Both name the bucket in the path, which MinIO needs. */
+/**
+ * {@link PhotoStorage} and its clients of S3-compatible object storage. Both name the bucket in the path, which MinIO
+ * needs.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(PhotoStorageSettings.class)
 class PhotoStorageConfiguration {
@@ -40,6 +44,11 @@ class PhotoStorageConfiguration {
                 .serviceConfiguration(
                         S3Configuration.builder().pathStyleAccessEnabled(true).build())
                 .build();
+    }
+
+    @Bean
+    PhotoStorage photoStorage(S3Client storage, S3Presigner signer, PhotoStorageSettings settings) {
+        return new PhotoStorage(storage, signer, settings.bucket());
     }
 
     private static StaticCredentialsProvider credentials(PhotoStorageSettings settings) {

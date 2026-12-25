@@ -6,9 +6,10 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.phsms.customers.entity.Pet;
-import vn.phsms.customers.photo.PhotoStorage;
-import vn.phsms.customers.photo.PhotoType;
 import vn.phsms.shared.DomainException;
+import vn.phsms.shared.PhotoStorage;
+import vn.phsms.shared.PhotoType;
+import vn.phsms.shared.PhotoUpload;
 
 /**
  * The photos of Pets, for whoever reaches the Pet through {@link PetService}. No transaction is open here, because

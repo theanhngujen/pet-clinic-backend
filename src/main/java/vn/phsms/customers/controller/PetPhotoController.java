@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.customers.dto.AttachPhotoRequest;
 import vn.phsms.customers.dto.PetResponse;
-import vn.phsms.customers.dto.PhotoUploadResponse;
-import vn.phsms.customers.dto.StartPhotoUploadRequest;
 import vn.phsms.customers.service.PetPhotoService;
+import vn.phsms.shared.PhotoUploadResponse;
+import vn.phsms.shared.StartPhotoUploadRequest;
 
 /** The photo of one Pet, as its Customer or Customer Service Staff at any Clinic give it. */
 @RestController

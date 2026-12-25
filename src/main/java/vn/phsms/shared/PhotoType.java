@@ -1,10 +1,9 @@
-package vn.phsms.customers.photo;
+package vn.phsms.shared;
 
 import java.util.Arrays;
 import org.springframework.http.HttpStatus;
-import vn.phsms.shared.DomainException;
 
-/** The image types accepted as a Pet's photo. SVG is not one: it can carry scripts. */
+/** The image types accepted as a photo. SVG is not one: it can carry scripts. */
 public enum PhotoType {
     JPEG("image/jpeg"),
     PNG("image/png"),

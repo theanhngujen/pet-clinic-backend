@@ -1,20 +1,17 @@
 package vn.phsms.customers;
 
+import static vn.phsms.support.StoredPhotos.uploadTo;
+
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import vn.phsms.support.StoredPhotos.StartedUpload;
 
-/** Requests about the photo of a Pet that several tests share: to the API, and to object storage as a client does. */
+/** Requests to the endpoints of the photo of a Pet that several tests share. */
 final class PetPhotosApi {
 
     static final String PHOTO_UPLOADS = PetsApi.PET + "/photo-uploads";
@@ -41,12 +38,7 @@ final class PetPhotosApi {
 
     /** Uploads the bytes as a JPEG photo for the Pet and returns the photo's id, failing the test if it is refused. */
     static UUID uploadPhoto(RestTestClient client, UUID petId, byte[] photo) throws IOException, InterruptedException {
-        var upload = startPhotoUpload(client, petId, "image/jpeg", photo.length);
-        var response = sendToStorage(upload.uploadUrl(), "image/jpeg", photo);
-        if (response.statusCode() != 200) {
-            throw new AssertionError("The storage refused the photo: " + response.statusCode());
-        }
-        return upload.photoId();
+        return uploadTo(requestPhotoUpload(client, petId, "image/jpeg", photo.length), photo);
     }
 
     static ResponseSpec requestAttachPhoto(RestTestClient client, UUID petId, UUID photoId, long version) {
@@ -78,34 +70,6 @@ final class PetPhotosApi {
                 .photoUrl();
     }
 
-    /** Uploads the bytes to object storage as a client does, without an access token. */
-    static HttpResponse<byte[]> sendToStorage(URI uploadUrl, String contentType, byte[] bytes)
-            throws IOException, InterruptedException {
-        return exchange(HttpRequest.newBuilder(uploadUrl)
-                .header("Content-Type", contentType)
-                .PUT(BodyPublishers.ofByteArray(bytes))
-                .build());
-    }
-
-    /** Reads a photo from object storage as a client does, without an access token. */
-    static HttpResponse<byte[]> readFromStorage(URI photoUrl) throws IOException, InterruptedException {
-        return exchange(HttpRequest.newBuilder(photoUrl).build());
-    }
-
-    private static HttpResponse<byte[]> exchange(HttpRequest request) throws IOException, InterruptedException {
-        try (var http = HttpClient.newHttpClient()) {
-            return http.send(request, BodyHandlers.ofByteArray());
-        }
-    }
-
-    /** Different bytes for each photo; the storage and the API never look into them. */
-    static byte[] photoOf(String name) {
-        return ("a photo of " + name).getBytes(StandardCharsets.UTF_8);
-    }
-
     /** The photo of a Pet. */
     private record WithPhoto(URI photoUrl) {}
-
-    /** What a client gets to upload a photo with. */
-    record StartedUpload(UUID photoId, URI uploadUrl) {}
 }

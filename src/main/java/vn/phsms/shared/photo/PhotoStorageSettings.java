@@ -1,4 +1,4 @@
-package vn.phsms.customers.photo;
+package vn.phsms.shared.photo;
 
 import java.net.URI;
 import org.springframework.boot.context.properties.ConfigurationProperties;

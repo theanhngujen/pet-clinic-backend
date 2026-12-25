@@ -263,6 +263,14 @@ public class VisitService {
     }
 
     /**
+     * Checks that something may be added to this Visit now: it fails as {@link #getAtClinicOf} does, and with
+     * visit-not-open once the Visit is completed. {@link #lockAtClinicOf} keeps it open while it is added.
+     */
+    void requireOpenAtClinicOf(Actor staffMember, UUID id) {
+        getAtClinicOf(staffMember, id).requireOpen();
+    }
+
+    /**
      * As {@link #getAtClinicOf}, and locks the Visit until the transaction ends, so it cannot be completed while
      * something is added to it or removed from it.
      */
