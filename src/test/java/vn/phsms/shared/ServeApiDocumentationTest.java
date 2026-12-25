@@ -4,16 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.auth.AuthApi.STAFF_REFRESH;
 import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
+import tools.jackson.databind.json.JsonMapper;
 import vn.phsms.support.ApiTest;
 
 class ServeApiDocumentationTest extends ApiTest {
 
+    /** Where the documentation is written, to read how a type is documented without starting the application. */
+    private static final Path SERVED_DOCUMENTATION = Path.of("target", "api-docs.json");
+
     @Test
-    void running_api_serves_its_openapi_documentation() {
+    void running_api_serves_its_openapi_documentation() throws IOException {
         // given
         var documentationPath = "/v3/api-docs";
 
@@ -21,7 +28,7 @@ class ServeApiDocumentationTest extends ApiTest {
         var response = api.get().uri(documentationPath).exchange();
 
         // then
-        response.expectStatus()
+        var documentation = response.expectStatus()
                 .isOk()
                 .expectHeader()
                 .contentTypeCompatibleWith(MediaType.APPLICATION_JSON)
@@ -29,7 +36,13 @@ class ServeApiDocumentationTest extends ApiTest {
                 .jsonPath("$.openapi")
                 .value(String.class, version -> assertThat(version).startsWith("3."))
                 .jsonPath("$.info.title")
-                .isEqualTo("PHSMS API");
+                .isEqualTo("PHSMS API")
+                .returnResult()
+                .getResponseBody();
+        // It is served on one line, which cannot be searched.
+        Files.writeString(
+                SERVED_DOCUMENTATION,
+                JsonMapper.shared().readTree(documentation).toPrettyString());
     }
 
     /** The format {@code date-time} would promise an offset, which requests are refused for and responses lack. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints what to know before work on a ticket starts: the ticket, its open blockers, whether this checkout is out of
 # date, work that is not on main yet, the open tickets it blocks with their acceptance criteria, and the Domain rules of
-# its parent spec.
+# its parent spec. For the number of a pull request it prints the tickets that may be meant instead.
 # Usage: ticket-status.sh <issue number>
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,11 +19,23 @@ section() {
   '
 }
 
+# GitHub numbers issues and pull requests together, and `gh issue view` reads both.
+read -r state url < <(gh issue view "$n" --json state,url --jq '"\(.state) \(.url)"')
+if [[ $url == */pull/* ]]; then
+  gh pr view "$n" --json number,title,state,closingIssuesReferences --jq '
+    "#\(.number) is a pull request, not a ticket: \(.title)",
+    "State: \(.state). Closes: \([.closingIssuesReferences[] | "#\(.number)"] | join(", ") | if . == "" then "no issue" else . end)"'
+  echo
+  echo "# Open issues labelled ready-for-agent"
+  gh issue list --state open --label ready-for-agent --limit 200 --json number,title --jq '.[] | "#\(.number) \(.title)"'
+  exit 0
+fi
+
 gh issue view "$n" --json number,title,state,labels,body,comments,closedByPullRequestsReferences --jq '
   "# #\(.number) \(.title)",
   "State: \(.state). Labels: \([.labels[].name] | join(", ")). Closed by: \([.closedByPullRequestsReferences[].url] | join(", "))",
   "", .body, (.comments[] | "", "## Comment by \(.author.login)", "", .body)'
-if [[ $(gh issue view "$n" --json state --jq .state) == CLOSED ]]; then
+if [[ $state == CLOSED ]]; then
   exit 0
 fi
 
