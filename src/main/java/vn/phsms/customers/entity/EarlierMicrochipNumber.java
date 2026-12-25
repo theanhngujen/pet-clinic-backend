@@ -7,8 +7,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A number that a Pet's Microchip had on record until staff corrected it: who did, when and why. It never changes, and
- * finds no Pet.
+ * A number that a Pet's Microchip had on record until staff corrected it, or until an implant replaced the Microchip:
+ * who did, when and why. It never changes, and finds no Pet.
  */
 @Entity
 @Table(schema = "customers", name = "earlier_microchip_number")
@@ -31,7 +31,7 @@ public class EarlierMicrochipNumber {
         // For JPA.
     }
 
-    /** Only {@link Pet} makes one, when its number is corrected. */
+    /** Only {@link Pet} makes one, when its number is corrected or its Microchip replaced. */
     EarlierMicrochipNumber(UUID petId, MicrochipNumber number, UUID replacedBy, String reason, Instant replacedAt) {
         this.id = UUID.randomUUID();
         this.petId = petId;
@@ -46,7 +46,7 @@ public class EarlierMicrochipNumber {
         return new MicrochipNumber(number);
     }
 
-    /** The staff member who corrected it. */
+    /** The staff member who corrected it, or implanted the Microchip that replaced it. */
     public UUID replacedBy() {
         return replacedBy;
     }

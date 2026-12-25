@@ -61,7 +61,7 @@ public final class PetsApi {
         return customer.get().uri(OWN_PETS).exchange();
     }
 
-    static ResponseSpec requestPet(RestTestClient client, UUID petId) {
+    public static ResponseSpec requestPet(RestTestClient client, UUID petId) {
         return client.get().uri(PET, petId).exchange();
     }
 

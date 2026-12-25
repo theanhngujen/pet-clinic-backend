@@ -6,6 +6,8 @@ POST   /api/v1/auth/customers/sign-out                                          
 POST   /api/v1/auth/staff/refresh                                               everyone, without an access token
 POST   /api/v1/auth/staff/sign-in                                               everyone, without an access token
 POST   /api/v1/auth/staff/sign-out                                              everyone, without an access token
+GET    /api/v1/automatic-billing/microchip-implants                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/automatic-billing/microchip-implants                             ADMIN
 GET    /api/v1/clinics                                                          everyone signed in
 POST   /api/v1/clinics                                                          ADMIN
 GET    /api/v1/clinics/{id}                                                     ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
@@ -105,6 +107,7 @@ POST   /api/v1/visits/{id}/complete                                             
 POST   /api/v1/visits/{id}/go-on-without-anesthesia-consent                     VETERINARIAN
 GET    /api/v1/visits/{id}/invoice                                              ADMIN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/visits/{id}/medical-record                                       VETERINARIAN
+POST   /api/v1/visits/{id}/microchip-implants                                   VETERINARIAN
 GET    /api/v1/visits/{id}/prescription/medicines                               ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/prescription/medicines                               VETERINARIAN
 GET    /api/v1/visits/{id}/services                                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF

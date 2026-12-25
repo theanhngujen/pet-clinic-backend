@@ -61,7 +61,13 @@ class RecordMicrochipTest extends ApiTest {
                 .jsonPath("$.microchip.number")
                 .isEqualTo(number)
                 .jsonPath("$.microchip.implantedOn")
-                .isEqualTo("2024-03-09");
+                .isEqualTo("2024-03-09")
+                .jsonPath("$.microchip.visitId")
+                .isEmpty()
+                .jsonPath("$.microchip.clinicId")
+                .isEmpty()
+                .jsonPath("$.microchip.clinicName")
+                .isEmpty();
     }
 
     @Test

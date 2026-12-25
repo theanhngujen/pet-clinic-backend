@@ -14,7 +14,7 @@ src/main/java/vn/phsms/
 ├── clinics/         # Clinics, Opening Hours, Closure Days, Slot Capacity
 ├── staff/           # Admins, Veterinarians, Customer Service Staff, the first Admin
 ├── customers/       # Customers, Customer Accounts, Pets
-├── catalog/         # Service Categories, Services, Weight Tiers, Medicines, Vaccines
+├── catalog/         # Service Categories, Services, Weight Tiers, Medicines, Vaccines, automatic billing
 ├── scheduling/      # Time Slots, Appointments, the No-Show job
 ├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations, Anesthesia Consents, Surgeries
 ├── billing/         # Invoices, payments, Refunds, PayOS

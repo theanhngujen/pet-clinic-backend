@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import vn.phsms.catalog.service.AutomaticBillingService;
 import vn.phsms.catalog.service.MedicineService;
 import vn.phsms.catalog.service.ServiceCategoryService;
 import vn.phsms.catalog.service.ServiceService;
@@ -19,16 +20,19 @@ public class CatalogFacade {
     private final ServiceService services;
     private final MedicineService medicines;
     private final VaccineService vaccines;
+    private final AutomaticBillingService billings;
 
     CatalogFacade(
             ServiceCategoryService categories,
             ServiceService services,
             MedicineService medicines,
-            VaccineService vaccines) {
+            VaccineService vaccines,
+            AutomaticBillingService billings) {
         this.categories = categories;
         this.services = services;
         this.medicines = medicines;
         this.vaccines = vaccines;
+        this.billings = billings;
     }
 
     /**
@@ -50,6 +54,14 @@ public class CatalogFacade {
         vaccine.requireActive();
         return new ActiveVaccine(
                 vaccine.id(), vaccine.name(), vaccine.species(), vaccine.nextDoseIntervalDays(), vaccine.serviceId());
+    }
+
+    /**
+     * The id of the Service each Microchip implant is billed as, which may be deactivated since it was chosen. Fails
+     * with microchip-implant-service-not-chosen while no Admin has chosen one.
+     */
+    public UUID serviceOfMicrochipImplants() {
+        return billings.serviceOfMicrochipImplants();
     }
 
     /**

@@ -25,6 +25,7 @@ public final class VisitsApi {
     static final String VACCINATIONS = VISIT + "/vaccinations";
     static final String ANESTHESIA_CONSENTS = VISIT + "/anesthesia-consents";
     static final String SURGERIES = VISIT + "/surgeries";
+    static final String MICROCHIP_IMPLANTS = VISIT + "/microchip-implants";
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
     static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
@@ -404,6 +405,24 @@ public final class VisitsApi {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(edit)
                 .exchange();
+    }
+
+    /** Records a Microchip implanted at a Visit; {@code implant} holds its number, and why it replaces another. */
+    public static ResponseSpec requestImplantMicrochip(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> implant) {
+        return staffMember
+                .post()
+                .uri(MICROCHIP_IMPLANTS, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(implant)
+                .exchange();
+    }
+
+    /** Records a Microchip implanted at an open Visit of a Pet without one, failing the test if it is refused. */
+    public static void implantMicrochip(RestTestClient veterinarian, UUID visitId, String number) {
+        requestImplantMicrochip(veterinarian, visitId, Map.of("number", number))
+                .expectStatus()
+                .isCreated();
     }
 
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {

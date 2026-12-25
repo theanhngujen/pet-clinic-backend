@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
@@ -28,6 +29,8 @@ public final class CatalogApi {
     public static final String VACCINES = "/api/v1/vaccines";
     public static final String VACCINE = VACCINES + "/{id}";
     public static final String DEACTIVATE_VACCINE = VACCINE + "/deactivate";
+
+    static final String MICROCHIP_IMPLANT_BILLING = "/api/v1/automatic-billing/microchip-implants";
 
     private CatalogApi() {}
 
@@ -181,6 +184,43 @@ public final class CatalogApi {
         return client.post().uri(path, id).exchange();
     }
 
+    static ResponseSpec requestServiceOfMicrochipImplants(RestTestClient client) {
+        return client.get().uri(MICROCHIP_IMPLANT_BILLING).exchange();
+    }
+
+    /** The version of the choice of the Service that Microchip implants are billed as, as this client reads it. */
+    static long versionOfMicrochipImplantBilling(RestTestClient staffMember) {
+        return requestServiceOfMicrochipImplants(staffMember)
+                .expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
+    }
+
+    /**
+     * Chooses the Service that Microchip implants are billed as, or takes the choice back when it is null, based on the
+     * {@code version} the client last read.
+     */
+    static ResponseSpec requestChooseServiceOfMicrochipImplants(
+            RestTestClient client, @Nullable UUID serviceId, long version) {
+        var choice = new HashMap<String, Object>();
+        choice.put("serviceId", serviceId);
+        choice.put("version", version);
+        return client.put()
+                .uri(MICROCHIP_IMPLANT_BILLING)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(choice)
+                .exchange();
+    }
+
+    /** Bills Microchip implants as this Service from now on, or as none when it is null, failing if it is refused. */
+    public static void chooseServiceOfMicrochipImplants(RestTestClient admin, @Nullable UUID serviceId) {
+        requestChooseServiceOfMicrochipImplants(admin, serviceId, versionOfMicrochipImplantBilling(admin))
+                .expectStatus()
+                .isOk();
+    }
+
     /** A uniquely named Service Category, since the test database is shared and never reset. */
     public static String uniqueServiceCategoryName() {
         return "Service Category " + UUID.randomUUID();
@@ -240,4 +280,7 @@ public final class CatalogApi {
 
     /** The parts of a Service, Medicine or Vaccine the tests need. */
     public record Created(UUID id, long version) {}
+
+    /** The version of the choice of the Service that Microchip implants are billed as. */
+    private record Versioned(long version) {}
 }

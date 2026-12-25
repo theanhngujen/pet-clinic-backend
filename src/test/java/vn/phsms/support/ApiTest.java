@@ -253,6 +253,16 @@ public abstract class ApiTest {
     }
 
     /**
+     * Creates a uniquely named Service at this fixed price as the first Admin and returns its id, failing the test if
+     * refused.
+     */
+    protected UUID createUniqueService(long price) {
+        return createService(
+                        asFirstAdmin(), fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), price))
+                .id();
+    }
+
+    /**
      * Creates a Customer without a Customer Account, Nguyễn Thị Hoa, as this Customer Service Staff member, and returns
      * the id of their Pet Vàng, failing the test if either is refused.
      */
@@ -263,11 +273,7 @@ public abstract class ApiTest {
 
     /** Creates a Vaccine for dogs whose next dose is due after this many days and returns its id. */
     protected UUID createVaccineForDogs(String name, int nextDoseIntervalDays) {
-        var admin = asFirstAdmin();
-        var serviceId = createService(
-                        admin, fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 250_000))
-                .id();
-        return createVaccine(admin, vaccine(name, "DOG", nextDoseIntervalDays, serviceId))
+        return createVaccine(asFirstAdmin(), vaccine(name, "DOG", nextDoseIntervalDays, createUniqueService(250_000)))
                 .id();
     }
 
@@ -304,11 +310,7 @@ public abstract class ApiTest {
     protected UUID unpaidInvoice(UUID clinicId, long total) {
         var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
         var visitId = startWalkInVisitOfNewPet(customerServiceStaff, clinicId);
-        var service = fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), total);
-        addService(
-                customerServiceStaff,
-                visitId,
-                createService(asFirstAdmin(), service).id());
+        addService(customerServiceStaff, visitId, createUniqueService(total));
         recordWeight(customerServiceStaff, visitId, 4.35);
         completeVisit(customerServiceStaff, visitId);
         return awaitInvoiceOfVisit(customerServiceStaff, visitId).id();
