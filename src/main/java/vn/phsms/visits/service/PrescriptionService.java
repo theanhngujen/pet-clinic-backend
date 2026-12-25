@@ -33,8 +33,8 @@ public class PrescriptionService {
 
     /**
      * Adds a Medicine to the Prescription of an open Visit of this Veterinarian's Clinic, dispensed at the unit price
-     * the catalog asks now. Fails with visit-not-found when there is no such Visit or it is at another Clinic, with
-     * visit-not-open once it is completed, with medicine-not-found, and with medicine-deactivated.
+     * the catalog asks now. Fails as {@link VisitService#lockAtClinicOf}, {@link CatalogFacade#priceMedicine} and
+     * {@link vn.phsms.visits.entity.Visit#prescribe} do.
      */
     @Transactional
     public PrescribedMedicine prescribe(
@@ -48,8 +48,8 @@ public class PrescriptionService {
     }
 
     /**
-     * The Prescription of a Visit, in the order it was written, for the staff of its Clinic and Admins. Fails with
-     * visit-not-found when there is no such Visit, and for staff of another Clinic.
+     * The Prescription of a Visit, in the order it was written, for the staff of its Clinic and Admins. Fails as
+     * {@link VisitService#requireReadableBy} does.
      */
     @Transactional(readOnly = true)
     public List<PrescribedMedicine> listAtVisit(Actor reader, UUID visitId) {

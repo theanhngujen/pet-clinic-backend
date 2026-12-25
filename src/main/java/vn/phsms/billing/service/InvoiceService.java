@@ -98,8 +98,8 @@ public class InvoiceService {
 
     /**
      * The Invoice of a Visit, for the staff of its Clinic and Admins. Fails with invoice-not-found when the Visit is
-     * not completed yet. An unknown Visit fails with visit-not-found for Admins; for staff it fails with
-     * invoice-not-found, as a Visit of another Clinic does, so they do not learn which Visits exist there.
+     * not completed yet. An unknown Visit fails as {@link VisitsFacade#requireVisit} does for Admins; for staff it
+     * fails with invoice-not-found, as a Visit of another Clinic does, so they do not learn which Visits exist there.
      */
     @Transactional(readOnly = true)
     public NamedInvoice ofVisit(Actor reader, UUID visitId) {
@@ -136,8 +136,8 @@ public class InvoiceService {
 
     /**
      * Records that this staff member took the whole total of an Unpaid Invoice of their Clinic in cash. Fails with
-     * invoice-not-found when there is none or it is at another Clinic, with invoice-already-paid, and with
-     * payment-not-full-amount. Cancels the open Payment Link, so the Customer does not pay twice.
+     * invoice-not-found when there is none or it is at another Clinic, and as {@link Invoice#payInCash} does. Cancels
+     * the open Payment Link, so the Customer does not pay twice.
      */
     @Transactional
     public NamedInvoice payInCash(Actor staffMember, UUID id, long amount) {
@@ -186,8 +186,8 @@ public class InvoiceService {
 
     /**
      * Records that the whole total of a Paid Invoice of this staff member's Clinic was returned to the Customer outside
-     * the system. Fails with invoice-not-found when there is none or it is at another Clinic, with invoice-not-paid,
-     * and with invoice-already-refunded.
+     * the system. Fails with invoice-not-found when there is none or it is at another Clinic, and as
+     * {@link Invoice#refund} does.
      */
     @Transactional
     public NamedInvoice refund(Actor staffMember, UUID id, String reason, PaymentMethod method) {
@@ -199,9 +199,8 @@ public class InvoiceService {
     }
 
     /**
-     * Refuses to delete an Invoice of this staff member's Clinic: with invoice-already-paid once it was paid, and
-     * before that with invoice-not-deletable. Fails with invoice-not-found when there is none or it is at another
-     * Clinic.
+     * Refuses to delete an Invoice of this staff member's Clinic, as {@link Invoice#refuseDeletion} does. Fails with
+     * invoice-not-found when there is none or it is at another Clinic.
      */
     @Transactional(readOnly = true)
     public void refuseDeletion(Actor staffMember, UUID id) {

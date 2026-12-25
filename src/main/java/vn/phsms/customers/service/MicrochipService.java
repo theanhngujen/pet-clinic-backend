@@ -55,9 +55,9 @@ public class MicrochipService {
     }
 
     /**
-     * Records the Microchip this active Pet already carries. Fails with pet-not-found, with pet-not-active, with
-     * pet-already-has-microchip, with implantation-date-in-future, with concurrent-modification when another change of
-     * the Pet came first, and with duplicate-microchip when another active Pet has the number.
+     * Records the Microchip this active Pet already carries. Fails as {@link PetService#get} and
+     * {@link Pet#recordMicrochip} do, with concurrent-modification when another change of the Pet came first, and with
+     * duplicate-microchip when another active Pet has the number.
      */
     @Transactional
     public Pet record(UUID petId, MicrochipNumber number, @Nullable LocalDate implantedOn, UUID staffMemberId) {
@@ -75,10 +75,9 @@ public class MicrochipService {
     /**
      * Records the Microchip this Veterinarian implanted now in this active Pet at this Visit of this Clinic, in the
      * transaction that bills it. One with another number is replaced for this reason, and its number is kept. One with
-     * this number that staff recorded without a Visit becomes the implant. Fails with pet-not-found, with
-     * pet-not-active, with pet-already-has-microchip when a Visit implanted this number in the Pet already, with
-     * replacement-reason-required when the Pet has another number and no reason is given, with concurrent-modification
-     * when another change of the Pet came first, and with duplicate-microchip when another active Pet has the number.
+     * this number that staff recorded without a Visit becomes the implant. Fails as {@link PetService#get} and
+     * {@link Pet#implantMicrochip} do, with concurrent-modification when another change of the Pet came first, and with
+     * duplicate-microchip when another active Pet has the number.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Pet implant(
@@ -103,9 +102,9 @@ public class MicrochipService {
 
     /**
      * Gives the Microchip of this active Pet its correct number, if {@code expectedVersion} is still the version of the
-     * Pet, and keeps the earlier one with this reason. Changes nothing when it has the number already. Fails with
-     * pet-not-found, with pet-not-active, with pet-has-no-microchip, with concurrent-modification, and with
-     * duplicate-microchip when another active Pet has the number.
+     * Pet, and keeps the earlier one with this reason. Changes nothing when it has the number already. Fails as
+     * {@link PetService#get} and {@link Pet#correctMicrochipNumber} do, and with duplicate-microchip when another
+     * active Pet has the number.
      */
     @Transactional
     public Pet correctNumber(
@@ -136,7 +135,8 @@ public class MicrochipService {
 
     /**
      * The numbers the Microchip of this Pet had before they were corrected or an implant replaced it, latest replaced
-     * first; fails with pet-not-found. Only for staff: a Customer reads the current number of their own Pets only.
+     * first; fails as {@link PetService#get} does. Only for staff: a Customer reads the current number of their own
+     * Pets only.
      */
     @Transactional(readOnly = true)
     public List<NamedEarlierMicrochipNumber> earlierNumbersOf(UUID petId) {

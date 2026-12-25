@@ -34,8 +34,8 @@ public class VaccinationCallService {
 
     /**
      * The Vaccinations given at this staff member's Clinic whose Next Due Date is today or within a week, for the
-     * active Pets of Customers without a device, earliest due first. Fails with not-your-clinic when the Clinic is
-     * another one.
+     * active Pets of Customers without a device, earliest due first. Fails as {@link Actor#requireClinic} does when the
+     * Clinic is another one.
      */
     @Transactional(readOnly = true)
     public List<VaccinationCall> atClinic(Actor staffMember, UUID clinicId) {

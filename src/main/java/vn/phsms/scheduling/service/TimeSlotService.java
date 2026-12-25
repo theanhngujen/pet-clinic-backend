@@ -43,10 +43,10 @@ public class TimeSlotService {
     /**
      * The Time Slots the Clinic offers for the Service Category on this date, earliest first; a full one is among them
      * with no remaining capacity. There are none when the Clinic is closed or deactivated, the Service Category is
-     * deactivated or has no Slot Capacity there, or the date is past or too far ahead. Fails with clinic-not-found or
-     * service-category-not-found when one does not exist. A Customer is refused a Service Category that only staff book
-     * with service-category-booked-by-staff-only on every date, unless it or the Clinic is deactivated: phoning the
-     * Clinic would not help then.
+     * deactivated or has no Slot Capacity there, or the date is past or too far ahead. Fails as
+     * {@link ClinicsFacade#bookingDay} and {@link CatalogFacade#isServiceCategoryActive} do. A Customer is refused a
+     * Service Category that only staff book, as {@link CatalogFacade#requireServiceCategoryBookableByCustomers} does,
+     * on every date, unless it or the Clinic is deactivated: phoning the Clinic would not help then.
      */
     @Transactional(readOnly = true)
     public List<OfferedTimeSlot> offered(Actor reader, UUID clinicId, UUID serviceCategoryId, LocalDate date) {
@@ -82,8 +82,8 @@ public class TimeSlotService {
 
     /**
      * Checks that the Clinic offers this Time Slot for the Service Category, full or not, and returns the Slot Capacity
-     * to take a place with. Fails with time-slot-not-offered and the reason when it does not, and with
-     * clinic-not-found, clinic-deactivated, service-category-not-found or service-category-deactivated.
+     * to take a place with. Fails with time-slot-not-offered and the reason when it does not, and as
+     * {@link ClinicsFacade#requireActiveClinic} and {@link CatalogFacade#requireActiveServiceCategory} do.
      */
     @Transactional(readOnly = true)
     public int requireOffered(UUID clinicId, UUID serviceCategoryId, TimeSlot timeSlot) {

@@ -49,7 +49,8 @@ public class CustomerSignIn {
     }
 
     /**
-     * Keeps a Customer signed in. Fails with invalid-refresh-token when there is no refresh token or it does not work.
+     * Keeps a Customer signed in. Fails with {@link SignInService#invalidRefreshToken} when there is no refresh token
+     * or it does not work.
      */
     public IssuedTokens refresh(@Nullable String refreshToken) {
         var refreshed = signIns.refresh(App.MOBILE, refreshToken).orElseThrow(SignInService::invalidRefreshToken);

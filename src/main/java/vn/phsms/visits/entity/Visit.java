@@ -229,8 +229,7 @@ public class Visit {
 
     /**
      * Finishes a Surgery of this Visit with these texts, written by this Veterinarian. Fails with visit-not-open once
-     * the Visit is completed, with not-surgeon for another Veterinarian than the surgeon, unless the surgeon no longer
-     * works at the Clinic, and with surgery-already-finished.
+     * the Visit is completed, and as {@link Surgery#finish} does.
      */
     public void finishSurgery(
             Surgery surgery, SurgeryTexts texts, UUID veterinarianId, boolean surgeonWorksAtClinic, Instant now) {
@@ -241,8 +240,7 @@ public class Visit {
 
     /**
      * Replaces the texts of a finished Surgery of this Visit, if {@code expectedVersion} is still the version of the
-     * Surgery. Fails with visit-not-open once the Visit is completed, with not-surgeon as {@link #finishSurgery} does,
-     * and with surgery-not-finished.
+     * Surgery. Fails with visit-not-open once the Visit is completed, and as {@link Surgery#edit} does.
      */
     public void editSurgery(
             Surgery surgery,
@@ -383,7 +381,8 @@ public class Visit {
 
     /**
      * Removes a Service performed at this Visit, which was added by mistake or not done after all. Fails with
-     * visit-not-open once the Visit is completed, and with service-not-added-by-hand when it came with another record.
+     * visit-not-open once the Visit is completed, and as {@link ServicePerformed#remove} does when it came with another
+     * record.
      */
     public void removeService(ServicePerformed performed, UUID staffMemberId, Instant now) {
         requireOpen();

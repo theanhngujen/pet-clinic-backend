@@ -23,16 +23,17 @@ public class ClinicsFacade {
     }
 
     /**
-     * Checks that a record of another module may be assigned to this Clinic: it fails with clinic-not-found when there
-     * is no such Clinic, and with clinic-deactivated when the Clinic is deactivated.
+     * Checks that a record of another module may be assigned to this Clinic: it fails as {@link ClinicService#get} and
+     * {@link vn.phsms.clinics.entity.Clinic#requireActive} do.
      */
     public void requireActiveClinic(UUID clinicId) {
         clinics.get(clinicId).requireActive();
     }
 
     /**
-     * Checks that this actor may read the records other modules keep of this Clinic, active or not: it fails with
-     * not-your-clinic for staff of another Clinic, and with clinic-not-found for an Admin when there is no such Clinic.
+     * Checks that this actor may read the records other modules keep of this Clinic, active or not: it fails as
+     * {@link Actor#requireMayReadRecordsOf} does for staff of another Clinic, and as {@link ClinicService#get} does for
+     * an Admin when there is no such Clinic.
      */
     public void requireReadableBy(Actor reader, UUID clinicId) {
         reader.requireMayReadRecordsOf(clinicId);
@@ -40,8 +41,8 @@ public class ClinicsFacade {
     }
 
     /**
-     * Everything that decides whether the Clinic accepts Appointments of this Service Category on this date. Fails with
-     * clinic-not-found when there is no such Clinic; whether the Service Category exists is the catalog's to say.
+     * Everything that decides whether the Clinic accepts Appointments of this Service Category on this date. Fails as
+     * {@link ClinicService#get} does; whether the Service Category exists is the catalog's to say.
      */
     @Transactional(readOnly = true)
     public BookingDay bookingDay(UUID clinicId, UUID serviceCategoryId, LocalDate date) {

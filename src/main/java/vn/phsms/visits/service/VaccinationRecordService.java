@@ -42,8 +42,8 @@ public class VaccinationRecordService {
     }
 
     /**
-     * The Vaccination Record of a Pet of this Customer Account's Customer, from every Clinic, latest first. Fails with
-     * pet-not-found when there is no such Pet or it is another Customer's.
+     * The Vaccination Record of a Pet of this Customer Account's Customer, from every Clinic, latest first. Fails as
+     * {@link CustomersFacade#requireOwnPet} does.
      */
     @Transactional(readOnly = true)
     public List<VaccinationAtClinic> ofOwnPet(UUID customerAccountId, UUID petId) {
@@ -53,7 +53,7 @@ public class VaccinationRecordService {
 
     /**
      * The Vaccination Record of a Pet from every Clinic, latest first: staff of every Clinic and Admins read a Pet's
-     * history. Fails with pet-not-found when there is no such Pet.
+     * history. Fails as {@link CustomersFacade#requirePet} does.
      */
     @Transactional(readOnly = true)
     public List<VaccinationAtClinic> ofPet(UUID petId) {

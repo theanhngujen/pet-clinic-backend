@@ -58,8 +58,8 @@ public class AutomaticBillingService {
 
     /**
      * Bills this kind of record as this Service from now on, or takes the choice back when it is null, if
-     * {@code expectedVersion} is still the version of the choice. Fails with service-not-found when there is no such
-     * Service, and with service-deactivated when it is deactivated.
+     * {@code expectedVersion} is still the version of the choice. Fails as {@link ServiceService#get} and
+     * {@link vn.phsms.catalog.entity.Service#requireActive} do.
      */
     @Transactional
     public AutomaticBilling choose(BilledRecord billedRecord, @Nullable UUID serviceId, long expectedVersion) {

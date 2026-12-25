@@ -26,8 +26,8 @@ public class ServiceService {
     }
 
     /**
-     * A new Service in this Service Category, which fails with service-category-not-found when it does not exist and
-     * with service-category-deactivated when it is deactivated.
+     * A new Service in this Service Category. Fails as {@link ServiceCategoryService#get},
+     * {@link vn.phsms.catalog.entity.ServiceCategory#requireActive} and {@link Service#create} do.
      */
     @Transactional
     public Service create(

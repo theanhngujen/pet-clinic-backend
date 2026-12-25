@@ -59,10 +59,10 @@ public class PaymentLinkService {
 
     /**
      * The open Payment Link of an Unpaid Invoice of this staff member's Clinic, or a new one when it has none. Fails
-     * with invoice-not-found when there is no such Invoice or it is at another Clinic, with invoice-already-paid, with
-     * invoice-nothing-to-pay, with bank-transfer-in-progress when the Customer transferred the money but PayOS has not
-     * confirmed it yet, with concurrent-modification when the Invoice was edited or paid in the meantime, and with
-     * payos-unavailable.
+     * with {@link InvoiceService#invoiceNotFound} when there is no such Invoice or it is at another Clinic, as
+     * {@link Invoice#amountToTransfer} does, with bank-transfer-in-progress when the Customer transferred the money but
+     * PayOS has not confirmed it yet, with concurrent-modification when the Invoice was edited or paid in the meantime,
+     * and as {@link PayOsClient} does.
      */
     public PaymentLink request(Actor staffMember, UUID invoiceId) {
         return request(invoiceId, invoice -> invoice.clinicId().equals(staffMember.clinicId()));

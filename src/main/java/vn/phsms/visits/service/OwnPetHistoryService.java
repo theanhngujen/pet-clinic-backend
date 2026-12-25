@@ -46,7 +46,7 @@ public class OwnPetHistoryService {
 
     /**
      * The completed Visits of a Pet of this Customer Account's Customer, latest first, each with the Services performed
-     * and its Surgeries. Fails with pet-not-found when there is no such Pet or it is another Customer's.
+     * and its Surgeries. Fails as {@link CustomersFacade#requireOwnPet} does.
      */
     @Transactional(readOnly = true)
     public List<PastVisit> pastVisits(UUID customerAccountId, UUID petId) {
@@ -69,8 +69,7 @@ public class OwnPetHistoryService {
 
     /**
      * The Prescriptions of a Pet of this Customer Account's Customer, open Visits included, latest Visit first. A Visit
-     * without a Prescription is left out. Fails with pet-not-found when there is no such Pet or it is another
-     * Customer's.
+     * without a Prescription is left out. Fails as {@link CustomersFacade#requireOwnPet} does.
      */
     @Transactional(readOnly = true)
     public List<Prescription> prescriptions(UUID customerAccountId, UUID petId) {

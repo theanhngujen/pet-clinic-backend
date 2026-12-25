@@ -43,11 +43,8 @@ public class ServicePerformedService {
 
     /**
      * Adds a Service performed to an open Visit of this staff member's Clinic, at the price the catalog asks now for
-     * the weight recorded at the Visit. Fails with visit-not-found when there is no such Visit or it is at another
-     * Clinic, with visit-not-open once it is completed, with service-not-found, service-deactivated, with
-     * weight-not-recorded for a Service priced by Weight Tiers before the weight is recorded, and with
-     * anesthesia-consent-missing for one that requires anesthesia, unless the Visit has an Anesthesia Consent or goes
-     * on without one.
+     * the weight recorded at the Visit. Fails as {@link VisitService#lockAtClinicOf},
+     * {@link CatalogFacade#priceService} and {@link vn.phsms.visits.entity.Visit#performService} do.
      */
     @Transactional
     public ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId) {
@@ -75,9 +72,9 @@ public class ServicePerformedService {
 
     /**
      * Charges another price for a Service performed at an open Visit of this Veterinarian's Clinic, for this reason, if
-     * {@code expectedVersion} is still the version of the Service performed. Fails with visit-not-found when there is
-     * no such Visit or it is at another Clinic, with service-performed-not-found when the Visit has no such Service
-     * performed, and with visit-not-open once it is completed.
+     * {@code expectedVersion} is still the version of the Service performed. Fails as
+     * {@link VisitService#lockAtClinicOf} does, with service-performed-not-found when the Visit has no such Service
+     * performed, and as {@link vn.phsms.visits.entity.Visit#overridePrice} does.
      */
     @Transactional
     public ServicePerformed overridePrice(
@@ -102,10 +99,8 @@ public class ServicePerformedService {
 
     /**
      * Removes a Service performed from an open Visit of this staff member's Clinic, keeping who removed it and when.
-     * Fails with visit-not-found when there is no such Visit or it is at another Clinic, with
-     * service-performed-not-found when the Visit has no such Service performed or it was removed already, with
-     * visit-not-open once it is completed, and with service-not-added-by-hand when it came with another record, such as
-     * a Vaccination.
+     * Fails as {@link VisitService#lockAtClinicOf} does, with service-performed-not-found when the Visit has no such
+     * Service performed or it was removed already, and as {@link vn.phsms.visits.entity.Visit#removeService} does.
      */
     @Transactional
     public ServicePerformed remove(Actor staffMember, UUID visitId, UUID servicePerformedId) {
@@ -122,8 +117,8 @@ public class ServicePerformedService {
     }
 
     /**
-     * The Services performed at a Visit, in the order they were added, for the staff of its Clinic and Admins. Fails
-     * with visit-not-found when there is no such Visit, and for staff of another Clinic.
+     * The Services performed at a Visit, in the order they were added, for the staff of its Clinic and Admins. Fails as
+     * {@link VisitService#requireReadableBy} does.
      */
     @Transactional(readOnly = true)
     public List<ServicePerformed> listAtVisit(Actor reader, UUID visitId) {

@@ -85,8 +85,8 @@ public class VisitService {
 
     /**
      * Starts a walk-in or an Emergency Visit at this staff member's Clinic for a Pet of any Customer, whatever the
-     * Opening Hours. Fails with not-your-clinic when the Clinic is another one, with pet-not-found, pet-not-active, and
-     * with veterinarian-not-found unless the Veterinarian works at the Clinic.
+     * Opening Hours. Fails as {@link Actor#requireClinic}, {@link CustomersFacade#customerOfActivePet} and
+     * {@link StaffFacade#requireVeterinarianOf} do.
      */
     @Transactional
     public NamedVisit startWithoutAppointment(
@@ -98,8 +98,8 @@ public class VisitService {
     }
 
     /**
-     * Starts the Visit of an Appointment that is checked in at this Clinic, for its Pet. Fails with pet-not-found,
-     * pet-not-active, and with veterinarian-not-found unless the Veterinarian works at the Clinic.
+     * Starts the Visit of an Appointment that is checked in at this Clinic, for its Pet. Fails as
+     * {@link CustomersFacade#customerOfActivePet} and {@link StaffFacade#requireVeterinarianOf} do.
      */
     @Transactional
     public Visit startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
@@ -111,8 +111,7 @@ public class VisitService {
     /**
      * Records the weight of the Pet at a Visit of this staff member's Clinic, if {@code expectedVersion} is still the
      * version of the Visit, and prices the Services performed that are priced by Weight Tiers again for that weight.
-     * Fails with visit-not-found when there is none or it is at another Clinic, and with visit-not-open once it is
-     * completed.
+     * Fails with visit-not-found when there is none or it is at another Clinic, and as {@link Visit#recordWeight} does.
      */
     @Transactional
     public NamedVisit recordWeight(Actor staffMember, UUID id, BigDecimal weightKg, long expectedVersion) {
@@ -133,9 +132,8 @@ public class VisitService {
 
     /**
      * Writes the Medical Record of a Visit of this Veterinarian's Clinic, if {@code expectedVersion} is still the
-     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, with
-     * not-assigned-veterinarian unless the Veterinarian is assigned to it, and with medical-record-locked once it is
-     * completed.
+     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, and as
+     * {@link Visit#writeMedicalRecord} does.
      */
     @Transactional
     public NamedVisit writeMedicalRecord(
@@ -152,9 +150,8 @@ public class VisitService {
     /**
      * Records the decision of this Veterinarian that an open Visit of their Clinic goes on without an Anesthesia
      * Consent, for this reason, so that Surgeries and Services that require anesthesia are accepted from then on. Fails
-     * with visit-not-found when there is no such Visit or it is at another Clinic, with visit-not-open once it is
-     * completed, with already-going-on-without-anesthesia-consent when it was decided before, and with
-     * anesthesia-consent-in-force when the Visit has one.
+     * with visit-not-found when there is no such Visit or it is at another Clinic, and as
+     * {@link Visit#goOnWithoutAnesthesiaConsent} does.
      */
     @Transactional
     public NamedVisit goOnWithoutAnesthesiaConsent(Actor veterinarian, UUID id, String reason) {
@@ -171,8 +168,7 @@ public class VisitService {
 
     /**
      * Adds an Addendum by this Veterinarian to the locked Medical Record of a Visit of their Clinic. Fails with
-     * visit-not-found when there is none or it is at another Clinic, and with medical-record-not-locked while it is
-     * open.
+     * visit-not-found when there is none or it is at another Clinic, and as {@link Visit#addAddendum} does.
      */
     @Transactional
     public NamedVisit addAddendum(Actor veterinarian, UUID id, String text) {
@@ -187,8 +183,7 @@ public class VisitService {
 
     /**
      * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found
-     * when there is none or it is at another Clinic, with visit-not-open when it is completed already, with
-     * weight-not-recorded, and with surgery-not-finished while one of its Surgeries is unfinished.
+     * when there is none or it is at another Clinic, and as {@link Visit#complete} does.
      */
     @Transactional
     public NamedVisit complete(Actor staffMember, UUID id) {
@@ -224,7 +219,7 @@ public class VisitService {
 
     /**
      * The Visits of this Pet at every Clinic, latest started first: staff of every Clinic and Admins read a Pet's
-     * history. Fails with pet-not-found when there is no such Pet.
+     * history. Fails as {@link CustomersFacade#requirePet} does.
      */
     @Transactional(readOnly = true)
     public List<NamedVisit> ofPet(UUID petId) {
@@ -294,8 +289,8 @@ public class VisitService {
     }
 
     /**
-     * Checks that something may be added to this Visit now: it fails as {@link #getAtClinicOf} does, and with
-     * visit-not-open once the Visit is completed. {@link #lockAtClinicOf} keeps it open while it is added.
+     * Checks that something may be added to this Visit now: it fails as {@link #getAtClinicOf} and
+     * {@link Visit#requireOpen} do. {@link #lockAtClinicOf} keeps it open while it is added.
      */
     void requireOpenAtClinicOf(Actor staffMember, UUID id) {
         getAtClinicOf(staffMember, id).requireOpen();

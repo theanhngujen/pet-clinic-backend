@@ -25,8 +25,8 @@ public class VaccineService {
     }
 
     /**
-     * A new Vaccine whose Vaccinations are billed as this Service, which fails with service-not-found when it does not
-     * exist and with service-deactivated when it is deactivated.
+     * A new Vaccine whose Vaccinations are billed as this Service. Fails as {@link ServiceService#get} and
+     * {@link vn.phsms.catalog.entity.Service#requireActive} do.
      */
     @Transactional
     public Vaccine create(String name, Species species, int nextDoseIntervalDays, UUID serviceId) {

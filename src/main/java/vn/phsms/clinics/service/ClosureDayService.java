@@ -36,7 +36,7 @@ public class ClosureDayService {
     }
 
     /**
-     * Makes this date a Closure Day of the Clinic. Fails with clinic-not-found when there is no such Clinic, and with
+     * Makes this date a Closure Day of the Clinic. Fails as {@link ClinicService#get} does, and with
      * duplicate-closure-day when the date already is one.
      */
     @Transactional
@@ -68,8 +68,8 @@ public class ClosureDayService {
     }
 
     /**
-     * Opens the Clinic again on a date that was a Closure Day. Fails with clinic-not-found when there is no such
-     * Clinic, and with closure-day-not-found when the date is not one of its Closure Days.
+     * Opens the Clinic again on a date that was a Closure Day. Fails as {@link ClinicService#get} does, and with
+     * closure-day-not-found when the date is not one of its Closure Days.
      */
     @Transactional
     public void remove(UUID clinicId, LocalDate date) {
@@ -84,7 +84,7 @@ public class ClosureDayService {
         log.info("Removed Closure Day {} from Clinic {}", date, clinicId);
     }
 
-    /** The Closure Days of the Clinic, earliest first; fails with clinic-not-found when there is no such Clinic. */
+    /** The Closure Days of the Clinic, earliest first; fails as {@link ClinicService#get} does. */
     @Transactional(readOnly = true)
     public List<ClosureDay> list(UUID clinicId) {
         clinics.get(clinicId);

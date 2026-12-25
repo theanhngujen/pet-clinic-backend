@@ -70,9 +70,9 @@ public class AppointmentService {
     }
 
     /**
-     * Books an Appointment for a Pet of the Customer of this Customer Account. Fails with
-     * service-category-booked-by-staff-only when they have to phone the Clinic for the Service Category, unless the
-     * Clinic is deactivated.
+     * Books an Appointment for a Pet of the Customer of this Customer Account. Fails, in this order, as
+     * {@link CustomersFacade#customerBookingFor}, {@link ClinicsFacade#requireActiveClinic},
+     * {@link CatalogFacade#requireServiceCategoryBookableByCustomers} and {@link #book} do.
      */
     @Transactional
     public NamedAppointment bookOwn(
@@ -93,7 +93,8 @@ public class AppointmentService {
 
     /**
      * Books an Appointment at this staff member's Clinic for a Pet of any Customer, by the same rules as in the app,
-     * also of a Service Category that only staff book. Fails with not-your-clinic when the Clinic is another one.
+     * also of a Service Category that only staff book. Fails as {@link Actor#requireClinic},
+     * {@link CustomersFacade#customerOfActivePet} and {@link #book} do.
      */
     @Transactional
     public NamedAppointment bookAtClinic(
@@ -112,8 +113,8 @@ public class AppointmentService {
 
     /**
      * Cancels an Appointment of this account's Customer and frees its place in the Time Slot. Fails with
-     * appointment-not-found when there is none or it is another Customer's, with appointment-not-booked, and with
-     * cancellation-window-closed less than 2 hours before the Time Slot.
+     * appointment-not-found when there is none or it is another Customer's, and as {@link Appointment#cancelByCustomer}
+     * does.
      */
     @Transactional
     public NamedAppointment cancelOwn(UUID customerAccountId, UUID id) {
@@ -130,7 +131,8 @@ public class AppointmentService {
 
     /**
      * Cancels an Appointment of this staff member's Clinic for this reason and frees its place in the Time Slot. Fails
-     * with appointment-not-found when there is none or it is at another Clinic, and with appointment-not-booked.
+     * with appointment-not-found when there is none or it is at another Clinic, and as
+     * {@link Appointment#cancelByStaff} does.
      */
     @Transactional
     public NamedAppointment cancelAtClinic(Actor staffMember, UUID id, String reason) {
@@ -144,8 +146,7 @@ public class AppointmentService {
     /**
      * Checks in an Appointment of this staff member's Clinic, whatever the time, which starts a Visit assigned to this
      * Veterinarian. The Appointment keeps its place in the Time Slot. Fails with appointment-not-found when there is
-     * none or it is at another Clinic, with appointment-not-booked, with pet-not-active, and with
-     * veterinarian-not-found unless the Veterinarian works at the Clinic.
+     * none or it is at another Clinic, and as {@link Appointment#checkIn} and {@link VisitsFacade#startAtCheckIn} do.
      */
     @Transactional
     public CheckedInAppointment checkIn(Actor staffMember, UUID id, UUID veterinarianId) {
@@ -208,7 +209,10 @@ public class AppointmentService {
                 date.atStartOfDay(), date.plusDays(1).atStartOfDay());
     }
 
-    /** Books the Appointment and takes its place in the Time Slot, if the Clinic offers it and it is not full. */
+    /**
+     * Books the Appointment and takes its place in the Time Slot, if the Clinic offers it and it is not full. Fails as
+     * {@link TimeSlotService#requireOffered}, {@link #save} and {@link TimeSlotService#takePlace} do.
+     */
     private Appointment book(
             UUID customerId,
             UUID petId,
