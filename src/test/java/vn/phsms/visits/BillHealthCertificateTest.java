@@ -9,20 +9,25 @@ import static vn.phsms.catalog.CatalogApi.chooseServiceOfHealthCertificates;
 import static vn.phsms.catalog.CatalogApi.createServiceRequiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
 import static vn.phsms.visits.VisitsApi.addService;
+import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.healthCertificate;
 import static vn.phsms.visits.VisitsApi.issueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestCompleteVisit;
 import static vn.phsms.visits.VisitsApi.requestIssueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
+import static vn.phsms.visits.VisitsApi.requestPetVisits;
 import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestRemoveService;
+import static vn.phsms.visits.VisitsApi.requestRevokeHealthCertificate;
+import static vn.phsms.visits.VisitsApi.revokeHealthCertificate;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
@@ -138,6 +143,60 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
         expectRecords(servicesPerformed(), issued.servicePerformedId());
     }
 
+    @Test
+    void revoking_one_of_two_at_an_open_visit_takes_only_the_service_it_added_off_the_visit() {
+        // given
+        var byHand = addService(customerServiceStaff, visitId, serviceId);
+        clock.advance(Duration.ofMinutes(1));
+        var wrong = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
+        clock.advance(Duration.ofMinutes(1));
+        var right = issueHealthCertificate(veterinarian, visitId, "2026-06-12");
+
+        // when
+        revokeHealthCertificate(veterinarian, visitId, wrong);
+
+        // then
+        expectRecords(servicesPerformed(), byHand.id(), right.servicePerformedId());
+        expectRefused(
+                requestRemoveService(customerServiceStaff, visitId, right.servicePerformedId()),
+                409,
+                "service-not-added-by-hand");
+    }
+
+    @Test
+    void corrected_health_certificate_issued_in_place_of_a_revoked_one_is_charged_once() {
+        // given
+        var wrong = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
+
+        // when
+        revokeHealthCertificate(veterinarian, visitId, wrong);
+        var corrected = issueHealthCertificate(veterinarian, visitId, "2026-06-12");
+        completeVisit(customerServiceStaff, visitId);
+
+        // then
+        assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId).lines())
+                .extracting(Line::id)
+                .containsExactly(corrected.servicePerformedId());
+    }
+
+    @Test
+    void revoking_after_the_visit_is_completed_leaves_the_visit_and_its_invoice_as_they_are() {
+        // given
+        var issued = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
+        completeVisit(customerServiceStaff, visitId);
+        var invoice = awaitInvoiceOfVisit(customerServiceStaff, visitId);
+        var visits = recordsWithout(Set.of(), requestPetVisits(customerServiceStaff, petId));
+
+        // when
+        revokeHealthCertificate(veterinarian, visitId, issued);
+
+        // then
+        expectRecords(servicesPerformed(), issued.servicePerformedId());
+        assertThat(recordsWithout(Set.of(), requestPetVisits(customerServiceStaff, petId)))
+                .isEqualTo(visits);
+        assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId)).isEqualTo(invoice);
+    }
+
     @RepeatedTest(value = 5, failureThreshold = 1)
     void health_certificates_issued_while_the_weight_is_corrected_take_the_price_of_the_new_weight() throws Exception {
         // given
@@ -195,6 +254,36 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
                         awaitInvoiceOfVisit(customerServiceStaff, id).lines())
                 .extracting(Line::id)
                 .containsExactlyInAnyOrderElementsOf(servicesPerformedForHealthCertificatesOf(otherPetId)));
+    }
+
+    /** A revocation that comes after the completion leaves the Service, so the Invoice charges what the Visit shows. */
+    @RepeatedTest(value = 5, failureThreshold = 1)
+    void health_certificates_revoked_while_the_visit_is_completed_are_off_its_invoice_or_stay_on_it() throws Exception {
+        // given
+        var requests = new ArrayList<Callable<String>>();
+        requests.add(() -> codeOf(requestCompleteVisit(customerServiceStaff, visitId)));
+        // Each revoker sends one request after another, so some are under way whenever the completion commits.
+        for (var revoker = 0; revoker < 8; revoker++) {
+            var issued = Stream.generate(() -> issueHealthCertificate(veterinarian, visitId, "2026-06-11"))
+                    .limit(4)
+                    .toList();
+            requests.add(() -> issued.stream()
+                    .map(wrong -> codeOf(
+                            requestRevokeHealthCertificate(veterinarian, visitId, wrong.id(), "Wrong expiry date")))
+                    .distinct()
+                    .collect(joining(", ")));
+        }
+
+        // when
+        var answers = atOnce(requests);
+
+        // then
+        assertThat(answers).containsOnly("accepted");
+        assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId).lines())
+                .extracting(line -> line.id().toString())
+                .containsExactlyInAnyOrderElementsOf(recordsWithout(Set.of(), servicesPerformed()).stream()
+                        .map(performed -> (String) performed.get("id"))
+                        .toList());
     }
 
     private List<UUID> servicesPerformedForHealthCertificatesOf(UUID otherPetId) {

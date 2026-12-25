@@ -455,6 +455,28 @@ public final class VisitsApi {
                 .getResponseBody();
     }
 
+    static ResponseSpec requestRevokeHealthCertificate(
+            RestTestClient staffMember, UUID visitId, UUID healthCertificateId, String reason) {
+        return requestRevokeHealthCertificate(staffMember, visitId, healthCertificateId, Map.of("reason", reason));
+    }
+
+    static ResponseSpec requestRevokeHealthCertificate(
+            RestTestClient staffMember, UUID visitId, UUID healthCertificateId, Map<String, Object> revocation) {
+        return staffMember
+                .post()
+                .uri(HEALTH_CERTIFICATES + "/{healthCertificateId}/revoke", visitId, healthCertificateId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(revocation)
+                .exchange();
+    }
+
+    /** Revokes a Health Certificate issued at this Visit, failing the test if it is refused. */
+    static void revokeHealthCertificate(RestTestClient veterinarian, UUID visitId, HealthCertificate issued) {
+        requestRevokeHealthCertificate(veterinarian, visitId, issued.id(), "Wrong expiry date")
+                .expectStatus()
+                .isOk();
+    }
+
     static ResponseSpec requestPetHealthCertificates(RestTestClient staffMember, UUID petId) {
         return staffMember.get().uri(PET_HEALTH_CERTIFICATES, petId).exchange();
     }

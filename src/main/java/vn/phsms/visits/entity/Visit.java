@@ -199,9 +199,9 @@ public class Visit {
 
     /**
      * Records that this Service was performed for the Pet, at the price it costs now. Only one {@code addedByHand} can
-     * be removed again; any other came with another record, such as a Vaccination. Fails with visit-not-open once the
-     * Visit is completed, and with anesthesia-consent-missing when the Service requires anesthesia, unless the Visit
-     * has an Anesthesia Consent in force or goes on without one.
+     * be removed by itself; any other came with another record, such as a Vaccination. Fails with visit-not-open once
+     * the Visit is completed, and with anesthesia-consent-missing when the Service requires anesthesia, unless the
+     * Visit has an Anesthesia Consent in force or goes on without one.
      */
     public ServicePerformed performService(
             PricedService service,
@@ -317,6 +317,28 @@ public class Visit {
                     "A Health Certificate issued on " + issuedOn + " expires on a later date");
         }
         return new HealthCertificate(serialNumber, this, weight, billedAs, records, entries, veterinarianId, now);
+    }
+
+    /**
+     * Revokes a Health Certificate issued at this Visit, for this reason. While the Visit is open, it no longer charges
+     * this Service performed for it; once it is completed, its Invoice stays as it is. Fails as
+     * {@link HealthCertificate#revoke} does.
+     */
+    public void revokeHealthCertificate(
+            HealthCertificate healthCertificate,
+            ServicePerformed billedAs,
+            String reason,
+            UUID veterinarianId,
+            Instant now) {
+        requireAtThisVisit(billedAs);
+        if (!healthCertificate.servicePerformedId().equals(billedAs.id())) {
+            throw new IllegalArgumentException("The Service performed " + billedAs.id()
+                    + " is not the one of Health Certificate " + healthCertificate.id());
+        }
+        healthCertificate.revoke(reason, veterinarianId, now);
+        if (state == VisitState.OPEN) {
+            billedAs.removeWithItsRecord(veterinarianId, now);
+        }
     }
 
     /**

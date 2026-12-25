@@ -110,6 +110,7 @@ POST   /api/v1/visits/{id}/anesthesia-consents/photo-uploads                    
 POST   /api/v1/visits/{id}/complete                                             CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/go-on-without-anesthesia-consent                     VETERINARIAN
 POST   /api/v1/visits/{id}/health-certificates                                  VETERINARIAN
+POST   /api/v1/visits/{id}/health-certificates/{healthCertificateId}/revoke     VETERINARIAN
 GET    /api/v1/visits/{id}/invoice                                              ADMIN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/visits/{id}/medical-record                                       VETERINARIAN
 POST   /api/v1/visits/{id}/microchip-implants                                   VETERINARIAN

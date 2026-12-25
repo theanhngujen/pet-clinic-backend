@@ -1,5 +1,6 @@
 package vn.phsms.visits;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.visits.VisitsApi.issueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.recordWeight;
@@ -8,6 +9,7 @@ import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,14 +38,16 @@ class ReadHealthCertificatesTest extends WithVisitForHealthCertificate {
     @Test
     void customer_reads_a_health_certificate_of_their_pet_as_soon_as_it_is_issued() {
         // given
-        var issued = issuedJson(veterinarian, visitId);
+        issueHealthCertificate(veterinarian, visitId, "2026-06-11");
         var customer = signedIn(signInCustomer(customerPhoneNumber));
 
         // when
         var response = requestOwnPetHealthCertificates(customer, petId);
 
         // then
-        response.expectStatus().isOk().expectBody().json("[" + issued + "]", JsonCompareMode.STRICT);
+        assertThat(recordsWithout(Set.of(), response))
+                .hasSize(1)
+                .isEqualTo(recordsWithout(FIELDS_FOR_STAFF, requestPetHealthCertificates(veterinarian, petId)));
     }
 
     @Test

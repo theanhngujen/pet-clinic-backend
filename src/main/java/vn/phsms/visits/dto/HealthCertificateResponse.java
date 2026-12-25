@@ -16,7 +16,10 @@ import vn.phsms.visits.entity.HealthCertificate;
  * no Microchip on record. {@code breed}, {@code sex}, {@code dateOfBirth} and {@code customerAddress} are null when
  * they were not on record, and {@code destinationCountry} when none was entered. {@code vaccinations} are those of
  * every Clinic, latest first. {@code issuedOn}, {@code expiryDate} and the dates of the Vaccinations are local dates in
- * Asia/Ho_Chi_Minh. {@code servicePerformedId} is the Service performed that the Visit charges for it.
+ * Asia/Ho_Chi_Minh. {@code servicePerformedId} is the Service performed that the Visit charges for it, unless it was
+ * revoked while the Visit was open. {@code revokedOn}, also a local date there, is null unless it was revoked: from
+ * then on it no longer holds. The Customer sees nothing more about that; staff read
+ * {@link StaffHealthCertificateResponse}.
  */
 public record HealthCertificateResponse(
         UUID id,
@@ -44,7 +47,8 @@ public record HealthCertificateResponse(
         UUID clinicId,
         String clinicName,
         String clinicAddress,
-        String clinicPhone) {
+        String clinicPhone,
+        @Nullable LocalDate revokedOn) {
 
     public static HealthCertificateResponse of(HealthCertificate issued) {
         return new HealthCertificateResponse(
@@ -75,7 +79,8 @@ public record HealthCertificateResponse(
                 issued.clinicId(),
                 issued.clinicName(),
                 issued.clinicAddress(),
-                issued.clinicPhone());
+                issued.clinicPhone(),
+                issued.revokedOn().orElse(null));
     }
 
     /** The Vaccine by the name it had then, when it was given, and when the next dose is due. */

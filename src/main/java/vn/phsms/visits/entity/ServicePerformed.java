@@ -111,6 +111,14 @@ public class ServicePerformed {
                     "The Service performed " + id + " charges another record of its Visit, such as a Vaccination, and "
                             + "stays while that record does");
         }
+        removeWithItsRecord(staffMemberId, now);
+    }
+
+    /**
+     * Takes it off the Visit together with the record it charges, such as a Health Certificate that is revoked, keeping
+     * who did and when. Only {@link Visit} does, while it is open.
+     */
+    void removeWithItsRecord(UUID staffMemberId, Instant now) {
         this.removedBy = staffMemberId;
         this.removedAt = now;
     }

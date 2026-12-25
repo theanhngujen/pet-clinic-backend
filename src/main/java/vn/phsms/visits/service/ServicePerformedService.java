@@ -53,7 +53,7 @@ public class ServicePerformedService {
 
     /**
      * Adds the Service that another record of the Visit, such as a Vaccination, is billed as, in the transaction that
-     * saves the record. It cannot be removed from the Visit. Fails as {@link #add} does.
+     * saves the record. It is not removed by itself, only with that record. Fails as {@link #add} does.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     ServicePerformed addForRecord(Actor staffMember, UUID visitId, UUID serviceId) {
