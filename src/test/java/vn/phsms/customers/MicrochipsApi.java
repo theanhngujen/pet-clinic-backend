@@ -35,7 +35,7 @@ public final class MicrochipsApi {
     }
 
     /** Records the Microchip with this number for the Pet, failing the test if it is refused. */
-    static void recordMicrochip(RestTestClient staffMember, UUID petId, String number) {
+    public static void recordMicrochip(RestTestClient staffMember, UUID petId, String number) {
         requestRecordMicrochip(staffMember, petId, Map.of("number", number))
                 .expectStatus()
                 .isCreated();
@@ -51,7 +51,7 @@ public final class MicrochipsApi {
     }
 
     /** Gives the Microchip of the Pet its correct number, failing the test if it is refused. */
-    static void correctMicrochipNumber(RestTestClient staffMember, UUID petId, String number) {
+    public static void correctMicrochipNumber(RestTestClient staffMember, UUID petId, String number) {
         requestCorrectMicrochipNumber(
                         staffMember,
                         petId,
@@ -66,7 +66,7 @@ public final class MicrochipsApi {
                 .isOk();
     }
 
-    static ResponseSpec requestEarlierMicrochipNumbers(RestTestClient client, UUID petId) {
+    public static ResponseSpec requestEarlierMicrochipNumbers(RestTestClient client, UUID petId) {
         return client.get().uri(MICROCHIP + "/earlier-numbers", petId).exchange();
     }
 

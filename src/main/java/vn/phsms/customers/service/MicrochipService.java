@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phsms.customers.entity.EarlierMicrochipNumber;
 import vn.phsms.customers.entity.MicrochipNumber;
@@ -22,7 +23,10 @@ import vn.phsms.shared.DatabaseConstraint;
 import vn.phsms.shared.DomainException;
 import vn.phsms.staff.StaffFacade;
 
-/** The Microchips of Pets, as staff of any Clinic record, correct and look them up. Their numbers are never logged. */
+/**
+ * The Microchips of Pets, as staff of any Clinic record, correct and look them up, and as Veterinarians implant them at
+ * a Visit. Their numbers are never logged.
+ */
 @Service
 public class MicrochipService {
 
@@ -69,6 +73,34 @@ public class MicrochipService {
     }
 
     /**
+     * Records the Microchip this Veterinarian implanted now in this active Pet at this Visit of this Clinic, in the
+     * transaction that bills it. One the Pet has already is replaced for this reason, and its number is kept. Fails
+     * with pet-not-found, with pet-not-active, with pet-already-has-microchip when the Pet has this number, with
+     * replacement-reason-required when it has another one and no reason is given, with concurrent-modification when
+     * another change of the Pet came first, and with duplicate-microchip when another active Pet has the number.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Pet implant(
+            UUID petId,
+            MicrochipNumber number,
+            @Nullable String replacementReason,
+            UUID visitId,
+            UUID clinicId,
+            UUID veterinarianId) {
+        var pet = petService.get(petId);
+        var taken = isTakenByAnotherThan(pet, number);
+        var earlierNumber =
+                pet.implantMicrochip(number, replacementReason, visitId, clinicId, veterinarianId, clock.instant());
+        if (taken) {
+            throw duplicateMicrochip(null);
+        }
+        // Not logged here: the caller logs it once it is billed.
+        var implanted = save(pet);
+        earlierNumber.ifPresent(earlierNumbers::save);
+        return implanted;
+    }
+
+    /**
      * Gives the Microchip of this active Pet its correct number, if {@code expectedVersion} is still the version of the
      * Pet, and keeps the earlier one with this reason. Changes nothing when it has the number already. Fails with
      * pet-not-found, with pet-not-active, with pet-has-no-microchip, with concurrent-modification, and with
@@ -102,8 +134,8 @@ public class MicrochipService {
     }
 
     /**
-     * The numbers the Microchip of this Pet had before they were corrected, latest replaced first; fails with
-     * pet-not-found. Only for staff: a Customer reads the current number of their own Pets only.
+     * The numbers the Microchip of this Pet had before they were corrected or an implant replaced it, latest replaced
+     * first; fails with pet-not-found. Only for staff: a Customer reads the current number of their own Pets only.
      */
     @Transactional(readOnly = true)
     public List<NamedEarlierMicrochipNumber> earlierNumbersOf(UUID petId) {

@@ -5,13 +5,10 @@ import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_VACCINE;
 import static vn.phsms.catalog.CatalogApi.VACCINE;
 import static vn.phsms.catalog.CatalogApi.VACCINES;
-import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
-import static vn.phsms.catalog.CatalogApi.fixedPriceService;
 import static vn.phsms.catalog.CatalogApi.requestCreateVaccine;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
 import static vn.phsms.catalog.CatalogApi.requestEdit;
-import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
 import static vn.phsms.catalog.CatalogApi.uniqueVaccineName;
 import static vn.phsms.catalog.CatalogApi.vaccine;
 import static vn.phsms.catalog.CatalogApi.vaccineEdit;
@@ -34,7 +31,7 @@ class ManageVaccinesTest extends ApiTest {
 
     @BeforeEach
     void createServiceToBillVaccinationsAs() {
-        serviceId = createUniqueService();
+        serviceId = createUniqueService(150_000);
     }
 
     @Test
@@ -98,7 +95,7 @@ class ManageVaccinesTest extends ApiTest {
         // given
         var admin = asFirstAdmin();
         var created = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, serviceId));
-        var anotherServiceId = createUniqueService();
+        var anotherServiceId = createUniqueService(150_000);
         var edit = vaccineEdit(uniqueVaccineName(), 28, anotherServiceId);
 
         // when
@@ -247,7 +244,7 @@ class ManageVaccinesTest extends ApiTest {
         // given
         var admin = asFirstAdmin();
         var vaccine = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 365, serviceId));
-        var deactivated = createUniqueService();
+        var deactivated = createUniqueService(150_000);
         requestDeactivate(admin, DEACTIVATE_SERVICE, deactivated).expectStatus().isOk();
         var unknown = UUID.randomUUID();
 
@@ -285,11 +282,5 @@ class ManageVaccinesTest extends ApiTest {
 
         // then
         expectRefused(response, 409, "service-deactivated");
-    }
-
-    private UUID createUniqueService() {
-        return createService(
-                        asFirstAdmin(), fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 150_000))
-                .id();
     }
 }

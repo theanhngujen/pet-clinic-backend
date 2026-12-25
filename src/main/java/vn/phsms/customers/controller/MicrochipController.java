@@ -52,9 +52,9 @@ class MicrochipController {
 
     /**
      * Records the Microchip an active Pet already carries, without a Visit. Refused with invalid-microchip-number, with
-     * pet-not-found, with pet-not-active, with pet-already-has-microchip, whose number is only corrected, with
-     * implantation-date-in-future, with concurrent-modification when another change of the Pet came first, and with
-     * duplicate-microchip while another active Pet has the number.
+     * pet-not-found, with pet-not-active, with pet-already-has-microchip, whose number only a correction or an implant
+     * at a Visit changes, with implantation-date-in-future, with concurrent-modification when another change of the Pet
+     * came first, and with duplicate-microchip while another active Pet has the number.
      */
     @PostMapping("/{id}/microchip")
     @ResponseStatus(HttpStatus.CREATED)
@@ -69,9 +69,9 @@ class MicrochipController {
 
     /**
      * Gives the Microchip of an active Pet its correct number; the earlier one stays readable, with the reason. The
-     * number it already has changes nothing. Refused with invalid-microchip-number, with pet-not-found, with
-     * pet-not-active, with pet-has-no-microchip, with concurrent-modification, and with duplicate-microchip while
-     * another active Pet has the number.
+     * Services of the Visit it was implanted at stay. The number it already has changes nothing. Refused with
+     * invalid-microchip-number, with pet-not-found, with pet-not-active, with pet-has-no-microchip, with
+     * concurrent-modification, and with duplicate-microchip while another active Pet has the number.
      */
     @PostMapping("/{id}/microchip/correct")
     @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
@@ -85,8 +85,8 @@ class MicrochipController {
     }
 
     /**
-     * The numbers the Microchip of the Pet had before they were corrected, latest replaced first. Refused with
-     * pet-not-found.
+     * The numbers the Microchip of the Pet had before they were corrected or an implant replaced it, latest replaced
+     * first. Refused with pet-not-found.
      */
     @GetMapping("/{id}/microchip/earlier-numbers")
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")

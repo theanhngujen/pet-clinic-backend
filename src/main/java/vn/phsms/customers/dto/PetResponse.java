@@ -2,6 +2,7 @@ package vn.phsms.customers.dto;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.Pet;
@@ -27,7 +28,8 @@ public record PetResponse(
         @Nullable MicrochipResponse microchip,
         long version) {
 
-    public static PetResponse of(Pet pet, @Nullable URI photoUrl) {
+    /** Takes the name of the Clinic that implanted its Microchip, if one did, from these names by id. */
+    public static PetResponse of(Pet pet, @Nullable URI photoUrl, Map<UUID, String> clinicNames) {
         return new PetResponse(
                 pet.id(),
                 pet.customerId(),
@@ -38,7 +40,9 @@ public record PetResponse(
                 pet.dateOfBirth().orElse(null),
                 pet.status(),
                 photoUrl,
-                pet.microchip().map(MicrochipResponse::of).orElse(null),
+                pet.microchip()
+                        .map(microchip -> MicrochipResponse.of(microchip, clinicNames))
+                        .orElse(null),
                 pet.savedVersion());
     }
 }

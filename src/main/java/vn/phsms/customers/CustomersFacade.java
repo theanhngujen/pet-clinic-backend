@@ -3,12 +3,15 @@ package vn.phsms.customers;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import vn.phsms.customers.entity.MicrochipNumber;
 import vn.phsms.customers.entity.PhoneNumber;
 import vn.phsms.customers.service.CustomerService;
+import vn.phsms.customers.service.MicrochipService;
 import vn.phsms.customers.service.PetService;
 import vn.phsms.shared.Species;
 
@@ -20,10 +23,12 @@ public class CustomersFacade {
 
     private final CustomerService customers;
     private final PetService pets;
+    private final MicrochipService microchips;
 
-    CustomersFacade(CustomerService customers, PetService pets) {
+    CustomersFacade(CustomerService customers, PetService pets, MicrochipService microchips) {
         this.customers = customers;
         this.pets = pets;
+        this.microchips = microchips;
     }
 
     /**
@@ -91,6 +96,30 @@ public class CustomersFacade {
      */
     public Species petSpecies(UUID petId) {
         return pets.get(petId).species();
+    }
+
+    /**
+     * Records the Microchip this Veterinarian implanted now in this Pet at this Visit of this Clinic, in the caller's
+     * transaction. The caller checks the Visit. One the Pet has already is replaced for this reason, and its number is
+     * kept. Fails with invalid-microchip-number unless it has exactly 15 digits, with pet-not-found, with
+     * pet-not-active when the Pet is deceased or no longer owned, with pet-already-has-microchip when the Pet has this
+     * number, with replacement-reason-required when it has another one and no reason is given, with
+     * concurrent-modification when another change of the Pet came first, and with duplicate-microchip when another
+     * active Pet has the number.
+     */
+    public ImplantedMicrochip implantMicrochip(
+            UUID petId,
+            String number,
+            @Nullable String replacementReason,
+            UUID visitId,
+            UUID clinicId,
+            UUID veterinarianId) {
+        var implanted = microchips
+                .implant(petId, new MicrochipNumber(number), replacementReason, visitId, clinicId, veterinarianId)
+                .microchip()
+                .orElseThrow();
+        return new ImplantedMicrochip(
+                visitId, petId, number, implanted.implantedOn().orElseThrow());
     }
 
     /** The id of the Customer of this Customer Account; fails as unauthenticated when the account does not exist. */

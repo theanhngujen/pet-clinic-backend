@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import vn.phsms.shared.ClinicTime;
 import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.OptionalText;
@@ -92,7 +93,7 @@ public class Pet {
 
     /**
      * Records the Microchip the Pet already carries, with the date it was implanted if known. Fails with
-     * pet-not-active, with pet-already-has-microchip, since another number is only a correction, and with
+     * pet-not-active, with pet-already-has-microchip, since another number is a correction or an implant, and with
      * implantation-date-in-future.
      */
     public void recordMicrochip(MicrochipNumber number, @Nullable LocalDate implantedOn, LocalDate today) {
@@ -109,13 +110,53 @@ public class Pet {
                     HttpStatus.BAD_REQUEST,
                     "A Microchip is recorded after it was implanted, not before");
         }
-        this.microchip = new Microchip(number, implantedOn);
+        this.microchip = Microchip.implantedElsewhere(number, implantedOn);
+    }
+
+    /**
+     * Records the Microchip this Veterinarian implanted now at this Visit of this Clinic, and returns the number of the
+     * one it replaces, with why it does; empty when the Pet had none, and then the reason is not kept. Fails with
+     * pet-not-active, with pet-already-has-microchip when the Pet has this number already, and with
+     * replacement-reason-required when it has another one and the reason is left out or blank.
+     */
+    public Optional<EarlierMicrochipNumber> implantMicrochip(
+            MicrochipNumber number,
+            @Nullable String replacementReason,
+            UUID visitId,
+            UUID clinicId,
+            UUID veterinarianId,
+            Instant now) {
+        requireActive();
+        var earlierNumber = Optional.ofNullable(microchip)
+                .map(replaced -> replacedByImplant(replaced, number, replacementReason, veterinarianId, now));
+        this.microchip =
+                Microchip.implantedAtVisit(number, LocalDate.ofInstant(now, ClinicTime.ZONE), visitId, clinicId);
+        return earlierNumber;
+    }
+
+    private EarlierMicrochipNumber replacedByImplant(
+            Microchip replaced, MicrochipNumber number, @Nullable String reason, UUID veterinarianId, Instant now) {
+        if (replaced.number().equals(number)) {
+            throw new DomainException(
+                    "pet-already-has-microchip",
+                    HttpStatus.CONFLICT,
+                    "The Pet " + id + " has the Microchip with this number already");
+        }
+        var given = OptionalText.strippedOrNull(reason);
+        if (given == null) {
+            throw new DomainException(
+                    "replacement-reason-required",
+                    HttpStatus.CONFLICT,
+                    "The Pet " + id + " has a Microchip already, so the implant needs the reason it replaces it");
+        }
+        return new EarlierMicrochipNumber(id, replaced.number(), veterinarianId, given, now);
     }
 
     /**
      * Gives the Pet's Microchip its correct number and returns the one it had, with why it was wrong; empty, and
-     * nothing changes, when it has this number already. The implantation date stays. Fails with pet-not-active, with
-     * pet-has-no-microchip, and with concurrent-modification unless the change is based on the version that is stored.
+     * nothing changes, when it has this number already. Where and when it was implanted stays. Fails with
+     * pet-not-active, with pet-has-no-microchip, and with concurrent-modification unless the change is based on the
+     * version that is stored.
      */
     public Optional<EarlierMicrochipNumber> correctMicrochipNumber(
             MicrochipNumber number, String reason, UUID staffMemberId, Instant now, long expectedVersion) {
