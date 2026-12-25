@@ -47,12 +47,14 @@ class ReadSurgeriesOfPetTest extends ApiTest {
         firstVisitId = startVisit(staffMember, firstClinicId, petId, firstSurgeon.id());
         recordWeight(staffMember, firstVisitId, 4.35);
         goOnWithoutAnesthesiaConsent(signedInSurgeon, firstVisitId, "Bleeding heavily");
+        clock.advance(Duration.ofMinutes(1));
         removedSpleenId = startSurgery(signedInSurgeon, firstVisitId);
         clock.advance(Duration.ofMinutes(5));
         removedToothId = startSurgery(signedInSurgeon, firstVisitId);
         finishSurgery(signedInSurgeon, firstVisitId, removedToothId, Map.of("description", "Removed a tooth"));
         clock.advance(Duration.ofMinutes(5));
         finishSurgery(signedInSurgeon, firstVisitId, removedSpleenId, surgeryTexts("Removed the spleen"));
+        clock.advance(Duration.ofMinutes(1));
         completeVisit(staffMember, firstVisitId);
 
         clock.advance(Duration.ofDays(1));
@@ -62,6 +64,7 @@ class ReadSurgeriesOfPetTest extends ApiTest {
         secondVisitId = startVisit(
                 asNewStaffMember("CUSTOMER_SERVICE_STAFF", secondClinicId), secondClinicId, petId, secondSurgeon.id());
         goOnWithoutAnesthesiaConsent(signedInSecondSurgeon, secondVisitId, "Bleeding heavily");
+        clock.advance(Duration.ofMinutes(1));
         unfinishedId = startSurgery(signedInSecondSurgeon, secondVisitId);
     }
 
@@ -83,7 +86,7 @@ class ReadSurgeriesOfPetTest extends ApiTest {
                 .jsonPath("$[0].surgeries[0].surgeonUsername")
                 .isEqualTo(secondSurgeon.username())
                 .jsonPath("$[0].surgeries[0].startedAt")
-                .isEqualTo("2026-06-02T02:10:00Z")
+                .isEqualTo("2026-06-02T02:13:00Z")
                 .jsonPath("$[0].surgeries[0].finishedAt")
                 .isEmpty()
                 .jsonPath("$[0].surgeries[0].description")
@@ -97,9 +100,9 @@ class ReadSurgeriesOfPetTest extends ApiTest {
                 .jsonPath("$[1].surgeries[0].surgeonUsername")
                 .isEqualTo(firstSurgeon.username())
                 .jsonPath("$[1].surgeries[0].startedAt")
-                .isEqualTo("2026-06-01T02:00:00Z")
+                .isEqualTo("2026-06-01T02:01:00Z")
                 .jsonPath("$[1].surgeries[0].finishedAt")
-                .isEqualTo("2026-06-01T02:10:00Z")
+                .isEqualTo("2026-06-01T02:11:00Z")
                 .jsonPath("$[1].surgeries[0].anesthetic")
                 .isEqualTo("Isoflurane 2%")
                 .jsonPath("$[1].surgeries[0].description")

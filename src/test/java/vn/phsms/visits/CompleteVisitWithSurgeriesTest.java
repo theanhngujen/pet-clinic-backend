@@ -110,12 +110,13 @@ class CompleteVisitWithSurgeriesTest extends ApiTest {
                 visitId,
                 surgeryId,
                 surgeryTexts("Removed the spleen"));
+        clock.advance(Duration.ofMinutes(5));
 
         // when
         var response = requestCompleteVisit(signedIn(signIn(staffMember.username(), staffMember.password())), visitId);
 
         // then
-        response.expectStatus().isOk().expectBody().jsonPath("$.completedAt").isEqualTo("2026-06-02T02:00:00Z");
+        response.expectStatus().isOk().expectBody().jsonPath("$.completedAt").isEqualTo("2026-06-02T02:05:00Z");
     }
 
     @Test

@@ -89,6 +89,24 @@ class TakeOverSurgeryTest extends ApiTest {
         expectRefused(response, 404, "visit-not-found");
     }
 
+    @Test
+    void only_the_surgeon_writes_the_surgery_again_after_moving_back_to_the_clinic() {
+        // given
+        leaveTheClinic(MOVED);
+        requestMoveStaffMember(asFirstAdmin(), surgeon.id(), clinicId, surgeon.version() + 1)
+                .expectStatus()
+                .isOk();
+
+        // when
+        var byColleague =
+                requestFinishSurgery(signedInColleague, visitId, surgeryId, surgeryTexts("Removed the spleen"));
+        var bySurgeon = requestFinishSurgery(signedInSurgeon, visitId, surgeryId, surgeryTexts("Removed the spleen"));
+
+        // then
+        expectRefused(byColleague, 403, "not-surgeon");
+        bySurgeon.expectStatus().isOk();
+    }
+
     private void leaveTheClinic(String departure) {
         var admin = asFirstAdmin();
         var response = departure.equals(DEACTIVATED)

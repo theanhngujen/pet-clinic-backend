@@ -70,7 +70,7 @@ class SeeAftercareTest extends ApiTest {
                 .jsonPath("$[0].aftercare[1].surgeryId")
                 .isEqualTo(third.toString())
                 .jsonPath("$[0].aftercare[1].surgeryStartedAt")
-                .isEqualTo("2026-06-01T02:03:00Z")
+                .isEqualTo("2026-06-01T02:05:00Z")
                 .jsonPath("$[0].aftercare[1].text")
                 .isEqualTo("Soft food for a week");
     }
@@ -107,9 +107,10 @@ class SeeAftercareTest extends ApiTest {
                 .doesNotContain("description");
     }
 
-    /** Starts and finishes a Surgery at the Visit with these texts, a minute before the next one. */
+    /** Starts a Surgery at the Visit and finishes it a minute later with these texts, a minute before the next one. */
     private UUID operate(Map<String, Object> texts) {
         var surgeryId = startSurgery(veterinarian, visitId);
+        clock.advance(Duration.ofMinutes(1));
         finishSurgery(veterinarian, visitId, surgeryId, texts);
         clock.advance(Duration.ofMinutes(1));
         return surgeryId;
