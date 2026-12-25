@@ -216,7 +216,8 @@ class SeeOwnPetVisitsAndPrescriptionsTest extends ApiTest {
                   "startedAt": "2026-06-01T02:05:00Z",
                   "completedAt": "2026-06-01T02:05:00Z",
                   "diagnosis": null,
-                  "services": []
+                  "services": [],
+                  "aftercare": []
                 }, {
                   "id": "%s",
                   "clinicId": "%s",
@@ -224,7 +225,8 @@ class SeeOwnPetVisitsAndPrescriptionsTest extends ApiTest {
                   "startedAt": "2026-06-01T02:00:00Z",
                   "completedAt": "2026-06-01T02:00:00Z",
                   "diagnosis": "Otitis externa",
-                  "services": []
+                  "services": [],
+                  "aftercare": []
                 }]
                 """.formatted(notDiagnosed, clinicId, clinicName, diagnosed, clinicId, clinicName),
                         JsonCompareMode.STRICT);

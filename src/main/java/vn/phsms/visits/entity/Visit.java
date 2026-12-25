@@ -179,14 +179,24 @@ public class Visit {
         addenda.add(new Addendum(authorId, text, now));
     }
 
-    /** Completes it. Fails with visit-not-open when it already is, and with weight-not-recorded without a weight. */
-    public void complete(Instant now) {
+    /**
+     * Completes it, which locks its Medical Record and its Surgeries. Fails with visit-not-open when it already is,
+     * with weight-not-recorded without a weight, and with surgery-not-finished while one of its Surgeries is
+     * unfinished.
+     */
+    public void complete(boolean hasUnfinishedSurgery, Instant now) {
         requireOpen();
         if (weightKg == null) {
             throw new DomainException(
                     "weight-not-recorded",
                     HttpStatus.CONFLICT,
                     "The Visit " + id + " cannot be completed before the weight of its Pet is recorded");
+        }
+        if (hasUnfinishedSurgery) {
+            throw new DomainException(
+                    "surgery-not-finished",
+                    HttpStatus.CONFLICT,
+                    "The Visit " + id + " cannot be completed before each of its Surgeries is finished");
         }
         state = VisitState.COMPLETED;
         completedAt = now;
@@ -205,14 +215,49 @@ public class Visit {
             UUID staffMemberId,
             Instant now) {
         requireOpen();
-        if (service.requiresAnesthesia() && !anesthesiaConsentInForce && withoutAnesthesiaConsent == null) {
-            throw new DomainException(
-                    "anesthesia-consent-missing",
-                    HttpStatus.CONFLICT,
-                    "The Service " + service.serviceId() + " requires anesthesia, and the Visit " + id
-                            + " has no Anesthesia Consent");
+        if (service.requiresAnesthesia()) {
+            requireAnesthesiaConsent(anesthesiaConsentInForce, "The Service " + service.serviceId());
         }
         return new ServicePerformed(id, service, addedByHand, staffMemberId, now);
+    }
+
+    /**
+     * Starts a Surgery with this Veterinarian as its surgeon, whoever is assigned to the Visit. Fails with
+     * visit-not-open once the Visit is completed, and with anesthesia-consent-missing, unless the Visit has an
+     * Anesthesia Consent in force or goes on without one.
+     */
+    public Surgery startSurgery(boolean anesthesiaConsentInForce, UUID surgeonId, Instant now) {
+        requireOpen();
+        requireAnesthesiaConsent(anesthesiaConsentInForce, "A Surgery");
+        return new Surgery(id, surgeonId, now);
+    }
+
+    /**
+     * Finishes a Surgery of this Visit with these texts, written by this Veterinarian. Fails with visit-not-open once
+     * the Visit is completed, with not-surgeon for another Veterinarian than the surgeon, unless the surgeon no longer
+     * works at the Clinic, and with surgery-already-finished.
+     */
+    public void finishSurgery(
+            Surgery surgery, SurgeryTexts texts, UUID veterinarianId, boolean surgeonWorksAtClinic, Instant now) {
+        requireOpen();
+        requireAtThisVisit(surgery);
+        surgery.finish(texts, veterinarianId, surgeonWorksAtClinic, now);
+    }
+
+    /**
+     * Replaces the texts of a finished Surgery of this Visit, if {@code expectedVersion} is still the version of the
+     * Surgery. Fails with visit-not-open once the Visit is completed, with not-surgeon as {@link #finishSurgery} does,
+     * and with surgery-not-finished.
+     */
+    public void editSurgery(
+            Surgery surgery,
+            SurgeryTexts texts,
+            UUID veterinarianId,
+            boolean surgeonWorksAtClinic,
+            long expectedVersion) {
+        requireOpen();
+        requireAtThisVisit(surgery);
+        surgery.edit(texts, veterinarianId, surgeonWorksAtClinic, expectedVersion);
     }
 
     /**
@@ -325,9 +370,25 @@ public class Visit {
         performed.remove(staffMemberId, now);
     }
 
+    /** Fails with anesthesia-consent-missing, unless one is in force or a Veterinarian decided to go on without one. */
+    private void requireAnesthesiaConsent(boolean inForce, String whatNeedsIt) {
+        if (!inForce && withoutAnesthesiaConsent == null) {
+            throw new DomainException(
+                    "anesthesia-consent-missing",
+                    HttpStatus.CONFLICT,
+                    whatNeedsIt + " requires anesthesia, and the Visit " + id + " has no Anesthesia Consent");
+        }
+    }
+
     private void requireAtThisVisit(ServicePerformed performed) {
         if (!performed.visitId().equals(id)) {
             throw new IllegalArgumentException("The Service performed " + performed.id() + " is not at Visit " + id);
+        }
+    }
+
+    private void requireAtThisVisit(Surgery surgery) {
+        if (!surgery.visitId().equals(id)) {
+            throw new IllegalArgumentException("The Surgery " + surgery.id() + " is not at Visit " + id);
         }
     }
 

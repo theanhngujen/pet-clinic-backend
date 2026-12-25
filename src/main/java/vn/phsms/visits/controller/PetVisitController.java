@@ -19,7 +19,10 @@ class PetVisitController {
         this.visits = visits;
     }
 
-    /** The Pet's Visits at every Clinic with their Medical Records, Internal Notes included, latest started first. */
+    /**
+     * The Pet's Visits at every Clinic with their Medical Records, Internal Notes included, and their Surgeries, latest
+     * started first.
+     */
     @GetMapping("/api/v1/pets/{id}/visits")
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VisitResponse> visitsOfPet(@PathVariable UUID id) {

@@ -132,13 +132,21 @@ public class StaffService {
     /** Fails with veterinarian-not-found unless this is an active Veterinarian of this Clinic. */
     @Transactional(readOnly = true)
     public void requireVeterinarianOf(UUID clinicId, UUID id) {
-        staffMembers
+        if (!isVeterinarianOf(clinicId, id)) {
+            throw new DomainException(
+                    "veterinarian-not-found",
+                    HttpStatus.NOT_FOUND,
+                    "No active Veterinarian of the Clinic " + clinicId + " has the id " + id);
+        }
+    }
+
+    /** Whether this is an active Veterinarian of this Clinic. */
+    @Transactional(readOnly = true)
+    public boolean isVeterinarianOf(UUID clinicId, UUID id) {
+        return staffMembers
                 .findById(id)
                 .filter(found -> found.isActiveVeterinarianOf(clinicId))
-                .orElseThrow(() -> new DomainException(
-                        "veterinarian-not-found",
-                        HttpStatus.NOT_FOUND,
-                        "No active Veterinarian of the Clinic " + clinicId + " has the id " + id));
+                .isPresent();
     }
 
     /** The username of each of these staff members by their id. */

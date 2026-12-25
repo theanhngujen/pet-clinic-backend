@@ -27,12 +27,14 @@ import vn.phsms.visits.VisitToInvoice;
 import vn.phsms.visits.entity.Addendum;
 import vn.phsms.visits.entity.MedicalRecord;
 import vn.phsms.visits.entity.PrescribedMedicine;
+import vn.phsms.visits.entity.Surgery;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.entity.VisitState;
 import vn.phsms.visits.entity.WithoutAnesthesiaConsent;
 import vn.phsms.visits.repository.AnesthesiaConsentRepository;
 import vn.phsms.visits.repository.PrescribedMedicineRepository;
 import vn.phsms.visits.repository.ServicePerformedRepository;
+import vn.phsms.visits.repository.SurgeryRepository;
 import vn.phsms.visits.repository.VisitRepository;
 
 /**
@@ -48,6 +50,7 @@ public class VisitService {
     private final ServicePerformedRepository servicesPerformed;
     private final PrescribedMedicineRepository prescribedMedicines;
     private final AnesthesiaConsentRepository anesthesiaConsents;
+    private final SurgeryRepository surgeries;
     private final CatalogFacade catalog;
     private final ClinicsFacade clinics;
     private final CustomersFacade customers;
@@ -60,6 +63,7 @@ public class VisitService {
             ServicePerformedRepository servicesPerformed,
             PrescribedMedicineRepository prescribedMedicines,
             AnesthesiaConsentRepository anesthesiaConsents,
+            SurgeryRepository surgeries,
             CatalogFacade catalog,
             ClinicsFacade clinics,
             CustomersFacade customers,
@@ -70,6 +74,7 @@ public class VisitService {
         this.servicesPerformed = servicesPerformed;
         this.prescribedMedicines = prescribedMedicines;
         this.anesthesiaConsents = anesthesiaConsents;
+        this.surgeries = surgeries;
         this.catalog = catalog;
         this.clinics = clinics;
         this.customers = customers;
@@ -146,10 +151,10 @@ public class VisitService {
 
     /**
      * Records the decision of this Veterinarian that an open Visit of their Clinic goes on without an Anesthesia
-     * Consent, for this reason, so that Services that require anesthesia are accepted from then on. Fails with
-     * visit-not-found when there is no such Visit or it is at another Clinic, with visit-not-open once it is completed,
-     * with already-going-on-without-anesthesia-consent when it was decided before, and with anesthesia-consent-in-force
-     * when the Visit has one.
+     * Consent, for this reason, so that Surgeries and Services that require anesthesia are accepted from then on. Fails
+     * with visit-not-found when there is no such Visit or it is at another Clinic, with visit-not-open once it is
+     * completed, with already-going-on-without-anesthesia-consent when it was decided before, and with
+     * anesthesia-consent-in-force when the Visit has one.
      */
     @Transactional
     public NamedVisit goOnWithoutAnesthesiaConsent(Actor veterinarian, UUID id, String reason) {
@@ -182,13 +187,14 @@ public class VisitService {
 
     /**
      * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found
-     * when there is none or it is at another Clinic, with visit-not-open when it is completed already, and with
-     * weight-not-recorded.
+     * when there is none or it is at another Clinic, with visit-not-open when it is completed already, with
+     * weight-not-recorded, and with surgery-not-finished while one of its Surgeries is unfinished.
      */
     @Transactional
     public NamedVisit complete(Actor staffMember, UUID id) {
-        var visit = getAtClinicOf(staffMember, id);
-        visit.complete(clock.instant());
+        // Locked, so no Surgery is started after the check for unfinished ones.
+        var visit = lockAtClinicOf(staffMember, id);
+        visit.complete(surgeries.existsByVisitIdAndFinishedAtIsNull(id), clock.instant());
         var completed = visits.saveAndFlush(visit);
         events.publishEvent(new VisitCompleted(id, completed.appointmentId().orElse(null)));
         log.info("Staff member {} completed Visit {}", staffMember.id(), id);
@@ -312,8 +318,14 @@ public class VisitService {
         return new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id);
     }
 
-    /** These Visits with their Prescriptions and names. Reads their Addenda, so they stay readable afterwards. */
+    /**
+     * These Visits with their Prescriptions, Surgeries and names. Reads their Addenda, so they stay readable
+     * afterwards.
+     */
     private List<NamedVisit> withNames(List<Visit> found) {
+        var visitIds = found.stream().map(Visit::id).toList();
+        var surgeriesByVisit = surgeries.findByVisitIdInOrderByStartedAtAscIdAsc(visitIds).stream()
+                .collect(Collectors.groupingBy(Surgery::visitId));
         var customerNames =
                 customers.customerNames(found.stream().map(Visit::customerId).toList());
         var petNames = customers.petNames(found.stream().map(Visit::petId).toList());
@@ -323,19 +335,20 @@ public class VisitService {
                 .flatMap(visit -> Stream.of(
                                 Stream.of(visit.veterinarianId()),
                                 visit.addenda().stream().map(Addendum::authorId),
-                                visit.withoutAnesthesiaConsent().map(WithoutAnesthesiaConsent::decidedBy).stream())
+                                visit.withoutAnesthesiaConsent().map(WithoutAnesthesiaConsent::decidedBy).stream(),
+                                surgeriesByVisit.getOrDefault(visit.id(), List.of()).stream()
+                                        .flatMap(Surgery::veterinarianIds))
                         .flatMap(staffMemberIds -> staffMemberIds))
                 .collect(Collectors.toSet()));
-        var medicinesByVisit =
-                prescribedMedicines
-                        .findByVisitIdInOrderByPrescribedAtAscIdAsc(
-                                found.stream().map(Visit::id).toList())
-                        .stream()
-                        .collect(Collectors.groupingBy(PrescribedMedicine::visitId));
+        var medicinesByVisit = prescribedMedicines.findByVisitIdInOrderByPrescribedAtAscIdAsc(visitIds).stream()
+                .collect(Collectors.groupingBy(PrescribedMedicine::visitId));
         return found.stream()
                 .map(visit -> new NamedVisit(
                         visit,
                         medicinesByVisit.getOrDefault(visit.id(), List.of()),
+                        surgeriesByVisit.getOrDefault(visit.id(), List.of()).stream()
+                                .map(surgery -> NamedSurgery.of(surgery, usernames))
+                                .toList(),
                         customerNames.get(visit.customerId()),
                         petNames.get(visit.petId()),
                         clinicNames.get(visit.clinicId()),

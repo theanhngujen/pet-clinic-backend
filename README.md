@@ -16,7 +16,7 @@ src/main/java/vn/phsms/
 ├── customers/       # Customers, Customer Accounts, Pets
 ├── catalog/         # Service Categories, Services, Weight Tiers, Medicines, Vaccines
 ├── scheduling/      # Time Slots, Appointments, the No-Show job
-├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations, Anesthesia Consents
+├── visits/          # Visits, Medical Records, Prescriptions, Vaccinations, Anesthesia Consents, Surgeries
 ├── billing/         # Invoices, payments, Refunds, PayOS
 ├── notifications/   # devices, reminder jobs, push delivery
 └── reporting/       # read-only Admin reports

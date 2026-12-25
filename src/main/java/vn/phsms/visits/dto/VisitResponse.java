@@ -2,18 +2,19 @@ package vn.phsms.visits.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.visits.entity.VisitState;
 import vn.phsms.visits.service.NamedVisit;
 
 /**
- * A Visit as staff see it, with its Medical Record and the current names of its Clinic, Customer, Pet and Veterinarian.
- * {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a Customer who
- * signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording it sends back
- * the {@code version} it is based on, as writing the Medical Record does. {@code withoutAnesthesiaConsent} is null
- * unless a Veterinarian decided that the Visit goes on without an Anesthesia Consent; it stays when one is recorded
- * afterwards.
+ * A Visit as staff see it, with its Medical Record, its Surgeries, in the order they were started, and the current
+ * names of its Clinic, Customer, Pet and Veterinarian. {@code appointmentId} is null for a walk-in and an Emergency
+ * Visit. {@code customerName} is null for a Customer who signed up in the app and has not given it yet.
+ * {@code weightKg} is null until it is recorded; recording it sends back the {@code version} it is based on, as writing
+ * the Medical Record does. {@code withoutAnesthesiaConsent} is null unless a Veterinarian decided that the Visit goes
+ * on without an Anesthesia Consent; it stays when one is recorded afterwards.
  */
 public record VisitResponse(
         UUID id,
@@ -32,6 +33,7 @@ public record VisitResponse(
         Instant startedAt,
         @Nullable Instant completedAt,
         MedicalRecordResponse medicalRecord,
+        List<SurgeryResponse> surgeries,
         @Nullable WithoutAnesthesiaConsentResponse withoutAnesthesiaConsent,
         long version) {
 
@@ -58,6 +60,7 @@ public record VisitResponse(
                 visit.startedAt(),
                 visit.completedAt().orElse(null),
                 MedicalRecordResponse.of(named),
+                named.surgeries().stream().map(SurgeryResponse::of).toList(),
                 visit.withoutAnesthesiaConsent()
                         .map(decision -> new WithoutAnesthesiaConsentResponse(
                                 decision.decidedBy(),

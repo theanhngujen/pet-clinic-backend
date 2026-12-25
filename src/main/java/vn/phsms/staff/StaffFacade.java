@@ -44,6 +44,11 @@ public class StaffFacade {
         staff.requireVeterinarianOf(clinicId, staffMemberId);
     }
 
+    /** Whether this is an active Veterinarian of this Clinic: not one who was deactivated or moved to another one. */
+    public boolean isVeterinarianOf(UUID clinicId, UUID staffMemberId) {
+        return staff.isVeterinarianOf(clinicId, staffMemberId);
+    }
+
     /** The username of each of these staff members by their id, active or not. */
     public Map<UUID, String> usernames(Collection<UUID> staffMemberIds) {
         return staff.usernamesOf(staffMemberIds);
