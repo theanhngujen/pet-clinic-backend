@@ -7,7 +7,7 @@
 #     '/NamedVisit goOnWithoutAnesthesiaConsent/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/'
 # Take out the call the change adds. A second file makes up for what no longer compiles without it:
 #   measure-guard.sh 'BillHealthCertificateTest#health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused' \
-#     src/main/java/vn/phsms/visits/service/HealthCertificateService.java 's/lockAtClinicOf(vet/getAtClinicOf(vet/' \
+#     src/main/java/vn/phsms/visits/service/HealthCertificateService.java '/HealthCertificate issue(/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
 # The copies have the changes that are not committed yet, but no file that Git ignores, such as .env. Each call has
 # copies and logs of its own, so the guards of several tests can be measured at once.

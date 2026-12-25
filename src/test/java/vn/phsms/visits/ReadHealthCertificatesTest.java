@@ -9,7 +9,6 @@ import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,7 +44,7 @@ class ReadHealthCertificatesTest extends WithVisitForHealthCertificate {
         var response = requestOwnPetHealthCertificates(customer, petId);
 
         // then
-        assertThat(recordsWithout(Set.of(), response))
+        assertThat(records(response))
                 .hasSize(1)
                 .isEqualTo(recordsWithout(FIELDS_FOR_STAFF, requestPetHealthCertificates(veterinarian, petId)));
     }

@@ -45,6 +45,11 @@ abstract class WithVisitForHealthCertificate extends WithOpenVisit {
         expectRecords(requestServicesPerformed(customerServiceStaff, otherVisitId));
     }
 
+    /** The records of this list with all their fields, failing the test if the request was refused. */
+    protected static List<Map<String, Object>> records(ResponseSpec response) {
+        return recordsWithout(Set.of(), response);
+    }
+
     /** The records of this list without these fields, failing the test if the request was refused. */
     protected static List<Map<String, Object>> recordsWithout(Set<String> fields, ResponseSpec response) {
         var records = response.expectStatus()

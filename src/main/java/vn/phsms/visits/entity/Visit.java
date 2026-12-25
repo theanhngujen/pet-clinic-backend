@@ -337,7 +337,7 @@ public class Visit {
         }
         healthCertificate.revoke(reason, veterinarianId, now);
         if (state == VisitState.OPEN) {
-            billedAs.removeWithItsRecord(veterinarianId, now);
+            billedAs.takeOff(veterinarianId, now);
         }
     }
 

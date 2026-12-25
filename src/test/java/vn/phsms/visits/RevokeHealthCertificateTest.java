@@ -1,6 +1,8 @@
 package vn.phsms.visits;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.customers.PetsApi.requestMarkPet;
+import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.issueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.requestOwnPetHealthCertificates;
 import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
@@ -11,7 +13,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,7 +85,8 @@ class RevokeHealthCertificateTest extends WithVisitForHealthCertificate {
     @Test
     void customer_reads_that_and_when_a_health_certificate_was_revoked_but_not_why_or_by_whom() {
         // given
-        revokeHealthCertificate(veterinarian, visitId, issued);
+        clock.advance(Duration.ofDays(1));
+        revokeHealthCertificate(asNewStaffMember("VETERINARIAN", clinicId), visitId, issued);
         var customer = signedIn(signInCustomer(customerPhoneNumber));
 
         // when
@@ -93,7 +95,7 @@ class RevokeHealthCertificateTest extends WithVisitForHealthCertificate {
         // then
         expectRecords(response, issued.id())
                 .jsonPath("$[0].revokedOn")
-                .isEqualTo("2026-06-01")
+                .isEqualTo("2026-06-02")
                 .jsonPath("$[0].revocationReason")
                 .doesNotExist()
                 .jsonPath("$[0].revokedBy")
@@ -103,10 +105,31 @@ class RevokeHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
+    void health_certificate_is_revoked_at_any_time_also_when_it_expired_and_its_pet_is_no_longer_active() {
+        // given
+        completeVisit(customerServiceStaff, visitId);
+        requestMarkPet(customerServiceStaff, petId, "mark-deceased")
+                .expectStatus()
+                .isOk();
+        clock.advance(Duration.ofDays(30));
+        var colleague = asNewStaffMember("VETERINARIAN", clinicId);
+
+        // when
+        revokeHealthCertificate(colleague, visitId, issued);
+
+        // then
+        expectRecords(requestPetHealthCertificates(colleague, petId), issued.id())
+                .jsonPath("$[0].revokedOn")
+                .isEqualTo("2026-07-01")
+                .jsonPath("$[0].revocationReason")
+                .isEqualTo("Wrong expiry date");
+    }
+
+    @Test
     void second_revocation_is_refused_and_changes_nothing_about_the_first() {
         // given
         revokeHealthCertificate(veterinarian, visitId, issued);
-        var first = recordsWithout(Set.of(), requestPetHealthCertificates(customerServiceStaff, petId));
+        var first = records(requestPetHealthCertificates(customerServiceStaff, petId));
         clock.advance(Duration.ofDays(1));
         var colleague = asNewStaffMember("VETERINARIAN", clinicId);
 
@@ -115,8 +138,7 @@ class RevokeHealthCertificateTest extends WithVisitForHealthCertificate {
 
         // then
         expectRefused(response, 409, "health-certificate-already-revoked");
-        assertThat(recordsWithout(Set.of(), requestPetHealthCertificates(colleague, petId)))
-                .isEqualTo(first);
+        assertThat(records(requestPetHealthCertificates(colleague, petId))).isEqualTo(first);
     }
 
     @RepeatedTest(value = 5, failureThreshold = 1)

@@ -108,17 +108,17 @@ public class ServicePerformed {
             throw new DomainException(
                     "service-not-added-by-hand",
                     HttpStatus.CONFLICT,
-                    "The Service performed " + id + " charges another record of its Visit, such as a Vaccination, and "
-                            + "stays while that record does");
+                    "The Service performed " + id + " charges another record of its Visit, such as a Vaccination, so "
+                            + "it is not removed by itself");
         }
-        removeWithItsRecord(staffMemberId, now);
+        takeOff(staffMemberId, now);
     }
 
     /**
-     * Takes it off the Visit together with the record it charges, such as a Health Certificate that is revoked, keeping
-     * who did and when. Only {@link Visit} does, while it is open.
+     * Takes it off the Visit, keeping who did and when, also when it came with another record: a Health Certificate
+     * that is revoked is no longer charged. Only {@link Visit} takes one off, while it is open.
      */
-    void removeWithItsRecord(UUID staffMemberId, Instant now) {
+    void takeOff(UUID staffMemberId, Instant now) {
         this.removedBy = staffMemberId;
         this.removedAt = now;
     }

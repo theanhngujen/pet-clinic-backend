@@ -27,7 +27,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
@@ -161,6 +160,10 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
                 requestRemoveService(customerServiceStaff, visitId, right.servicePerformedId()),
                 409,
                 "service-not-added-by-hand");
+        expectRefused(
+                requestRemoveService(customerServiceStaff, visitId, wrong.servicePerformedId()),
+                404,
+                "service-performed-not-found");
     }
 
     @Test
@@ -185,15 +188,14 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
         var issued = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
         completeVisit(customerServiceStaff, visitId);
         var invoice = awaitInvoiceOfVisit(customerServiceStaff, visitId);
-        var visits = recordsWithout(Set.of(), requestPetVisits(customerServiceStaff, petId));
+        var visits = records(requestPetVisits(customerServiceStaff, petId));
 
         // when
         revokeHealthCertificate(veterinarian, visitId, issued);
 
         // then
         expectRecords(servicesPerformed(), issued.servicePerformedId());
-        assertThat(recordsWithout(Set.of(), requestPetVisits(customerServiceStaff, petId)))
-                .isEqualTo(visits);
+        assertThat(records(requestPetVisits(customerServiceStaff, petId))).isEqualTo(visits);
         assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId)).isEqualTo(invoice);
     }
 
@@ -281,7 +283,7 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
         assertThat(answers).containsOnly("accepted");
         assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId).lines())
                 .extracting(line -> line.id().toString())
-                .containsExactlyInAnyOrderElementsOf(recordsWithout(Set.of(), servicesPerformed()).stream()
+                .containsExactlyInAnyOrderElementsOf(records(servicesPerformed()).stream()
                         .map(performed -> (String) performed.get("id"))
                         .toList());
     }

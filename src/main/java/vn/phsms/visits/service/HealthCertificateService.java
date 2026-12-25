@@ -21,7 +21,6 @@ import vn.phsms.visits.entity.HealthCertificate;
 import vn.phsms.visits.entity.HealthCertificateEntries;
 import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.repository.HealthCertificateRepository;
-import vn.phsms.visits.repository.ServicePerformedRepository;
 import vn.phsms.visits.repository.VaccinationRepository;
 
 /**
@@ -35,7 +34,6 @@ public class HealthCertificateService {
 
     private final VisitService visits;
     private final ServicePerformedService servicesPerformed;
-    private final ServicePerformedRepository billedServices;
     private final HealthCertificateRepository healthCertificates;
     private final VaccinationRepository vaccinations;
     private final CatalogFacade catalog;
@@ -47,7 +45,6 @@ public class HealthCertificateService {
     HealthCertificateService(
             VisitService visits,
             ServicePerformedService servicesPerformed,
-            ServicePerformedRepository billedServices,
             HealthCertificateRepository healthCertificates,
             VaccinationRepository vaccinations,
             CatalogFacade catalog,
@@ -57,7 +54,6 @@ public class HealthCertificateService {
             Clock clock) {
         this.visits = visits;
         this.servicesPerformed = servicesPerformed;
-        this.billedServices = billedServices;
         this.healthCertificates = healthCertificates;
         this.vaccinations = vaccinations;
         this.catalog = catalog;
@@ -108,10 +104,8 @@ public class HealthCertificateService {
                         HttpStatus.NOT_FOUND,
                         "No Health Certificate with the id " + healthCertificateId + " was issued at Visit "
                                 + visitId));
-        var billedAs =
-                billedServices.findById(healthCertificate.servicePerformedId()).orElseThrow();
+        var billedAs = servicesPerformed.ofRecord(healthCertificate.servicePerformedId());
         visit.revokeHealthCertificate(healthCertificate, billedAs, reason, veterinarian.id(), clock.instant());
-        billedServices.save(billedAs);
         var revoked = healthCertificates.saveAndFlush(healthCertificate);
         // The reason is never logged: it may be clinical content.
         log.info(
