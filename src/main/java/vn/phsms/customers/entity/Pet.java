@@ -129,7 +129,7 @@ public class Pet {
         }
         requireVersion(expectedVersion);
         var earlierNumber = new EarlierMicrochipNumber(id, microchip.number(), staffMemberId, reason, now);
-        this.microchip = new Microchip(number, microchip.implantedOn().orElse(null));
+        this.microchip = microchip.withNumber(number);
         return Optional.of(earlierNumber);
     }
 

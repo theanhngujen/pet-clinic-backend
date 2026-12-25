@@ -1,5 +1,7 @@
 package vn.phsms.customers;
 
+import static java.util.Collections.nCopies;
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.customers.MicrochipsApi.correctMicrochipNumber;
 import static vn.phsms.customers.MicrochipsApi.recordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.requestCorrectMicrochipNumber;
@@ -15,7 +17,9 @@ import static vn.phsms.customers.PetsApi.versionOf;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -263,6 +267,27 @@ class CorrectMicrochipNumberTest extends ApiTest {
 
         // then
         expectForbidden(response);
+    }
+
+    @RepeatedTest(value = 5, failureThreshold = 1)
+    void only_one_of_several_numbers_given_as_the_correct_one_at_once_is_kept() throws Exception {
+        // given
+        var version = versionOf(customerServiceStaff, petId);
+        Callable<String> correcting = () -> codeOf(requestCorrectTo(uniqueMicrochipNumber(), version));
+
+        // when
+        var answers = atOnce(nCopies(4, correcting));
+
+        // then
+        assertThat(answers)
+                .containsExactlyInAnyOrder(
+                        "accepted", "concurrent-modification", "concurrent-modification", "concurrent-modification");
+        requestEarlierMicrochipNumbers(customerServiceStaff, petId)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.length()")
+                .isEqualTo(1);
     }
 
     private ResponseSpec requestCorrectTo(String number, long version) {

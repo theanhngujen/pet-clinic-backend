@@ -52,15 +52,18 @@ public class MicrochipService {
 
     /**
      * Records the Microchip this active Pet already carries. Fails with pet-not-found, with pet-not-active, with
-     * pet-already-has-microchip, with implantation-date-in-future, and with duplicate-microchip when another active Pet
-     * has the number.
+     * pet-already-has-microchip, with implantation-date-in-future, with concurrent-modification when another change of
+     * the Pet came first, and with duplicate-microchip when another active Pet has the number.
      */
     @Transactional
     public Pet record(UUID petId, MicrochipNumber number, @Nullable LocalDate implantedOn, UUID staffMemberId) {
         var pet = petService.get(petId);
-        var taken = isTaken(number);
+        var taken = isTakenByAnotherThan(pet, number);
         pet.recordMicrochip(number, implantedOn, LocalDate.ofInstant(clock.instant(), ClinicTime.ZONE));
-        var recorded = saveUnless(taken, pet);
+        if (taken) {
+            throw duplicateMicrochip(null);
+        }
+        var recorded = save(pet);
         log.info("Staff member {} recorded the Microchip of Pet {}", staffMemberId, petId);
         return recorded;
     }
@@ -75,12 +78,15 @@ public class MicrochipService {
     public Pet correctNumber(
             UUID petId, MicrochipNumber number, String reason, long expectedVersion, UUID staffMemberId) {
         var pet = petService.get(petId);
-        var taken = isTaken(number);
+        var taken = isTakenByAnotherThan(pet, number);
         var earlierNumber = pet.correctMicrochipNumber(number, reason, staffMemberId, clock.instant(), expectedVersion);
         if (earlierNumber.isEmpty()) {
             return pet;
         }
-        var corrected = saveUnless(taken, pet);
+        if (taken) {
+            throw duplicateMicrochip(null);
+        }
+        var corrected = save(pet);
         earlierNumbers.save(earlierNumber.get());
         log.info("Staff member {} corrected the Microchip number of Pet {}", staffMemberId, petId);
         return corrected;
@@ -114,15 +120,12 @@ public class MicrochipService {
     }
 
     /** Read before the Pet is changed, because a query afterwards would write the change first. */
-    private boolean isTaken(MicrochipNumber number) {
-        return pets.existsByMicrochipNumberAndStatus(number.digits(), PetStatus.ACTIVE);
+    private boolean isTakenByAnotherThan(Pet pet, MicrochipNumber number) {
+        return pets.existsByMicrochipNumberAndStatusAndIdNot(number.digits(), PetStatus.ACTIVE, pet.id());
     }
 
-    /** Saves the Pet with its new number, unless another active Pet has that number. */
-    private Pet saveUnless(boolean taken, Pet pet) {
-        if (taken) {
-            throw duplicateMicrochip(null);
-        }
+    /** Saves the Pet with its new number; fails with duplicate-microchip when another active Pet just got it. */
+    private Pet save(Pet pet) {
         try {
             // Flushed now, so the returned Pet carries its new version.
             return pets.saveAndFlush(pet);

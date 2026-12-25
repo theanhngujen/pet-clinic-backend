@@ -26,6 +26,11 @@ public class Microchip {
         this.implantedOn = implantedOn;
     }
 
+    /** The same Microchip with its correct number; everything else about it stays. */
+    Microchip withNumber(MicrochipNumber correctNumber) {
+        return new Microchip(correctNumber, implantedOn);
+    }
+
     /** Never logged. */
     public MicrochipNumber number() {
         return new MicrochipNumber(number);

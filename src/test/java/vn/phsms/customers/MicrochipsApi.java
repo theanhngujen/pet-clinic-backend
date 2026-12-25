@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 /** Requests to the endpoints of the Microchip of a Pet that several tests share. */
-final class MicrochipsApi {
+public final class MicrochipsApi {
 
     static final String PETS = "/api/v1/pets";
     static final String MICROCHIP = PetsApi.PET + "/microchip";
@@ -21,11 +21,12 @@ final class MicrochipsApi {
     private MicrochipsApi() {}
 
     /** A Microchip number that no other test uses: no two active Pets of the shared test database have the same. */
-    static String uniqueMicrochipNumber() {
+    public static String uniqueMicrochipNumber() {
         return "941" + String.format("%012d", NEXT_MICROCHIP_NUMBER.getAndIncrement());
     }
 
-    static ResponseSpec requestRecordMicrochip(RestTestClient client, UUID petId, Map<String, Object> microchip) {
+    public static ResponseSpec requestRecordMicrochip(
+            RestTestClient client, UUID petId, Map<String, Object> microchip) {
         return client.post()
                 .uri(MICROCHIP, petId)
                 .contentType(MediaType.APPLICATION_JSON)

@@ -63,7 +63,7 @@ class FindPetByMicrochipNumberTest extends ApiTest {
     }
 
     @Test
-    void pet_that_changed_customers_is_found_with_its_earlier_records_active_one_first_then_latest_added() {
+    void active_pet_with_the_number_is_found_before_those_no_longer_owned_latest_added_first() {
         // given
         requestMarkPet(customerServiceStaff, petId, "mark-no-longer-owned")
                 .expectStatus()

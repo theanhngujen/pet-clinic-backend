@@ -1,9 +1,5 @@
 package vn.phsms.customers;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static vn.phsms.customers.MicrochipsApi.correctMicrochipNumber;
-import static vn.phsms.customers.MicrochipsApi.recordMicrochip;
-import static vn.phsms.customers.MicrochipsApi.requestPetsWithMicrochip;
 import static vn.phsms.customers.MicrochipsApi.requestRecordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.customers.PetPhotosApi.givePhoto;
@@ -19,14 +15,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import vn.phsms.support.ApiTest;
 
 /** Every test starts with the dog of a Customer, whose Microchip Customer Service Staff recorded. */
-@ExtendWith(OutputCaptureExtension.class)
 class SeeMicrochipOfOwnPetTest extends ApiTest {
 
     private final String number = uniqueMicrochipNumber();
@@ -99,34 +91,6 @@ class SeeMicrochipOfOwnPetTest extends ApiTest {
 
         // then
         expectMicrochipUnchanged();
-    }
-
-    @Test
-    void microchip_numbers_are_never_logged(CapturedOutput output) {
-        // given
-        var correct = uniqueMicrochipNumber();
-        var otherPetId = addPetOfNewCustomer(customerServiceStaff);
-
-        // when
-        var duplicate = requestRecordMicrochip(customerServiceStaff, otherPetId, Map.of("number", number));
-        var invalid = requestRecordMicrochip(customerServiceStaff, otherPetId, Map.of("number", number + "0"));
-        var malformed =
-                requestRecordMicrochip(customerServiceStaff, otherPetId, Map.of("number", Long.parseLong(number)));
-        var invalidSearch = requestPetsWithMicrochip(customerServiceStaff, number + "0");
-        correctMicrochipNumber(customerServiceStaff, petId, correct);
-        recordMicrochip(customerServiceStaff, otherPetId, number);
-        requestPetsWithMicrochip(customerServiceStaff, number).expectStatus().isOk();
-
-        // then
-        expectRefused(duplicate, 409, "duplicate-microchip");
-        expectRefused(invalid, 400, "invalid-microchip-number");
-        expectRefused(malformed, 400, "malformed-request");
-        expectRefused(invalidSearch, 400, "invalid-microchip-number");
-        assertThat(output.getAll())
-                .contains("recorded the Microchip of Pet " + otherPetId)
-                .contains("corrected the Microchip number of Pet " + petId)
-                .doesNotContain(number)
-                .doesNotContain(correct);
     }
 
     private void expectMicrochipUnchanged() {

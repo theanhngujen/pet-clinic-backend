@@ -1,5 +1,6 @@
 package vn.phsms.customers;
 
+import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.customers.MicrochipsApi.recordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.requestRecordMicrochip;
@@ -229,6 +230,22 @@ class RecordMicrochipTest extends ApiTest {
         assertThat(answers)
                 .containsExactlyInAnyOrder(
                         "accepted", "duplicate-microchip", "duplicate-microchip", "duplicate-microchip");
+    }
+
+    @RepeatedTest(value = 5, failureThreshold = 1)
+    void microchip_recorded_several_times_at_once_is_accepted_once_and_never_called_a_duplicate() throws Exception {
+        // given
+        Callable<String> recording =
+                () -> codeOf(requestRecordMicrochip(customerServiceStaff, petId, Map.of("number", number)));
+
+        // when
+        var answers = atOnce(nCopies(4, recording));
+
+        // then
+        assertThat(answers).containsOnlyOnce("accepted");
+        assertThat(answers)
+                .filteredOn(answer -> !answer.equals("accepted"))
+                .isSubsetOf("pet-already-has-microchip", "concurrent-modification");
     }
 
     private void expectNoMicrochip() {

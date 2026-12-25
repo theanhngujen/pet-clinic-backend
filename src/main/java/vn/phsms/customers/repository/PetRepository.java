@@ -24,8 +24,8 @@ public interface PetRepository extends JpaRepository<Pet, UUID> {
             """)
     List<Pet> findByMicrochipNumber(String microchipNumber);
 
-    /** Whether a Pet in this status has the Microchip with this number. */
-    boolean existsByMicrochipNumberAndStatus(String microchipNumber, PetStatus status);
+    /** Whether another Pet than the one with this id has the Microchip with this number and is in this status. */
+    boolean existsByMicrochipNumberAndStatusAndIdNot(String microchipNumber, PetStatus status, UUID id);
 
     /** Those of these Pets that are in this status. */
     List<Pet> findByIdInAndStatus(Collection<UUID> ids, PetStatus status);

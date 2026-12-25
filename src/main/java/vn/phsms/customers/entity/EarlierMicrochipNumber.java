@@ -41,14 +41,6 @@ public class EarlierMicrochipNumber {
         this.replacedAt = replacedAt;
     }
 
-    public UUID id() {
-        return id;
-    }
-
-    public UUID petId() {
-        return petId;
-    }
-
     /** Never logged. */
     public MicrochipNumber number() {
         return new MicrochipNumber(number);

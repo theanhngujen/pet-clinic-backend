@@ -41,8 +41,8 @@ class MicrochipController {
 
     /**
      * The Pets that carry the Microchip with this number: the active one, if any, then those no longer active, latest
-     * added first. Several do when a Pet changed Customers, since each has a record of its own. Refused with
-     * invalid-microchip-number.
+     * added first. Several do once a Customer no longer owns the Pet and another one added it, since a Pet never moves
+     * to another Customer. Refused with invalid-microchip-number.
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
@@ -52,8 +52,9 @@ class MicrochipController {
 
     /**
      * Records the Microchip an active Pet already carries, without a Visit. Refused with invalid-microchip-number, with
-     * pet-not-active, with pet-already-has-microchip, whose number is only corrected, with implantation-date-in-future,
-     * and with duplicate-microchip while another active Pet has the number.
+     * pet-not-found, with pet-not-active, with pet-already-has-microchip, whose number is only corrected, with
+     * implantation-date-in-future, with concurrent-modification when another change of the Pet came first, and with
+     * duplicate-microchip while another active Pet has the number.
      */
     @PostMapping("/{id}/microchip")
     @ResponseStatus(HttpStatus.CREATED)
@@ -68,9 +69,9 @@ class MicrochipController {
 
     /**
      * Gives the Microchip of an active Pet its correct number; the earlier one stays readable, with the reason. The
-     * number it already has changes nothing. Refused with invalid-microchip-number, with pet-not-active, with
-     * pet-has-no-microchip, with concurrent-modification, and with duplicate-microchip while another active Pet has the
-     * number.
+     * number it already has changes nothing. Refused with invalid-microchip-number, with pet-not-found, with
+     * pet-not-active, with pet-has-no-microchip, with concurrent-modification, and with duplicate-microchip while
+     * another active Pet has the number.
      */
     @PostMapping("/{id}/microchip/correct")
     @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
@@ -83,7 +84,10 @@ class MicrochipController {
                 currentActor.get().id()));
     }
 
-    /** The numbers the Microchip of the Pet had before they were corrected, latest replaced first. */
+    /**
+     * The numbers the Microchip of the Pet had before they were corrected, latest replaced first. Refused with
+     * pet-not-found.
+     */
     @GetMapping("/{id}/microchip/earlier-numbers")
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<EarlierMicrochipNumberResponse> earlierNumbers(@PathVariable UUID id) {
