@@ -45,8 +45,9 @@ public class StaffSignIn {
     }
 
     /**
-     * Keeps a staff member signed in, with their current role and Clinic. Fails with invalid-refresh-token when there
-     * is no refresh token, it does not work, or the staff member is deactivated.
+     * Keeps a staff member signed in, with their current role and Clinic. Fails with
+     * {@link SignInService#invalidRefreshToken} when there is no refresh token, it does not work, or the staff member
+     * is deactivated.
      */
     public IssuedTokens refresh(@Nullable String refreshToken) {
         var refreshed = signIns.refresh(App.WEB, refreshToken).orElseThrow(SignInService::invalidRefreshToken);

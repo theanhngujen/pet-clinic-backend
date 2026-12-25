@@ -55,9 +55,8 @@ public class CustomersFacade {
     }
 
     /**
-     * The id of the Customer of this Customer Account, after checking that they may book for this Pet: it fails with
-     * pet-not-found when there is no such Pet or it is another Customer's, and with pet-not-active when the Pet is
-     * deceased or no longer owned.
+     * The id of the Customer of this Customer Account, after checking that they may book for this Pet: it fails as
+     * {@link PetService#getOwn} and {@link vn.phsms.customers.entity.Pet#requireActive} do.
      */
     public UUID customerBookingFor(UUID customerAccountId, UUID petId) {
         var pet = pets.getOwn(customerAccountId, petId);
@@ -67,16 +66,15 @@ public class CustomersFacade {
 
     /**
      * Checks that the Customer of this Customer Account owns this Pet, active or not, so they may read its history: it
-     * fails with pet-not-found when there is no such Pet or it is another Customer's.
+     * fails as {@link PetService#getOwn} does.
      */
     public void requireOwnPet(UUID customerAccountId, UUID petId) {
         pets.getOwn(customerAccountId, petId);
     }
 
     /**
-     * The id of the Customer of this Pet, whoever they are: it fails with pet-not-found when there is no such Pet, and
-     * with pet-not-active when the Pet is deceased or no longer owned. Only for staff: a Customer reaches no Pet but
-     * their own.
+     * The id of the Customer of this Pet, whoever they are: it fails as {@link PetService#get} and
+     * {@link vn.phsms.customers.entity.Pet#requireActive} do. Only for staff: a Customer reaches no Pet but their own.
      */
     public UUID customerOfActivePet(UUID petId) {
         var pet = pets.get(petId);
@@ -85,16 +83,16 @@ public class CustomersFacade {
     }
 
     /**
-     * Checks that this Pet exists, active or not: it fails with pet-not-found otherwise. Only for staff: a Customer
-     * reaches no Pet but their own.
+     * Checks that this Pet exists, active or not: it fails as {@link PetService#get} does otherwise. Only for staff: a
+     * Customer reaches no Pet but their own.
      */
     public void requirePet(UUID petId) {
         pets.get(petId);
     }
 
     /**
-     * The species of this Pet, active or not: it fails with pet-not-found when there is no such Pet. Only for staff: a
-     * Customer reaches no Pet but their own.
+     * The species of this Pet, active or not: it fails as {@link PetService#get} does. Only for staff: a Customer
+     * reaches no Pet but their own.
      */
     public Species petSpecies(UUID petId) {
         return pets.get(petId).species();
@@ -129,12 +127,9 @@ public class CustomersFacade {
     /**
      * Records the Microchip this Veterinarian implanted now in this Pet at this Visit of this Clinic, in the caller's
      * transaction. The caller checks the Visit. One with another number is replaced for this reason, and its number is
-     * kept. One with this number that staff recorded without a Visit becomes the implant. Fails with
-     * invalid-microchip-number unless it has exactly 15 digits, with pet-not-found, with pet-not-active when the Pet is
-     * deceased or no longer owned, with pet-already-has-microchip when a Visit implanted this number in the Pet
-     * already, with replacement-reason-required when the Pet has another number and no reason is given, with
-     * concurrent-modification when another change of the Pet came first, and with duplicate-microchip when another
-     * active Pet has the number.
+     * kept. One with this number that staff recorded without a Visit becomes the implant. Fails as
+     * {@link MicrochipNumber} does unless the number has exactly 15 digits, and as {@link MicrochipService#implant}
+     * does.
      */
     public ImplantedMicrochip implantMicrochip(
             UUID petId,

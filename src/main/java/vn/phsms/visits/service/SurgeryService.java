@@ -44,9 +44,7 @@ public class SurgeryService {
 
     /**
      * Starts a Surgery now at an open Visit of this Veterinarian's Clinic, whoever is assigned to it, with this
-     * Veterinarian as the surgeon. Fails with visit-not-found when there is no such Visit or it is at another Clinic,
-     * with visit-not-open once it is completed, and with anesthesia-consent-missing, unless the Visit has an Anesthesia
-     * Consent or goes on without one.
+     * Veterinarian as the surgeon. Fails as {@link VisitService#lockAtClinicOf} and {@link Visit#startSurgery} do.
      */
     @Transactional
     public NamedSurgery start(Actor veterinarian, UUID visitId) {
@@ -58,10 +56,10 @@ public class SurgeryService {
     }
 
     /**
-     * Finishes a Surgery now with these texts, at an open Visit of this Veterinarian's Clinic. Fails with
-     * visit-not-found when there is no such Visit or it is at another Clinic, with surgery-not-found when the Visit has
-     * no such Surgery, with visit-not-open once the Visit is completed, with not-surgeon for another Veterinarian than
-     * the surgeon, unless the surgeon was deactivated or moved to another Clinic, and with surgery-already-finished.
+     * Finishes a Surgery now with these texts, at an open Visit of this Veterinarian's Clinic. Fails as
+     * {@link VisitService#lockAtClinicOf} does, with surgery-not-found when the Visit has no such Surgery, and as
+     * {@link Visit#finishSurgery} does. A surgeon who was deactivated or moved to another Clinic no longer works at the
+     * Clinic.
      */
     @Transactional
     public NamedSurgery finish(Actor veterinarian, UUID visitId, UUID surgeryId, SurgeryTexts texts) {
@@ -76,8 +74,8 @@ public class SurgeryService {
 
     /**
      * Replaces the texts of a finished Surgery at an open Visit of this Veterinarian's Clinic, if
-     * {@code expectedVersion} is still the version of the Surgery. Fails as {@link #finish} does, but with
-     * surgery-not-finished instead of surgery-already-finished.
+     * {@code expectedVersion} is still the version of the Surgery. Fails as {@link VisitService#lockAtClinicOf} does,
+     * with surgery-not-found when the Visit has no such Surgery, and as {@link Visit#editSurgery} does.
      */
     @Transactional
     public NamedSurgery edit(

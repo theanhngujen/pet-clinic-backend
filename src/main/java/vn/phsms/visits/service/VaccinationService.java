@@ -48,9 +48,9 @@ public class VaccinationService {
 
     /**
      * Records a Vaccination at an open Visit of this Veterinarian's Clinic, and adds the Service of the Vaccine to the
-     * Visit as {@link ServicePerformedService#addForRecord} does, failing as it does. Without a {@code nextDueDate} the
-     * Vaccine suggests it. Fails with vaccine-not-found, vaccine-deactivated, vaccine-for-other-species when the
-     * Vaccine is not for the species of the Pet, and with next-due-date-not-after-vaccination.
+     * Visit. Without a {@code nextDueDate} the Vaccine suggests it. Fails, in this order, as
+     * {@link VisitService#lockAtClinicOf}, {@link CatalogFacade#activeVaccine},
+     * {@link vn.phsms.visits.entity.Visit#vaccinate} and {@link ServicePerformedService#addForRecord} do.
      */
     @Transactional
     public VaccinationAtClinic vaccinate(

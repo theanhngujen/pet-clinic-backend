@@ -33,6 +33,11 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.constantpool.StringEntry;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -90,6 +95,10 @@ class CodeConventionsTest {
 
     /** The codes each endpoint refuses with. ApiTest finds those it lacks; here are those that cannot be right. */
     private static final Path LISTED_ENDPOINT_REFUSALS = Path.of("docs", "endpoint-refusals.txt");
+
+    /** What a request holds a date in. PostgreSQL stores fewer dates than each of them holds. */
+    private static final Set<Class<?>> DATE_TYPES =
+            Set.of(LocalDate.class, LocalDateTime.class, Instant.class, OffsetDateTime.class, ZonedDateTime.class);
 
     /** The controllers whose requests carry no access token, which SecurityConfiguration permits by their path. */
     private static final Set<String> CONTROLLERS_WITHOUT_ACCESS_TOKEN =
@@ -321,7 +330,7 @@ class CodeConventionsTest {
         var refusal = Pattern.compile("(\\w+) +(\\S+) +(\\S+)");
         var endpoints = endpoints()
                 .flatMap(CodeConventionsTest::accessTo)
-                .map(endpoint -> endpoint.httpMethod() + " " + endpoint.path())
+                .map(EndpointAccess::endpoint)
                 .collect(Collectors.toSet());
         var application = javaSourceLines().stream()
                 .filter(line -> line.path().startsWith(Path.of("src", "main")))
@@ -348,6 +357,62 @@ class CodeConventionsTest {
                         .sorted(Comparator.comparing((String line) -> line.split(" +")[1])
                                 .thenComparing(Comparator.naturalOrder()))
                         .toList());
+    }
+
+    /** {@code AnswerExtremeDatesTest} finds a missing endpoint too, but only once the whole application runs. */
+    @Test
+    void every_endpoint_that_takes_a_date_is_tested_with_extreme_dates() throws IOException {
+        var endpointInTest = Pattern.compile("\"([A-Z]+ " + API_PREFIX + "/[^\"]*)\"");
+        var tested = endpointInTest
+                .matcher(Files.readString(
+                        Path.of("src", "test", "java", "vn", "phsms", "shared", "AnswerExtremeDatesTest.java")))
+                .results()
+                .map(found -> found.group(1))
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        var takingADate = endpoints()
+                .filter(CodeConventionsTest::takesADate)
+                .flatMap(CodeConventionsTest::accessTo)
+                .map(EndpointAccess::endpoint)
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        assertThat(tested)
+                .as("AnswerExtremeDatesTest.requestsTakingADate has a request for every endpoint that takes a date")
+                .isNotEmpty()
+                .containsExactlyInAnyOrderElementsOf(takingADate);
+    }
+
+    /** A code named where it is not thrown stays there when the method that throws it changes. */
+    @Test
+    void javadocs_name_only_the_error_codes_their_class_throws() throws IOException {
+        var javadoc = Pattern.compile("^\\s*/?\\*.*");
+        var word = Pattern.compile("[a-z]+(?:-[a-z]+)+");
+        var codes = Files.readAllLines(LISTED_ENDPOINT_REFUSALS).stream()
+                .map(line -> line.substring(line.lastIndexOf(' ') + 1))
+                .collect(Collectors.toSet());
+        var linesByClass = javaSourceLines().stream()
+                .filter(line -> line.path().startsWith(Path.of("src", "main")))
+                .filter(line -> isEntityServiceOrFacade(line.path()))
+                .collect(Collectors.groupingBy(SourceLine::path, TreeMap::new, Collectors.toList()));
+        assertThat(linesByClass).as("entities, services and facades").isNotEmpty();
+
+        var namedElsewhere = new ArrayList<String>();
+        linesByClass.values().forEach(lines -> {
+            var source = lines.stream().map(SourceLine::text).collect(Collectors.joining("\n"));
+            lines.stream()
+                    .filter(line -> javadoc.matcher(line.text()).matches())
+                    .forEach(line -> word.matcher(line.text())
+                            .results()
+                            .map(MatchResult::group)
+                            .filter(codes::contains)
+                            .filter(code -> !source.contains("\"" + code + "\""))
+                            .forEach(code -> namedElsewhere.add(line + " " + code)));
+        });
+
+        assertThat(namedElsewhere)
+                .as("CONTRIBUTING.md › Java: link to the method that throws the code, as in"
+                        + " \"Fails as {@link PetService#get} does\"")
+                .isEmpty();
     }
 
     @Test
@@ -707,7 +772,6 @@ class CodeConventionsTest {
         };
     }
 
-    /** The fields of every type a controller reads as a request body, and of the types nested in them. */
     private static ArchCondition<JavaMethod> takeCookiesAsServletCookies() {
         return new ArchCondition<>("take cookies as servlet cookies") {
             @Override
@@ -721,6 +785,7 @@ class CodeConventionsTest {
         };
     }
 
+    /** The fields of every type a controller reads as a request body, and of the types nested in them. */
     private static DescribedPredicate<JavaField> areInARequestBody() {
         var bodies = new HashSet<JavaClass>();
         CLASSES.stream()
@@ -741,6 +806,26 @@ class CodeConventionsTest {
                     .flatMap(field -> field.getAllInvolvedRawTypes().stream())
                     .forEach(nested -> addWithNestedTypes(nested, found));
         }
+    }
+
+    /** Whether a date, or a date with a time, is in the path, the query or the body of the request. */
+    private static boolean takesADate(JavaMethod endpoint) {
+        var parameterTypes = endpoint.getParameters().stream()
+                .flatMap(parameter -> parameter.getType().getAllInvolvedRawTypes().stream())
+                .toList();
+        var applicationTypes = new HashSet<JavaClass>();
+        parameterTypes.forEach(type -> addWithNestedTypes(type, applicationTypes));
+        var fieldTypes = applicationTypes.stream()
+                .flatMap(type -> type.getFields().stream())
+                .flatMap(field -> field.getAllInvolvedRawTypes().stream());
+        return Stream.concat(parameterTypes.stream(), fieldTypes)
+                .anyMatch(type -> DATE_TYPES.stream().anyMatch(type::isEquivalentTo));
+    }
+
+    private static boolean isEntityServiceOrFacade(Path source) {
+        return source.getParent().endsWith("entity")
+                || source.getParent().endsWith("service")
+                || source.toString().endsWith("Facade.java");
     }
 
     private static DescribedPredicate<JavaField> holdANumber() {
@@ -966,6 +1051,11 @@ class CodeConventionsTest {
 
     /** Who may call one endpoint. */
     private record EndpointAccess(String path, String httpMethod, String access) {
+
+        /** The endpoint, such as {@code GET /api/v1/clinics}. */
+        String endpoint() {
+            return httpMethod + " " + path;
+        }
 
         String line() {
             return "%-6s %-72s %s".formatted(httpMethod, path, access);

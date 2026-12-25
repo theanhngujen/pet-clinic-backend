@@ -120,8 +120,8 @@ public class StaffService {
     }
 
     /**
-     * The active Veterinarians of this staff member's Clinic, ordered by username. Fails with not-your-clinic when the
-     * Clinic is another one.
+     * The active Veterinarians of this staff member's Clinic, ordered by username. Fails as {@link Actor#requireClinic}
+     * does when the Clinic is another one.
      */
     @Transactional(readOnly = true)
     public List<StaffMember> activeVeterinariansOf(Actor staffMember, UUID clinicId) {

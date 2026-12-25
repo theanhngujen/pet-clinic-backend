@@ -21,8 +21,7 @@ public class VisitsFacade {
 
     /**
      * Starts the Visit of an Appointment that is checked in at this Clinic, in the caller's transaction, and returns
-     * its id. Fails with pet-not-found, pet-not-active, and with veterinarian-not-found unless the Veterinarian works
-     * at the Clinic.
+     * its id. Fails as {@link VisitService#startAtCheckIn} does.
      */
     public UUID startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
         return visits.startAtCheckIn(appointmentId, clinicId, petId, veterinarianId)
@@ -30,14 +29,17 @@ public class VisitsFacade {
     }
 
     /**
-     * What the Invoice of this completed Visit charges: each Service performed and each prescribed Medicine. Fails with
-     * visit-not-found when there is no such Visit. Not limited to a Clinic: the caller checks who may see it.
+     * What the Invoice of this completed Visit charges: each Service performed and each prescribed Medicine. Fails as
+     * {@link VisitService#toInvoice} does. Not limited to a Clinic: the caller checks who may see it.
      */
     public VisitToInvoice toInvoice(UUID visitId) {
         return visits.toInvoice(visitId);
     }
 
-    /** Checks that there is a Visit with this id, whatever its Clinic; fails with visit-not-found otherwise. */
+    /**
+     * Checks that there is a Visit with this id, whatever its Clinic; fails as {@link VisitService#requireVisit} does
+     * otherwise.
+     */
     public void requireVisit(UUID visitId) {
         visits.requireVisit(visitId);
     }

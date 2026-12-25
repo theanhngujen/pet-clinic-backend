@@ -78,13 +78,13 @@ public class PetService {
         return pets.findByIdInAndStatus(ids, PetStatus.ACTIVE).stream().collect(Collectors.toMap(Pet::id, Pet::name));
     }
 
-    /** Adds a Pet to this Customer, who may have no Customer Account; fails with customer-not-found. */
+    /** Adds a Pet to this Customer, who may have no Customer Account; fails as {@link CustomerService#hold} does. */
     @Transactional
     public Pet addToCustomer(UUID customerId, PetDetails details) {
         return add(customers.hold(customerId), details);
     }
 
-    /** The active Pets of this Customer, oldest added first; fails with customer-not-found. */
+    /** The active Pets of this Customer, oldest added first; fails as {@link CustomerService#get} does. */
     @Transactional(readOnly = true)
     public List<Pet> listOfCustomer(UUID customerId) {
         return activePetsOf(customers.get(customerId));

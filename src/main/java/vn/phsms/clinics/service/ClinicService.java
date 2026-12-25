@@ -93,7 +93,8 @@ public class ClinicService {
 
     /**
      * Replaces the Slot Capacities of the Clinic, if {@code expectedVersion} is still its version: every Service
-     * Category left out cannot be booked there. Fails with service-category-not-found when one does not exist.
+     * Category left out cannot be booked there. Fails as {@link CatalogFacade#requireServiceCategories} does when one
+     * does not exist.
      */
     @Transactional
     public Clinic setSlotCapacities(UUID id, Collection<SlotCapacity> capacities, long expectedVersion) {

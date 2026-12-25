@@ -38,11 +38,11 @@ public class MicrochipImplantService {
 
     /**
      * Records the Microchip with this number implanted now at an open Visit of this Veterinarian's Clinic, whoever is
-     * assigned to it, and adds the Service an Admin chose for implants to the Visit as
-     * {@link ServicePerformedService#addForRecord} does, failing as it does. One with another number is replaced for
-     * this reason, and one with this number that staff recorded without a Visit becomes the implant. Fails with
-     * visit-not-found when there is no such Visit or it is at another Clinic, with visit-not-open once it is completed,
-     * as {@link CustomersFacade#implantMicrochip} does, and with microchip-implant-service-not-chosen.
+     * assigned to it, and adds the Service an Admin chose for implants to the Visit. One with another number is
+     * replaced for this reason, and one with this number that staff recorded without a Visit becomes the implant.
+     * Fails, in this order, as {@link VisitService#lockAtClinicOf}, {@link vn.phsms.visits.entity.Visit#requireOpen},
+     * {@link CustomersFacade#implantMicrochip}, {@link CatalogFacade#serviceOfMicrochipImplants} and
+     * {@link ServicePerformedService#addForRecord} do.
      */
     @Transactional
     public ImplantedMicrochip implant(

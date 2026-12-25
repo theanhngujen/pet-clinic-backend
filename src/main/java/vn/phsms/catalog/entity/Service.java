@@ -131,9 +131,9 @@ public class Service {
     }
 
     /**
-     * Fails unless the Weight Tiers, from the lightest, cover every weight once: with weight-tier-empty when a tier's
-     * upper bound is not above its lower bound, with weight-tiers-gapped when a weight from zero up has no tier, and
-     * with weight-tiers-overlapping when a weight has two.
+     * Fails unless the Weight Tiers, from the lightest, cover every weight once: as {@link WeightTier#requireNotEmpty}
+     * does, with weight-tiers-gapped when a weight from zero up has no tier, and with weight-tiers-overlapping when a
+     * weight has two.
      */
     private static void requireEveryWeightPricedOnce(List<WeightTier> fromLightest) {
         if (fromLightest.isEmpty()) {

@@ -52,8 +52,7 @@ public class AnesthesiaConsentService {
 
     /**
      * Lets the client upload a photo of this type and size of the paper signed for an open Visit of this staff member's
-     * Clinic. Fails with visit-not-found when there is no such Visit or it is at another Clinic, and with
-     * visit-not-open once it is completed.
+     * Clinic. Fails as {@link VisitService#requireOpenAtClinicOf} does.
      */
     public PhotoUpload startPhotoUpload(Actor staffMember, UUID visitId, PhotoType type, long sizeBytes) {
         visits.requireOpenAtClinicOf(staffMember, visitId);
@@ -63,9 +62,9 @@ public class AnesthesiaConsentService {
 
     /**
      * Records the Anesthesia Consent signed for an open Visit of this staff member's Clinic, in place of the one in
-     * force, if any, which is kept. Fails with visit-not-found when there is no such Visit or it is at another Clinic,
-     * with visit-not-open once it is completed, with photo-not-uploaded when no photo with this id was uploaded for the
-     * Visit, and with signing-time-in-future.
+     * force, if any, which is kept. Fails as {@link VisitService#requireOpenAtClinicOf} does, with photo-not-uploaded
+     * when no photo with this id was uploaded for the Visit, and as
+     * {@link vn.phsms.visits.entity.Visit#recordAnesthesiaConsent} does.
      */
     public ReadableAnesthesiaConsent record(
             Actor staffMember, UUID visitId, String signerName, LocalDateTime signedAt, UUID photoId) {
@@ -97,7 +96,8 @@ public class AnesthesiaConsentService {
 
     /**
      * The Anesthesia Consents of a Visit of any Clinic: the one in force, then those it replaced, latest replaced
-     * first. Staff of every Clinic and Admins read them, as the rest of a Pet's history. Fails with visit-not-found.
+     * first. Staff of every Clinic and Admins read them, as the rest of a Pet's history. Fails as
+     * {@link VisitService#requireVisit} does.
      */
     public List<ReadableAnesthesiaConsent> listAtVisit(UUID visitId) {
         visits.requireVisit(visitId);

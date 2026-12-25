@@ -36,8 +36,8 @@ public class CatalogFacade {
     }
 
     /**
-     * What a unit of this Medicine costs now. Fails with medicine-not-found when there is no such Medicine, and with
-     * medicine-deactivated when it is deactivated.
+     * What a unit of this Medicine costs now. Fails as {@link MedicineService#get} and
+     * {@link vn.phsms.catalog.entity.Medicine#requireActive} do.
      */
     public PricedMedicine priceMedicine(UUID medicineId) {
         var medicine = medicines.get(medicineId);
@@ -46,8 +46,8 @@ public class CatalogFacade {
     }
 
     /**
-     * The Vaccine with this id, to give it now. Fails with vaccine-not-found when there is no such Vaccine, and with
-     * vaccine-deactivated when it is deactivated.
+     * The Vaccine with this id, to give it now. Fails as {@link VaccineService#get} and
+     * {@link vn.phsms.catalog.entity.Vaccine#requireActive} do.
      */
     public ActiveVaccine activeVaccine(UUID vaccineId) {
         var vaccine = vaccines.get(vaccineId);
@@ -57,8 +57,8 @@ public class CatalogFacade {
     }
 
     /**
-     * The id of the Service each Microchip implant is billed as, which may be deactivated since it was chosen. Fails
-     * with microchip-implant-service-not-chosen while no Admin has chosen one.
+     * The id of the Service each Microchip implant is billed as, which may be deactivated since it was chosen. Fails as
+     * {@link AutomaticBillingService#serviceOfMicrochipImplants} does.
      */
     public UUID serviceOfMicrochipImplants() {
         return billings.serviceOfMicrochipImplants();
@@ -74,8 +74,8 @@ public class CatalogFacade {
 
     /**
      * What this Service costs now for a Pet of this weight: its fixed price, or the price of the Weight Tier the weight
-     * falls in. Fails with service-not-found when there is no such Service, and with service-deactivated when it is
-     * deactivated.
+     * falls in. Fails as {@link ServiceService#get}, {@link vn.phsms.catalog.entity.Service#requireActive} and
+     * {@link vn.phsms.catalog.entity.Service#priceFor} do.
      */
     public PricedService priceService(UUID serviceId, @Nullable BigDecimal weightKg) {
         var service = services.get(serviceId);
@@ -90,41 +90,39 @@ public class CatalogFacade {
 
     /**
      * What this Service costs now for a Pet of this weight, as {@link #priceService} says, also once it is deactivated:
-     * a Service already performed keeps following the weight it is priced by. Fails with service-not-found when there
-     * is no such Service.
+     * a Service already performed keeps following the weight it is priced by. Fails as {@link ServiceService#get} does.
      */
     public long priceForWeight(UUID serviceId, BigDecimal weightKg) {
         return services.get(serviceId).priceFor(weightKg);
     }
 
     /**
-     * Checks that a record of another module may refer to these Service Categories: it fails with
-     * service-category-not-found when one of them does not exist. A deactivated one is accepted.
+     * Checks that a record of another module may refer to these Service Categories: it fails as
+     * {@link ServiceCategoryService#requireAll} does when one of them does not exist. A deactivated one is accepted.
      */
     public void requireServiceCategories(Collection<UUID> serviceCategoryIds) {
         categories.requireAll(serviceCategoryIds);
     }
 
     /**
-     * Whether this Service Category can still be booked: false once it is deactivated. Fails with
-     * service-category-not-found when there is no such Service Category.
+     * Whether this Service Category can still be booked: false once it is deactivated. Fails as
+     * {@link ServiceCategoryService#get} does.
      */
     public boolean isServiceCategoryActive(UUID serviceCategoryId) {
         return categories.get(serviceCategoryId).active();
     }
 
     /**
-     * Checks that this Service Category can be booked: it fails with service-category-not-found when there is no such
-     * Service Category, and with service-category-deactivated when it is deactivated.
+     * Checks that this Service Category can be booked: it fails as {@link ServiceCategoryService#get} and
+     * {@link vn.phsms.catalog.entity.ServiceCategory#requireActive} do.
      */
     public void requireActiveServiceCategory(UUID serviceCategoryId) {
         categories.get(serviceCategoryId).requireActive();
     }
 
     /**
-     * Checks that Customers can book this Service Category themselves: it fails as
-     * {@link #requireActiveServiceCategory} does, and with service-category-booked-by-staff-only when only staff book
-     * it.
+     * Checks that Customers can book this Service Category themselves: it fails as {@link ServiceCategoryService#get}
+     * and {@link vn.phsms.catalog.entity.ServiceCategory#requireBookableByCustomers} do.
      */
     public void requireServiceCategoryBookableByCustomers(UUID serviceCategoryId) {
         categories.get(serviceCategoryId).requireBookableByCustomers();
