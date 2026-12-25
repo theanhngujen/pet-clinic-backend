@@ -2,13 +2,8 @@ package vn.phsms.visits;
 
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.chooseServiceOfMicrochipImplants;
-import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceRequiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
-import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
-import static vn.phsms.catalog.CatalogApi.weightTier;
-import static vn.phsms.catalog.CatalogApi.weightTierFrom;
-import static vn.phsms.catalog.CatalogApi.weightTieredService;
 import static vn.phsms.customers.MicrochipsApi.correctMicrochipNumber;
 import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.visits.VisitsApi.implantMicrochip;
@@ -75,7 +70,7 @@ class BillMicrochipImplantTest extends WithVisitForImplant {
     @Test
     void implant_billed_by_weight_tier_is_refused_before_the_weight_is_recorded() {
         // given
-        chooseServicePricedByWeight();
+        chooseServiceOfMicrochipImplants(admin, createServicePricedByWeight(300_000, 400_000));
 
         // when
         var response = requestImplantMicrochip(veterinarian, visitId, Map.of("number", number));
@@ -88,7 +83,7 @@ class BillMicrochipImplantTest extends WithVisitForImplant {
     @Test
     void implant_billed_by_weight_tier_charges_the_price_for_the_weight_at_the_visit() {
         // given
-        chooseServicePricedByWeight();
+        chooseServiceOfMicrochipImplants(admin, createServicePricedByWeight(300_000, 400_000));
         recordWeight(customerServiceStaff, visitId, 12.5);
 
         // when
@@ -147,12 +142,4 @@ class BillMicrochipImplantTest extends WithVisitForImplant {
     }
 
     /** Bills implants as a Service of 300,000 VND below 10 kg and 400,000 VND from 10 kg up. */
-    private void chooseServicePricedByWeight() {
-        var pricedByWeight = weightTieredService(
-                createUniqueServiceCategory(),
-                uniqueServiceName(),
-                List.of(weightTier("0", "10", 300_000), weightTierFrom("10", 400_000)));
-        chooseServiceOfMicrochipImplants(
-                admin, createService(admin, pricedByWeight).id());
-    }
 }

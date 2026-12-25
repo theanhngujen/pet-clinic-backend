@@ -3,6 +3,7 @@ package vn.phsms.shared;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.billing.BillingApi.requestInvoicesOnDate;
+import static vn.phsms.catalog.CatalogApi.chooseServiceOfHealthCertificates;
 import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceCategory;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
@@ -21,6 +22,8 @@ import static vn.phsms.clinics.ClinicsApi.setOpeningHours;
 import static vn.phsms.clinics.ClinicsApi.setSlotCapacities;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.CustomersApi.createCustomer;
+import static vn.phsms.customers.CustomersApi.currentCustomerId;
+import static vn.phsms.customers.CustomersApi.editCustomer;
 import static vn.phsms.customers.MicrochipsApi.requestRecordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.customers.PetsApi.addOwnPet;
@@ -38,6 +41,9 @@ import static vn.phsms.scheduling.SchedulingApi.requestDailySchedule;
 import static vn.phsms.scheduling.SchedulingApi.requestTimeSlots;
 import static vn.phsms.support.StoredPhotos.photoOf;
 import static vn.phsms.visits.VisitsApi.anesthesiaConsent;
+import static vn.phsms.visits.VisitsApi.healthCertificate;
+import static vn.phsms.visits.VisitsApi.recordWeight;
+import static vn.phsms.visits.VisitsApi.requestIssueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.requestRecordAnesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.requestVisitsOnDate;
@@ -119,12 +125,16 @@ class AnswerExtremeDatesTest extends ApiTest {
         var petVersion = versionOf(customer, petId);
         var newVeterinarian = createStaffMember("VETERINARIAN", clinic.id());
         var veterinarian = signedIn(signIn(newVeterinarian.username(), newVeterinarian.password()));
-        var visitId = startVisit(
-                asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id()), clinic.id(), petId, newVeterinarian.id());
+        var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinic.id());
+        var visitId = startVisit(customerServiceStaff, clinic.id(), petId, newVeterinarian.id());
         var serviceId = createService(admin, fixedPriceService(serviceCategoryId, uniqueServiceName(), 250_000))
                 .id();
         var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, serviceId))
                 .id();
+        // A Health Certificate needs the name of the Customer, the weight, and the Service it is billed as.
+        editCustomer(customerServiceStaff, currentCustomerId(customer), "Nguyễn Thị Hoa", "");
+        recordWeight(customerServiceStaff, visitId, 12.5);
+        chooseServiceOfHealthCertificates(admin, serviceId);
         var consentPhotoId = uploadConsentPhoto(veterinarian, visitId, photoOf("the signed paper"));
         return List.of(
                 new DateRequest(
@@ -191,6 +201,10 @@ class AnswerExtremeDatesTest extends ApiTest {
                         "2026-06-22",
                         date -> requestVaccinate(
                                 veterinarian, visitId, Map.of("vaccineId", vaccineId, "nextDueDate", date))),
+                new DateRequest(
+                        "POST /api/v1/visits/{id}/health-certificates",
+                        "2026-06-11",
+                        date -> requestIssueHealthCertificate(veterinarian, visitId, healthCertificate(date))),
                 new DateRequest(
                         "POST /api/v1/visits/{id}/anesthesia-consents",
                         "2026-06-01",

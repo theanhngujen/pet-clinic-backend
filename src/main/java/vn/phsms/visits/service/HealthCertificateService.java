@@ -2,6 +2,7 @@ package vn.phsms.visits.service;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,10 +63,9 @@ public class HealthCertificateService {
     /**
      * Issues a Health Certificate now at an open Visit of this Veterinarian's Clinic, whoever is assigned to it, with
      * what the system knows about the Pet at this moment, and adds the Service an Admin chose for Health Certificates
-     * to the Visit as {@link ServicePerformedService#addForRecord} does, failing as it does. Fails with visit-not-found
-     * when there is no such Visit or it is at another Clinic, with visit-not-open once it is completed, as
-     * {@link CustomersFacade#petToCertify} does, with health-certificate-service-not-chosen, with weight-not-recorded,
-     * and with expiry-date-not-after-date-of-issue.
+     * to the Visit. Fails, in this order, as {@link VisitService#lockAtClinicOf}, {@link Visit#requireOpen},
+     * {@link CustomersFacade#petToCertify}, {@link CatalogFacade#serviceOfHealthCertificates},
+     * {@link ServicePerformedService#addForRecord} and {@link Visit#issueHealthCertificate} do.
      */
     @Transactional
     public HealthCertificate issue(Actor veterinarian, UUID visitId, HealthCertificateEntries entries) {
@@ -87,7 +87,7 @@ public class HealthCertificateService {
 
     /**
      * The Health Certificates of a Pet of this Customer Account's Customer, from every Clinic and also from open
-     * Visits, latest first. Fails with pet-not-found when there is no such Pet or it is another Customer's.
+     * Visits, latest first. Fails as {@link CustomersFacade#requireOwnPet} does.
      */
     @Transactional(readOnly = true)
     public List<HealthCertificate> ofOwnPet(UUID customerAccountId, UUID petId) {
@@ -97,7 +97,7 @@ public class HealthCertificateService {
 
     /**
      * The Health Certificates of a Pet from every Clinic, latest first: staff of every Clinic and Admins read a Pet's
-     * history. Fails with pet-not-found when there is no such Pet.
+     * history. Fails as {@link CustomersFacade#requirePet} does.
      */
     @Transactional(readOnly = true)
     public List<HealthCertificate> ofPet(UUID petId) {
@@ -110,6 +110,8 @@ public class HealthCertificateService {
                 customers.petToCertify(visit.petId()),
                 vaccinations.findByPetIdOrderByVaccinatedAtDescIdDesc(visit.petId()),
                 clinics.clinicDetails(visit.clinicId()),
-                staff.usernames(List.of(veterinarianId)).get(veterinarianId));
+                Objects.requireNonNull(
+                        staff.usernames(List.of(veterinarianId)).get(veterinarianId),
+                        "Staff members are never deleted"));
     }
 }

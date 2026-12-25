@@ -55,7 +55,7 @@ public class ClinicsFacade {
                 clinic.slotCapacityOf(serviceCategoryId));
     }
 
-    /** The name, address and phone of this Clinic, active or not; fails with clinic-not-found when there is none. */
+    /** The name, address and phone of this Clinic, active or not. Fails as {@link ClinicService#get} does. */
     public ClinicDetails clinicDetails(UUID clinicId) {
         var clinic = clinics.get(clinicId);
         return new ClinicDetails(clinic.name(), clinic.address(), clinic.phone());

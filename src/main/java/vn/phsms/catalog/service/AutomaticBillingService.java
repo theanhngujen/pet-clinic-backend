@@ -34,12 +34,7 @@ public class AutomaticBillingService {
      */
     @Transactional(readOnly = true)
     public UUID serviceOfMicrochipImplants() {
-        return get(BilledRecord.MICROCHIP_IMPLANT)
-                .serviceId()
-                .orElseThrow(() -> new DomainException(
-                        "microchip-implant-service-not-chosen",
-                        HttpStatus.CONFLICT,
-                        "No Admin has chosen the Service that Microchip implants are billed as"));
+        return serviceOf(BilledRecord.MICROCHIP_IMPLANT, "microchip-implant-service-not-chosen", "Microchip implants");
     }
 
     /**
@@ -48,12 +43,17 @@ public class AutomaticBillingService {
      */
     @Transactional(readOnly = true)
     public UUID serviceOfHealthCertificates() {
-        return get(BilledRecord.HEALTH_CERTIFICATE)
+        return serviceOf(
+                BilledRecord.HEALTH_CERTIFICATE, "health-certificate-service-not-chosen", "Health Certificates");
+    }
+
+    private UUID serviceOf(BilledRecord billedRecord, String codeWhenNotChosen, String records) {
+        return get(billedRecord)
                 .serviceId()
                 .orElseThrow(() -> new DomainException(
-                        "health-certificate-service-not-chosen",
+                        codeWhenNotChosen,
                         HttpStatus.CONFLICT,
-                        "No Admin has chosen the Service that Health Certificates are billed as"));
+                        "No Admin has chosen the Service that " + records + " are billed as"));
     }
 
     /**

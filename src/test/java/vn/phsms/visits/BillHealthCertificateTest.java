@@ -1,28 +1,29 @@
 package vn.phsms.visits;
 
+import static java.util.Collections.nCopies;
 import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.billing.BillingApi.awaitInvoiceOfVisit;
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.chooseServiceOfHealthCertificates;
-import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.createServiceRequiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.requestDeactivate;
-import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
-import static vn.phsms.catalog.CatalogApi.weightTier;
-import static vn.phsms.catalog.CatalogApi.weightTierFrom;
-import static vn.phsms.catalog.CatalogApi.weightTieredService;
 import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.healthCertificate;
 import static vn.phsms.visits.VisitsApi.issueHealthCertificate;
+import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestCompleteVisit;
 import static vn.phsms.visits.VisitsApi.requestIssueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
+import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestRemoveService;
+import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.RepeatedTest;
@@ -113,12 +114,7 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
     @Test
     void health_certificate_billed_by_weight_tier_charges_the_price_for_the_weight_at_the_visit() {
         // given
-        var pricedByWeight = weightTieredService(
-                createUniqueServiceCategory(),
-                uniqueServiceName(),
-                List.of(weightTier("0", "10", 100_000), weightTierFrom("10", 150_000)));
-        chooseServiceOfHealthCertificates(
-                admin, createService(admin, pricedByWeight).id());
+        chooseServiceOfHealthCertificates(admin, createServicePricedByWeight(100_000, 150_000));
 
         // when
         issueHealthCertificate(veterinarian, visitId, "2026-06-11");
@@ -142,35 +138,73 @@ class BillHealthCertificateTest extends WithVisitForHealthCertificate {
         expectRecords(servicesPerformed(), issued.servicePerformedId());
     }
 
-    /** One that comes after the completion is refused, so the Invoice charges exactly those that were issued. */
     @RepeatedTest(value = 5, failureThreshold = 1)
-    void health_certificates_issued_while_the_visit_is_completed_are_on_its_invoice_or_refused() throws Exception {
+    void health_certificates_issued_while_the_weight_is_corrected_take_the_price_of_the_new_weight() throws Exception {
         // given
+        chooseServiceOfHealthCertificates(admin, createServicePricedByWeight(100_000, 150_000));
         var requests = new ArrayList<Callable<String>>();
-        requests.add(() -> codeOf(requestCompleteVisit(customerServiceStaff, visitId)));
-        // Each issuer sends one request after another, so some are under way whenever the completion commits.
-        for (var issuer = 0; issuer < 8; issuer++) {
-            requests.add(() -> Stream.generate(() -> codeOf(
-                            requestIssueHealthCertificate(veterinarian, visitId, healthCertificate("2026-06-11"))))
-                    .limit(4)
-                    .distinct()
-                    .collect(joining(", ")));
-        }
+        requests.add(() -> codeOf(requestRecordWeight(customerServiceStaff, visitId, 4.35, 1)));
+        Callable<String> issuing =
+                () -> codeOf(requestIssueHealthCertificate(veterinarian, visitId, healthCertificate("2026-06-11")));
+        requests.addAll(nCopies(4, issuing));
 
         // when
         var answers = atOnce(requests);
 
         // then
-        assertThat(answers.getFirst()).isEqualTo("accepted");
-        assertThat(answers.subList(1, answers.size()))
+        assertThat(answers).containsOnly("accepted");
+        servicesPerformed().expectBody().jsonPath("$[*].price").isEqualTo(List.of(100_000, 100_000, 100_000, 100_000));
+    }
+
+    /**
+     * One that comes after the completion is refused, so an Invoice charges exactly those that were issued. With one
+     * Visit alone, the last of them would often be saved before the Invoice is issued, and nothing would show.
+     */
+    @RepeatedTest(value = 5, failureThreshold = 1)
+    void health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused() throws Exception {
+        // given
+        var visitIds = new HashMap<UUID, UUID>();
+        for (var i = 0; i < 4; i++) {
+            var otherPetId = addPetOfNewCustomer(customerServiceStaff);
+            var id = startVisit(customerServiceStaff, clinicId, otherPetId, assigned.id());
+            recordWeight(customerServiceStaff, id, 4.35);
+            visitIds.put(otherPetId, id);
+        }
+        var completing = new ArrayList<Callable<String>>();
+        var issuing = new ArrayList<Callable<String>>();
+        for (var id : visitIds.values()) {
+            completing.add(() -> codeOf(requestCompleteVisit(customerServiceStaff, id)));
+            Callable<String> issuer = () -> Stream.generate(() ->
+                            codeOf(requestIssueHealthCertificate(veterinarian, id, healthCertificate("2026-06-11"))))
+                    .limit(4)
+                    .distinct()
+                    .collect(joining(", "));
+            // Each issuer sends one request after another, so some are under way whenever the completion commits.
+            issuing.addAll(nCopies(2, issuer));
+        }
+
+        // when
+        var answers =
+                atOnce(Stream.concat(completing.stream(), issuing.stream()).toList());
+
+        // then
+        assertThat(answers.subList(0, completing.size())).containsOnly("accepted");
+        assertThat(answers.subList(completing.size(), answers.size()))
                 .isSubsetOf("accepted", "accepted, visit-not-open", "visit-not-open");
-        var issued = requestPetHealthCertificates(customerServiceStaff, petId)
-                .returnResult(new ParameterizedTypeReference<List<HealthCertificate>>() {})
-                .getResponseBody();
-        assertThat(awaitInvoiceOfVisit(customerServiceStaff, visitId).lines())
+        visitIds.forEach((otherPetId, id) -> assertThat(
+                        awaitInvoiceOfVisit(customerServiceStaff, id).lines())
                 .extracting(Line::id)
-                .containsExactlyInAnyOrderElementsOf(issued.stream()
-                        .map(HealthCertificate::servicePerformedId)
-                        .toList());
+                .containsExactlyInAnyOrderElementsOf(servicesPerformedForHealthCertificatesOf(otherPetId)));
+    }
+
+    private List<UUID> servicesPerformedForHealthCertificatesOf(UUID otherPetId) {
+        return requestPetHealthCertificates(customerServiceStaff, otherPetId)
+                .expectStatus()
+                .isOk()
+                .returnResult(new ParameterizedTypeReference<List<HealthCertificate>>() {})
+                .getResponseBody()
+                .stream()
+                .map(HealthCertificate::servicePerformedId)
+                .toList();
     }
 }

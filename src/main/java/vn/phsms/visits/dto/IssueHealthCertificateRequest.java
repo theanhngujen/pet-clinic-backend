@@ -10,7 +10,7 @@ import vn.phsms.visits.entity.HealthCertificateEntries;
 /**
  * What a Veterinarian enters on a Health Certificate: the findings, the country the Pet travels to, which may be left
  * out or blank, and the expiry date, a local date in Asia/Ho_Chi_Minh after today. There is no default for the expiry
- * date, because it depends on the destination. Everything else on it is copied from the records of the Pet.
+ * date, because it depends on the destination. The rest is what the system knows when it is issued.
  */
 public record IssueHealthCertificateRequest(
         @NotBlank @Size(max = 4000) String findings,

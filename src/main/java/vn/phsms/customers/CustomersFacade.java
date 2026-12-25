@@ -101,10 +101,9 @@ public class CustomersFacade {
     }
 
     /**
-     * What a Health Certificate says about this Pet and its Customer, as they are now. Fails with pet-not-found when
-     * there is no such Pet, with pet-not-active when it is deceased or no longer owned, and with
-     * customer-name-not-given for a Customer who signed up in the app and has not given a name yet. Only for staff, and
-     * never logged.
+     * What a Health Certificate says about this Pet and its Customer, as they are now. Fails as {@link PetService#get}
+     * and {@link vn.phsms.customers.entity.Pet#requireActive} do, and with customer-name-not-given for a Customer who
+     * signed up in the app and has not given a name yet. Only for staff, and never logged.
      */
     public PetToCertify petToCertify(UUID petId) {
         var pet = pets.get(petId);

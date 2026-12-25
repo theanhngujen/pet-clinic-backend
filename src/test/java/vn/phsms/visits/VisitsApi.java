@@ -436,7 +436,7 @@ public final class VisitsApi {
                 "expiryDate", expiryDate);
     }
 
-    static ResponseSpec requestIssueHealthCertificate(
+    public static ResponseSpec requestIssueHealthCertificate(
             RestTestClient staffMember, UUID visitId, Map<String, Object> healthCertificate) {
         return staffMember
                 .post()

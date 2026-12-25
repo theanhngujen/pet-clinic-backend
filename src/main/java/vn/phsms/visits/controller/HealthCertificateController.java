@@ -31,9 +31,9 @@ class HealthCertificateController {
     /**
      * Allowed to any Veterinarian of the Clinic until the Visit is completed. The Visit charges the Service an Admin
      * chose for Health Certificates. Refused with visit-not-found, with visit-not-open, with pet-not-active, with
-     * customer-name-not-given, with health-certificate-service-not-chosen, as adding that Service by hand is, with
-     * service-deactivated and anesthesia-consent-missing, with weight-not-recorded, and with
-     * expiry-date-not-after-date-of-issue.
+     * customer-name-not-given, with weight-not-recorded, with expiry-date-not-after-date-of-issue, with
+     * health-certificate-service-not-chosen, and as adding that Service by hand is: with service-deactivated, and with
+     * anesthesia-consent-missing.
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

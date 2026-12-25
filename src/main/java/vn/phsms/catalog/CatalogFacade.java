@@ -66,7 +66,7 @@ public class CatalogFacade {
 
     /**
      * The id of the Service each Health Certificate is billed as, which may be deactivated since it was chosen. Fails
-     * with health-certificate-service-not-chosen while no Admin has chosen one.
+     * as {@link AutomaticBillingService#serviceOfHealthCertificates} does.
      */
     public UUID serviceOfHealthCertificates() {
         return billings.serviceOfHealthCertificates();

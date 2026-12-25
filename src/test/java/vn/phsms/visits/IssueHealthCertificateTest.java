@@ -18,7 +18,6 @@ import static vn.phsms.visits.VisitsApi.requestIssueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.startVisit;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
 
     @Test
-    void veterinarian_issues_one_that_holds_what_is_known_about_the_pet_at_that_moment() {
+    void health_certificate_holds_what_is_known_about_the_pet_when_a_veterinarian_issues_it() {
         // given
         editCustomer(customerServiceStaff, customerId, "Nguyễn Thị Hoa", "5 Trần Phú, Huế");
         var microchipNumber = uniqueMicrochipNumber();
@@ -40,7 +39,8 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
         vaccinateAt(createUniqueClinic(), petId, createVaccineForDogs(rabies, 365));
         var distemper = uniqueVaccineName();
         var distemperId = createVaccineForDogs(distemper, 21);
-        clock.advance(Duration.ofDays(1));
+        // Half past midnight on 2 June in Vietnam, when it is still 1 June in UTC.
+        clock.set(Instant.parse("2026-06-01T17:30:00Z"));
         var nextDay = signedIn(signIn(assigned.username(), assigned.password()));
         vaccinate(nextDay, visitId, distemperId);
 
@@ -114,7 +114,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void what_is_not_on_record_or_left_out_is_empty() {
+    void what_is_not_on_record_or_left_out_is_empty_on_the_health_certificate() {
         // given
         var otherPetId = addPetOfCustomer(customerServiceStaff, customerId, Map.of("name", "Mun", "species", "CAT"));
         var otherVisitId = startVisit(customerServiceStaff, clinicId, otherPetId, assigned.id());
@@ -151,7 +151,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void each_one_has_a_number_of_its_own_also_for_the_same_pet() {
+    void each_health_certificate_has_a_number_of_its_own_also_for_the_same_pet() {
         // when
         var first = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
         var second = issueHealthCertificate(veterinarian, visitId, "2026-06-11");
@@ -161,7 +161,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void veterinarian_issues_one_at_a_visit_assigned_to_a_colleague_and_signs_it() {
+    void veterinarian_issues_and_signs_a_health_certificate_at_a_visit_assigned_to_a_colleague() {
         // given
         var colleague = createStaffMember("VETERINARIAN", clinicId);
         var signedInColleague = signedIn(signIn(colleague.username(), colleague.password()));
@@ -242,7 +242,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void visit_without_a_recorded_weight_is_refused() {
+    void visit_without_a_recorded_weight_takes_no_health_certificate() {
         // given
         var unweighed = startVisit(customerServiceStaff, clinicId, petId, assigned.id());
 
@@ -251,11 +251,11 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
 
         // then
         expectRefused(response, 409, "weight-not-recorded");
-        expectNothingIssued();
+        expectNothingIssued(unweighed);
     }
 
     @Test
-    void customer_who_has_not_given_a_name_is_refused_until_they_do() {
+    void pet_of_a_customer_without_a_name_gets_no_health_certificate_until_they_give_one() {
         // given
         var signedUp = signedInAs("CUSTOMER");
         var otherPetId = addOwnPet(signedUp, dog("Mực"));
@@ -278,7 +278,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
 
     @ParameterizedTest
     @ValueSource(strings = {"mark-deceased", "mark-no-longer-owned"})
-    void pet_that_is_no_longer_active_gets_none(String stateChange) {
+    void pet_that_is_no_longer_active_gets_no_health_certificate(String stateChange) {
         // given
         requestMarkPet(customerServiceStaff, petId, stateChange).expectStatus().isOk();
 
@@ -291,7 +291,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void completed_visit_takes_none() {
+    void completed_visit_takes_no_health_certificate() {
         // given
         completeVisit(customerServiceStaff, visitId);
 
@@ -321,7 +321,7 @@ class IssueHealthCertificateTest extends WithVisitForHealthCertificate {
 
     @ParameterizedTest
     @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "ADMIN", "CUSTOMER"})
-    void only_a_veterinarian_issues_one(String role) {
+    void only_a_veterinarian_issues_a_health_certificate(String role) {
         // given
         var notAVeterinarian = role.equals("CUSTOMER_SERVICE_STAFF") ? customerServiceStaff : signedInAs(role);
 

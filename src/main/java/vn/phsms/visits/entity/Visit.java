@@ -186,12 +186,7 @@ public class Visit {
      */
     public void complete(boolean hasUnfinishedSurgery, Instant now) {
         requireOpen();
-        if (weightKg == null) {
-            throw new DomainException(
-                    "weight-not-recorded",
-                    HttpStatus.CONFLICT,
-                    "The Visit " + id + " cannot be completed before the weight of its Pet is recorded");
-        }
+        requireWeight("Completing a Visit");
         if (hasUnfinishedSurgery) {
             throw new DomainException(
                     "surgery-not-finished",
@@ -315,12 +310,7 @@ public class Visit {
             Instant now) {
         requireOpen();
         requireAtThisVisit(billedAs);
-        if (weightKg == null) {
-            throw new DomainException(
-                    "weight-not-recorded",
-                    HttpStatus.CONFLICT,
-                    "A Health Certificate shows the weight of the Pet, which the Visit " + id + " has not recorded");
-        }
+        var weight = requireWeight("A Health Certificate");
         var issuedOn = LocalDate.ofInstant(now, ClinicTime.ZONE);
         if (!entries.expiryDate().isAfter(issuedOn)) {
             throw new DomainException(
@@ -328,7 +318,7 @@ public class Visit {
                     HttpStatus.BAD_REQUEST,
                     "A Health Certificate issued on " + issuedOn + " expires on a later date");
         }
-        return new HealthCertificate(serialNumber, this, weightKg, billedAs, records, entries, veterinarianId, now);
+        return new HealthCertificate(serialNumber, this, weight, billedAs, records, entries, veterinarianId, now);
     }
 
     /**
@@ -399,6 +389,17 @@ public class Visit {
         requireOpen();
         requireAtThisVisit(performed);
         performed.remove(staffMemberId, now);
+    }
+
+    /** The weight of the Pet at this Visit; fails with weight-not-recorded while there is none. */
+    private BigDecimal requireWeight(String whatNeedsIt) {
+        if (weightKg == null) {
+            throw new DomainException(
+                    "weight-not-recorded",
+                    HttpStatus.CONFLICT,
+                    whatNeedsIt + " needs the weight of the Pet, which is not recorded at the Visit " + id);
+        }
+        return weightKg;
     }
 
     /** Fails with anesthesia-consent-missing, unless one is in force or a Veterinarian decided to go on without one. */

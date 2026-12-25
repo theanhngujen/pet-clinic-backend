@@ -13,9 +13,7 @@ import static vn.phsms.customers.MicrochipsApi.recordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.versionOf;
-import static vn.phsms.visits.VisitsApi.healthCertificate;
 import static vn.phsms.visits.VisitsApi.recordWeight;
-import static vn.phsms.visits.VisitsApi.requestIssueHealthCertificate;
 import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 
@@ -37,15 +35,11 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
         recordMicrochip(customerServiceStaff, petId, uniqueMicrochipNumber());
         vaccineId = createVaccineForDogs(uniqueVaccineName(), 365);
         vaccinate(veterinarian, visitId, vaccineId);
-        issued = requestIssueHealthCertificate(veterinarian, visitId, healthCertificate("2026-06-11"))
-                .expectStatus()
-                .isCreated()
-                .returnResult(String.class)
-                .getResponseBody();
+        issued = issuedJson(veterinarian, visitId);
     }
 
     @Test
-    void later_edits_of_the_pet_and_its_microchip_change_nothing_on_it() {
+    void later_edits_of_the_pet_and_its_microchip_change_nothing_on_the_health_certificate() {
         // given
         var edit = Map.<String, Object>of(
                 "name", "Vện", "species", "CAT", "version", versionOf(customerServiceStaff, petId));
@@ -59,7 +53,7 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void later_edits_of_the_customer_and_their_phone_number_change_nothing_on_it() {
+    void later_edits_of_the_customer_and_their_phone_number_change_nothing_on_the_health_certificate() {
         // when
         editCustomer(customerServiceStaff, customerId, "Bùi Văn Hùng", "1 Lê Lợi, Đà Nẵng");
         changePhoneNumber(customerServiceStaff, customerId, uniquePhoneNumber());
@@ -69,7 +63,7 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void later_edit_of_the_clinic_changes_nothing_on_it() {
+    void later_edit_of_the_clinic_changes_nothing_on_the_health_certificate() {
         // given
         var edit = Map.<String, Object>of(
                 "name",
@@ -89,7 +83,7 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void later_vaccinations_and_edits_of_the_vaccine_change_nothing_on_it() {
+    void later_vaccinations_and_edits_of_the_vaccine_change_nothing_on_the_health_certificate() {
         // when
         requestEdit(admin, VACCINE, vaccineId, vaccineEdit("Renamed", 30, serviceId), 0)
                 .expectStatus()
@@ -101,7 +95,7 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
     }
 
     @Test
-    void later_correction_of_the_weight_changes_nothing_on_it() {
+    void later_correction_of_the_weight_changes_nothing_on_the_health_certificate() {
         // when
         recordWeight(customerServiceStaff, visitId, 13.1, 1);
 

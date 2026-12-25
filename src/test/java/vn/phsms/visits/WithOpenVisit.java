@@ -1,5 +1,10 @@
 package vn.phsms.visits;
 
+import static vn.phsms.catalog.CatalogApi.createService;
+import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
+import static vn.phsms.catalog.CatalogApi.weightTier;
+import static vn.phsms.catalog.CatalogApi.weightTierFrom;
+import static vn.phsms.catalog.CatalogApi.weightTieredService;
 import static vn.phsms.clinics.ClinicsApi.createClinic;
 import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.CustomersApi.createCustomer;
@@ -10,6 +15,7 @@ import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -49,6 +55,15 @@ abstract class WithOpenVisit extends ApiTest {
         visitId = startVisit(customerServiceStaff, clinicId, petId, assigned.id());
         // Later than the Visit started, so a test tells the two times apart.
         clock.advance(Duration.ofMinutes(1));
+    }
+
+    /** Creates a Service at the first price for a Pet lighter than 10 kg and at the second from there on. */
+    protected UUID createServicePricedByWeight(long priceBelowTenKg, long priceFromTenKg) {
+        var pricedByWeight = weightTieredService(
+                createUniqueServiceCategory(),
+                uniqueServiceName(),
+                List.of(weightTier("0", "10", priceBelowTenKg), weightTierFrom("10", priceFromTenKg)));
+        return createService(admin, pricedByWeight).id();
     }
 
     /** The Pet as staff read it, failing the test if they cannot. */
