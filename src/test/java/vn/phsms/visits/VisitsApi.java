@@ -1,7 +1,7 @@
 package vn.phsms.visits;
 
-import static vn.phsms.customers.PetPhotosApi.photoOf;
-import static vn.phsms.customers.PetPhotosApi.uploadTo;
+import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.support.StoredPhotos.uploadTo;
 
 import java.io.IOException;
 import java.net.URI;

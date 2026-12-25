@@ -1,15 +1,17 @@
 package vn.phsms.visits;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static vn.phsms.customers.PetPhotosApi.photoOf;
-import static vn.phsms.customers.PetPhotosApi.readFromStorage;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
+import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.support.StoredPhotos.readFromStorage;
+import static vn.phsms.visits.VisitsApi.anesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.anesthesiaConsentsAt;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordAnesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestAnesthesiaConsents;
+import static vn.phsms.visits.VisitsApi.requestRecordAnesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.util.UUID;
@@ -97,9 +99,15 @@ class ReadAnesthesiaConsentsTest extends ApiTest {
 
         // when
         recordAnesthesiaConsent(customerServiceStaff, visitId, signerName);
+        var withoutPhoto = requestRecordAnesthesiaConsent(
+                customerServiceStaff, visitId, anesthesiaConsent(signerName, "2026-06-01T08:45", UUID.randomUUID()));
+        var malformed = requestRecordAnesthesiaConsent(
+                customerServiceStaff, visitId, anesthesiaConsent(signerName, "2026-06-01T08:45Z", UUID.randomUUID()));
         var consents = anesthesiaConsentsAt(customerServiceStaff, visitId);
 
         // then
+        expectRefused(withoutPhoto, 409, "photo-not-uploaded");
+        expectRefused(malformed, 400, "malformed-request");
         assertThat(consents.getFirst().signerName()).isEqualTo(signerName);
         assertThat(output.getAll())
                 .contains("recorded an Anesthesia Consent at Visit " + visitId)

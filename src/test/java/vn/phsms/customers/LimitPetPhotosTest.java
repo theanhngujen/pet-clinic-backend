@@ -1,14 +1,14 @@
 package vn.phsms.customers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static vn.phsms.customers.PetPhotosApi.photoOf;
 import static vn.phsms.customers.PetPhotosApi.requestAttachPhoto;
 import static vn.phsms.customers.PetPhotosApi.requestPhotoUpload;
-import static vn.phsms.customers.PetPhotosApi.sendToStorage;
 import static vn.phsms.customers.PetPhotosApi.startPhotoUpload;
 import static vn.phsms.customers.PetsApi.addOwnPet;
 import static vn.phsms.customers.PetsApi.dog;
 import static vn.phsms.customers.PetsApi.versionOf;
+import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.support.StoredPhotos.sendToStorage;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

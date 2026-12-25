@@ -125,7 +125,7 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <!-- Signs the URLs of Pet photos and reads object storage. The JDK HTTP client is enough for its rare calls. -->
+        <!-- Signs the URLs of photos and reads object storage. The JDK HTTP client is enough for its rare calls. -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>

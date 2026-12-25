@@ -10,7 +10,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
-/** Object storage in Testcontainers with the bucket for Pet photos, as docker-compose.yml sets it up locally. */
+/** Object storage in Testcontainers with the bucket for photos, as docker-compose.yml sets it up locally. */
 final class MinioStorage implements Startable {
 
     private static final int PORT = 9000;
