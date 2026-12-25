@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Measures whether a race test finds a missing guard: takes the guard, such as a lock, out in a copy of this checkout,
-# runs the test 20 times there, and prints in how many runs it failed. Exits 0 when at least 19 did.
-# Usage: measure-guard.sh <TestClass#method> <file with the guard> <sed expression that takes it out>
+# Measures whether a race test finds a missing guard, such as a lock. In one copy of this checkout it runs the test as it
+# is, which must pass, and in another it takes the guard out and runs the test 20 times. Exits 0 when at least 19 failed.
+# Usage: measure-guard.sh <TestClass#method> (<file> <sed expression that takes the guard out of it>)...
 #   measure-guard.sh 'GoOnWithoutAnesthesiaConsentTest#only_the_first_of_several_decisions_made_at_once_counts' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java \
 #     '/NamedVisit goOnWithoutAnesthesiaConsent/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/'
-# The copy has the changes that are not committed yet, but no file that Git ignores, such as .env. Each run has a copy
-# and a log of its own, so several guards can be measured at once.
+# Take out the call the change adds. A second file makes up for what no longer compiles without it:
+#   measure-guard.sh 'BillHealthCertificateTest#health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused' \
+#     src/main/java/vn/phsms/visits/service/HealthCertificateService.java 's/lockAtClinicOf(vet/getAtClinicOf(vet/' \
+#     src/main/java/vn/phsms/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
+# The copies have the changes that are not committed yet, but no file that Git ignores, such as .env. Each call has
+# copies and logs of its own, so the guards of several tests can be measured at once.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if (($# != 3)); then
-  sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
+if (($# < 3 || $# % 2 == 0)); then
+  awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0" >&2
   exit 2
 fi
-test=$1 guarded=$2 expression=$3
+test=$1
+shift
 runs=20 enough=19
 
 test_file=$(git ls-files -co --exclude-standard -- "src/test/**/${test%%#*}.java")
@@ -27,35 +32,83 @@ if ! docker info >/dev/null 2>&1; then
   exit 3
 fi
 
-copy=$(mktemp -d)
-trap 'rm -rf "$copy"' EXIT
-# A file that was deleted but not committed is still listed, so only those that exist are copied.
-git ls-files -coz --exclude-standard | while IFS= read -r -d '' file; do
-  if [[ -e $file ]]; then printf '%s\0' "$file"; fi
-done | tar --null -T - -cf - | tar -xf - -C "$copy"
+copies=$(mktemp -d)
+trap 'rm -rf "$copies"' EXIT
+for copy in with without; do
+  mkdir "$copies/$copy"
+  # A file that was deleted but not committed is still listed, so only those that exist are copied.
+  git ls-files -coz --exclude-standard | while IFS= read -r -d '' file; do
+    if [[ -e $file ]]; then printf '%s\0' "$file"; fi
+  done | tar --null -T - -cf - | tar -xf - -C "$copies/$copy"
+done
 
-sed -i "$expression" "$copy/$guarded"
 echo "Without the guard:"
-if diff "$guarded" "$copy/$guarded"; then
-  echo "The sed expression changed nothing in $guarded." >&2
-  exit 2
-fi
+while (($#)); do
+  guarded=$1 expression=$2
+  shift 2
+  cp "$copies/without/$guarded" "$copies/before"
+  sed -i "$expression" "$copies/without/$guarded"
+  if diff "$copies/before" "$copies/without/$guarded"; then
+    echo "The sed expression changed nothing in $guarded: $expression" >&2
+    exit 2
+  fi
+done
 # Every run counts here, so none stops the others.
-sed -i -E "s/@RepeatedTest\(.*\)/@RepeatedTest($runs)/" "$copy/$test_file"
+sed -i -E "s/@RepeatedTest\(.*\)/@RepeatedTest($runs)/" "$copies/without/$test_file"
 
-log=target/measure-guard-${test##*#}.log
+log_with=target/measure-guard-${test##*#}-with-guard.log
+log_without=target/measure-guard-${test##*#}.log
 mkdir -p target
-(cd "$copy" && ./mvnw -B test "-Dtest=$test" -Djacoco.skip=true -Dsurefire.forkCount=1 \
-  -DargLine=-XX:TieredStopAtLevel=1) >"$log" 2>&1 || true
 
-read -r ran failed < <(awk -F'[:,]' '/Tests run:.*Time elapsed/ { print $2 + 0, $4 + $6; found = 1; exit }
-  END { if (!found) print 0, 0 }' "$log")
-if ((ran != runs)) || grep -q 'Failed to load ApplicationContext' "$log"; then
-  echo "The test did not run $runs times, so nothing was measured. See $log." >&2
-  grep -m 5 '^\[ERROR\]' "$log" >&2 || true
+# Runs the test in one of the copies. Whether it failed is read from the log.
+run_test() {
+  (cd "$copies/$1" && ./mvnw -B test "-Dtest=$test" -Djacoco.skip=true -Dsurefire.forkCount=1 \
+    -DargLine=-XX:TieredStopAtLevel=1) >"$2" 2>&1 </dev/null || true
+}
+
+# Prints how many runs a log reports, and in how many of them the test failed.
+count_runs() {
+  if grep -q 'Failed to load ApplicationContext' "$1"; then
+    echo 0 0
+    return
+  fi
+  awk -F'[:,]' '/Tests run:.*Time elapsed/ { print $2 + 0, $4 + $6; found = 1; exit }
+    END { if (!found) print 0, 0 }' "$1"
+}
+
+# Why the first run failed.
+print_reason() {
+  awk '/^\[ERROR\] (Failures|Errors): *$/ { reason = 1; next } reason && /^\[INFO\]/ { exit }
+    reason && NF && n++ < 6' "$1" | cut -c1-200
+}
+
+run_test with "$log_with" &
+run_test without "$log_without"
+wait
+
+# A test that fails with the guard too, such as one with a wrong assertion, would seem to find every missing guard.
+read -r ran failed < <(count_runs "$log_with")
+if ((ran == 0)); then
+  echo "The test did not run with the guard, so nothing was measured. See $log_with." >&2
+  grep -m 5 '^\[ERROR\]' "$log_with" >&2 || true
   exit 3
 fi
-# Why the first run failed: the race, or something else that broke without the guard.
-awk '/^\[ERROR\] (Failures|Errors): *$/ { reason = 1; next } reason && NF && n++ < 6' "$log" | cut -c1-200
-echo "Failed in $failed of $runs runs without the guard. Full output: $log"
-((failed >= enough))
+if ((failed > 0)); then
+  print_reason "$log_with" >&2
+  echo "The test fails with the guard in place, so nothing was measured. See $log_with." >&2
+  exit 3
+fi
+
+read -r ran failed < <(count_runs "$log_without")
+if ((ran != runs)); then
+  echo "The test did not run $runs times without the guard, so nothing was measured. See $log_without." >&2
+  grep -m 5 '^\[ERROR\]' "$log_without" >&2 || true
+  exit 3
+fi
+# The race, or something else that broke without the guard.
+print_reason "$log_without"
+echo "Failed in $failed of $runs runs without the guard, and in none with it. Full output: $log_without"
+if ((failed < enough)); then
+  echo "Not enough: at least $enough must fail. CONTRIBUTING.md, Tests, says what to do." >&2
+  exit 1
+fi
