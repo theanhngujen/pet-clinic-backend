@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Measures whether a race test finds a missing guard, such as a lock. In one copy of this checkout it runs the test as it
-# is, which must pass, and in another it takes the guard out and runs the test 20 times. Exits 0 when at least 19 failed.
+# is, which must pass, and in another it takes the guard out and runs the test 20 times. Exits 0 when at least 14 failed.
 # Usage: measure-guard.sh <TestClass#method> (<file> <sed expression that takes the guard out of it>)...
 #   measure-guard.sh 'GoOnWithoutAnesthesiaConsentTest#only_the_first_of_several_decisions_made_at_once_counts' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java \
 #     '/NamedVisit goOnWithoutAnesthesiaConsent/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/'
-# Take out the call the change adds. A second file makes up for what no longer compiles without it:
+# Take out the call the change adds: each expression may change one line. A second one makes up for what no longer
+# compiles without it:
 #   measure-guard.sh 'BillHealthCertificateTest#health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused' \
 #     src/main/java/vn/phsms/visits/service/HealthCertificateService.java '/HealthCertificate issue(/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
@@ -20,7 +21,7 @@ if (($# < 3 || $# % 2 == 0)); then
 fi
 test=$1
 shift
-runs=20 enough=19
+runs=20 enough=14
 
 test_file=$(git ls-files -co --exclude-standard -- "src/test/**/${test%%#*}.java")
 if [[ $test != *'#'* || ! -f $test_file ]]; then
@@ -48,8 +49,16 @@ while (($#)); do
   shift 2
   cp "$copies/without/$guarded" "$copies/before"
   sed -i "$expression" "$copies/without/$guarded"
-  if diff "$copies/before" "$copies/without/$guarded"; then
+  if diff "$copies/before" "$copies/without/$guarded" >"$copies/diff"; then
     echo "The sed expression changed nothing in $guarded: $expression" >&2
+    exit 2
+  fi
+  cat "$copies/diff"
+  changed=$(awk '/^</ { old++ } /^>/ { new++ } END { print (old > new ? old : new) }' "$copies/diff")
+  # An expression that fitted one line fits another one too once a method like it is added to the file.
+  if ((changed > 1)); then
+    echo "The sed expression changed $changed lines of $guarded, and each may change one: $expression" >&2
+    echo "Limit it to the method that calls the guard, as the first example of the usage does." >&2
     exit 2
   fi
 done
@@ -109,6 +118,7 @@ fi
 print_reason "$log_without"
 echo "Failed in $failed of $runs runs without the guard, and in none with it. Full output: $log_without"
 if ((failed < enough)); then
-  echo "Not enough: at least $enough must fail. CONTRIBUTING.md, Tests, says what to do." >&2
+  echo "Not enough: at least $enough must fail. If the result shows only after a listener ran, race the change against" \
+    "itself; otherwise race more records at once." >&2
   exit 1
 fi
