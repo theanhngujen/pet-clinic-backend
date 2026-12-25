@@ -129,13 +129,7 @@ class AddAddendumTest extends ApiTest {
         var response = requestAddAddendum(veterinarian, visitId, Map.of("text", text));
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("text");
+        expectInvalid(response, "text");
     }
 
     static List<String> refusedTexts() {

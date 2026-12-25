@@ -101,13 +101,7 @@ class BookAppointmentTest extends ApiTest {
         var longestNote = requestBookAppointment(customer, atHalfPastEight);
 
         // then
-        refused.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("note");
+        expectInvalid(refused, "note");
         withoutNote.expectStatus().isCreated().expectBody().jsonPath("$.note").isEmpty();
         longestNote.expectStatus().isCreated().expectBody().jsonPath("$.note").isEqualTo("ă".repeat(500));
     }

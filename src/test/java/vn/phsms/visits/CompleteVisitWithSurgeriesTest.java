@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.finishSurgery;
 import static vn.phsms.visits.VisitsApi.goOnWithoutAnesthesiaConsent;
+import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestAddAddendum;
 import static vn.phsms.visits.VisitsApi.requestCompleteVisit;
 import static vn.phsms.visits.VisitsApi.requestEditSurgery;
 import static vn.phsms.visits.VisitsApi.requestFinishSurgery;
-import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestStartSurgery;
 import static vn.phsms.visits.VisitsApi.startSurgery;
 import static vn.phsms.visits.VisitsApi.startVisit;
@@ -172,9 +172,7 @@ class CompleteVisitWithSurgeriesTest extends ApiTest {
 
     /** The decision to go on without an Anesthesia Consent already changed the Visit once. */
     private void recordWeightAt(UUID decidedVisitId) {
-        requestRecordWeight(customerServiceStaff, decidedVisitId, 4.35, 1)
-                .expectStatus()
-                .isOk();
+        recordWeight(customerServiceStaff, decidedVisitId, 4.35, 1);
     }
 
     private UUID startVisitReadyForSurgery() {

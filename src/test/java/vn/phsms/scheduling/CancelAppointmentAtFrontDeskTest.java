@@ -117,13 +117,7 @@ class CancelAppointmentAtFrontDeskTest extends ApiTest {
 
         // then
         for (var refused : new ResponseSpec[] {withoutReason, blankReason, tooLongReason}) {
-            refused.expectStatus()
-                    .isBadRequest()
-                    .expectBody()
-                    .jsonPath("$.code")
-                    .isEqualTo("validation-failed")
-                    .jsonPath("$.errors[0].field")
-                    .isEqualTo("reason");
+            expectInvalid(refused, "reason");
         }
         longestReason.expectStatus().isOk();
     }

@@ -58,13 +58,7 @@ class LimitPetPhotosTest extends ApiTest {
         var response = requestPhotoUpload(customer, petId, "image/jpeg", sizeBytes);
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("sizeBytes");
+        expectInvalid(response, "sizeBytes");
     }
 
     @Test

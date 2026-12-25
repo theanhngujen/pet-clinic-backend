@@ -378,6 +378,25 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
+    /** A chain written in the middle of a test is no helper, so the checks of copied helpers do not see it. */
+    @Test
+    void tests_check_the_field_of_a_validation_error_with_expect_invalid() throws IOException {
+        var firstField = Pattern.compile("errors\\[\\d+]\\.field");
+        // ReportErrorsWithCodesTest tests the shape of the errors themselves.
+        var filesThatMayReadIt = Set.of("ApiTest.java", "ReportErrorsWithCodesTest.java");
+        var filesReadingIt = javaSourceLines().stream()
+                .filter(line -> firstField.matcher(line.text()).find())
+                .map(line -> line.path().getFileName().toString())
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertThat(filesReadingIt).as("files that read the field").containsAll(filesThatMayReadIt);
+
+        filesReadingIt.removeAll(filesThatMayReadIt);
+
+        assertThat(filesReadingIt)
+                .as("CONTRIBUTING.md › Tests: check a validation-failed with ApiTest.expectInvalid")
+                .isEmpty();
+    }
+
     /** A test that writes a path again repeats a request that {@code <Module>Api} holds, whatever its helper's name. */
     @Test
     void no_two_test_files_write_the_same_endpoint_path() throws IOException {

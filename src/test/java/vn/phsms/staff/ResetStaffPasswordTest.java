@@ -39,13 +39,7 @@ class ResetStaffPasswordTest extends ApiTest {
         var response = requestResetStaffPassword(admin, customerServiceStaff.id(), "short");
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("password");
+        expectInvalid(response, "password");
         requestSignIn(api, customerServiceStaff.username(), customerServiceStaff.password())
                 .expectStatus()
                 .isOk();

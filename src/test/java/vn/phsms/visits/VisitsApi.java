@@ -98,12 +98,12 @@ public final class VisitsApi {
 
     /** Records the weight at a Visit nobody changed yet and returns its new version, failing the test if refused. */
     public static long recordWeight(RestTestClient staffMember, UUID visitId, double weightKg) {
-        return requestRecordWeight(staffMember, visitId, weightKg, 0)
-                .expectStatus()
-                .isOk()
-                .returnResult(Versioned.class)
-                .getResponseBody()
-                .version();
+        return recordWeight(staffMember, visitId, weightKg, 0);
+    }
+
+    /** Records the weight at a Visit of this version and returns its new one, failing the test if refused. */
+    static long recordWeight(RestTestClient staffMember, UUID visitId, double weightKg, long version) {
+        return versionOf(requestRecordWeight(staffMember, visitId, weightKg, version));
     }
 
     static ResponseSpec requestCompleteVisit(RestTestClient staffMember, UUID visitId) {
@@ -142,12 +142,7 @@ public final class VisitsApi {
 
     /** Writes the Medical Record of a Visit at this version and returns the new one, failing the test if refused. */
     public static long writeMedicalRecord(RestTestClient veterinarian, UUID visitId, String diagnosis, long version) {
-        return requestWriteMedicalRecord(veterinarian, visitId, medicalRecord(diagnosis, version))
-                .expectStatus()
-                .isOk()
-                .returnResult(Versioned.class)
-                .getResponseBody()
-                .version();
+        return versionOf(requestWriteMedicalRecord(veterinarian, visitId, medicalRecord(diagnosis, version)));
     }
 
     static ResponseSpec requestAddAddendum(RestTestClient veterinarian, UUID visitId, Map<String, Object> addendum) {
@@ -346,11 +341,12 @@ public final class VisitsApi {
                 .exchange();
     }
 
-    /** Decides that an open Visit goes on without an Anesthesia Consent, failing the test if it is refused. */
-    public static void goOnWithoutAnesthesiaConsent(RestTestClient veterinarian, UUID visitId, String reason) {
-        requestGoOnWithoutAnesthesiaConsent(veterinarian, visitId, reason)
-                .expectStatus()
-                .isOk();
+    /**
+     * Decides that an open Visit goes on without an Anesthesia Consent and returns the new version of the Visit,
+     * failing the test if it is refused.
+     */
+    public static long goOnWithoutAnesthesiaConsent(RestTestClient veterinarian, UUID visitId, String reason) {
+        return versionOf(requestGoOnWithoutAnesthesiaConsent(veterinarian, visitId, reason));
     }
 
     static ResponseSpec requestStartSurgery(RestTestClient staffMember, UUID visitId) {
@@ -424,6 +420,15 @@ public final class VisitsApi {
 
     static ResponseSpec requestOwnPetVisits(RestTestClient customer, UUID petId) {
         return customer.get().uri(OWN_PET_VISITS, petId).exchange();
+    }
+
+    /** The version of the Visit an accepted change answers with, failing the test if it was refused. */
+    private static long versionOf(ResponseSpec change) {
+        return change.expectStatus()
+                .isOk()
+                .returnResult(Versioned.class)
+                .getResponseBody()
+                .version();
     }
 
     /** The parts of a Service performed the tests need. */

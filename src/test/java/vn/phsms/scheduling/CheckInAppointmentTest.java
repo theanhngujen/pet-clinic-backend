@@ -119,13 +119,7 @@ class CheckInAppointmentTest extends ApiTest {
         var response = requestCheckIn(staffMember, appointmentId, withoutVeterinarian);
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("veterinarianId");
+        expectInvalid(response, "veterinarianId");
     }
 
     @Test

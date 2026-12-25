@@ -22,7 +22,6 @@ import static vn.phsms.visits.VisitsApi.requestGoOnWithoutAnesthesiaConsent;
 import static vn.phsms.visits.VisitsApi.requestOpenVisits;
 import static vn.phsms.visits.VisitsApi.requestOwnPetVisits;
 import static vn.phsms.visits.VisitsApi.requestPetVisits;
-import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.requestVisitsOnDate;
 import static vn.phsms.visits.VisitsApi.startEmergencyVisit;
@@ -168,12 +167,10 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
     @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "VETERINARIAN", "ADMIN"})
     void decision_stays_on_the_completed_visit_and_in_the_history_of_the_pet(String role) {
         // given
-        goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
+        var version = goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
         clock.advance(Duration.ofMinutes(5));
         var reader = role.equals("ADMIN") ? admin : asNewStaffMember(role, clinicId);
-        requestRecordWeight(customerServiceStaff, visitId, 4.35, 1)
-                .expectStatus()
-                .isOk();
+        recordWeight(customerServiceStaff, visitId, 4.35, version);
         completeVisit(customerServiceStaff, visitId);
 
         // when
@@ -213,10 +210,8 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
     @Test
     void customer_does_not_see_the_decision() {
         // given
-        goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
-        requestRecordWeight(customerServiceStaff, visitId, 4.35, 1)
-                .expectStatus()
-                .isOk();
+        var version = goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
+        recordWeight(customerServiceStaff, visitId, 4.35, version);
         completeVisit(customerServiceStaff, visitId);
 
         // when
@@ -278,13 +273,7 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
 
         // then
         for (var response : new ResponseSpec[] {leftOut, blank, tooLong}) {
-            response.expectStatus()
-                    .isBadRequest()
-                    .expectBody()
-                    .jsonPath("$.code")
-                    .isEqualTo("validation-failed")
-                    .jsonPath("$.errors[0].field")
-                    .isEqualTo("reason");
+            expectInvalid(response, "reason");
         }
         expectRefused(
                 requestAddService(customerServiceStaff, visitId, dentalCleaning), 409, "anesthesia-consent-missing");

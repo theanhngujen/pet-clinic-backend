@@ -88,13 +88,7 @@ class MarkServicesRequiringAnesthesiaTest extends ApiTest {
         var response = requestEdit(admin, SERVICE, service.id(), withoutTheMark, service.version());
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("requiresAnesthesia");
+        expectInvalid(response, "requiresAnesthesia");
         expectRequiresAnesthesia(admin, service.id(), true);
     }
 

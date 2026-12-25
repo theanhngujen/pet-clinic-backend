@@ -83,13 +83,7 @@ class RecordWeightTest extends ApiTest {
         var response = requestRecordWeight(staffMember, visitId, weightKg, version);
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("weightKg");
+        expectInvalid(response, "weightKg");
     }
 
     @Test

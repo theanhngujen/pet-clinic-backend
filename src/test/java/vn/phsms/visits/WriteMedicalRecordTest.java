@@ -137,13 +137,7 @@ class WriteMedicalRecordTest extends ApiTest {
         var response = requestWriteMedicalRecord(veterinarian, visitId, medicalRecord);
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo(part);
+        expectInvalid(response, part);
     }
 
     @ParameterizedTest

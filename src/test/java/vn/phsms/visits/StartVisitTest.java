@@ -163,13 +163,7 @@ class StartVisitTest extends ApiTest {
         var response = requestStartVisit(staffMember, clinicId, visit);
 
         // then
-        response.expectStatus()
-                .isBadRequest()
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("validation-failed")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo(missing);
+        expectInvalid(response, missing);
     }
 
     @Test

@@ -127,13 +127,7 @@ class RecordAnesthesiaConsentTest extends ApiTest {
 
         // then
         for (var response : new ResponseSpec[] {leftOut, blank, tooLong}) {
-            response.expectStatus()
-                    .isBadRequest()
-                    .expectBody()
-                    .jsonPath("$.code")
-                    .isEqualTo("validation-failed")
-                    .jsonPath("$.errors[0].field")
-                    .isEqualTo("signerName");
+            expectInvalid(response, "signerName");
         }
         assertThat(anesthesiaConsentsAt(customerServiceStaff, visitId)).isEmpty();
     }
