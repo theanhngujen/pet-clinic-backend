@@ -49,7 +49,7 @@ Before showing the tickets of a spec to the user, match each user story and each
 
 ## Before opening the pull request
 
-1. Call the Skill tool with `mattpocock-skills:code-review` against `origin/main`, however the ticket was started, and fix what it finds.
+1. Call the Skill tool with `mattpocock-skills:code-review` against `origin/main`, however the ticket was started, and fix what it finds. Give the Spec review the trace you posted, with the choices of step 6: where the code departs from one is a finding.
 2. Run `verify`.
 3. Name in the pull request each finding left unfixed, with the reason.
 
