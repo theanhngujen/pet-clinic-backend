@@ -2,11 +2,8 @@ package vn.phsms.visits;
 
 import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
-import static vn.phsms.catalog.CatalogApi.createService;
+import static vn.phsms.catalog.CatalogApi.createServiceRequiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
-import static vn.phsms.catalog.CatalogApi.fixedPriceService;
-import static vn.phsms.catalog.CatalogApi.requiringAnesthesia;
-import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
 import static vn.phsms.catalog.CatalogApi.uniqueVaccineName;
 import static vn.phsms.catalog.CatalogApi.vaccine;
 import static vn.phsms.customers.PetsApi.addOwnPet;
@@ -26,9 +23,9 @@ import static vn.phsms.visits.VisitsApi.requestOpenVisits;
 import static vn.phsms.visits.VisitsApi.requestOwnPetVisits;
 import static vn.phsms.visits.VisitsApi.requestPetVisits;
 import static vn.phsms.visits.VisitsApi.requestRecordWeight;
-import static vn.phsms.visits.VisitsApi.requestStartVisit;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.requestVisitsOnDate;
+import static vn.phsms.visits.VisitsApi.startEmergencyVisit;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Duration;
@@ -49,8 +46,9 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
 /**
- * Every test starts at 09:00 in Vietnam on Monday 1 June 2026, with an open walk-in Visit of a Customer's dog, assigned
- * to another Veterinarian than the one who decides, and dental cleaning, a Service that requires anesthesia.
+ * Every test starts at 09:01 in Vietnam on Monday 1 June 2026, with a walk-in Visit of a Customer's dog open since
+ * 09:00, assigned to another Veterinarian than the one who decides, and dental cleaning, a Service that requires
+ * anesthesia.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
@@ -79,11 +77,9 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
         customer = signedInAs("CUSTOMER");
         petId = addOwnPet(customer, dog("Vàng"));
         visitId = startVisit(customerServiceStaff, clinicId, petId, assignedVeterinarianId);
-        dentalCleaning = createService(
-                        admin,
-                        requiringAnesthesia(
-                                fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 900_000)))
-                .id();
+        dentalCleaning = createServiceRequiringAnesthesia(admin, createUniqueServiceCategory());
+        // Later than the Visit started, so a test tells the two times apart.
+        clock.advance(Duration.ofMinutes(1));
     }
 
     @Test
@@ -102,7 +98,7 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
                 .jsonPath("$.withoutAnesthesiaConsent.decidedByUsername")
                 .isEqualTo(decider.username())
                 .jsonPath("$.withoutAnesthesiaConsent.decidedAt")
-                .isEqualTo("2026-06-01T02:00:00Z")
+                .isEqualTo("2026-06-01T02:01:00Z")
                 .jsonPath("$.withoutAnesthesiaConsent.reason")
                 .isEqualTo(REASON);
     }
@@ -129,12 +125,7 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
     @Test
     void emergency_visit_and_the_visit_of_an_appointment_go_on_without_one_too() {
         // given
-        var emergencyVisitId = requestStartVisit(customerServiceStaff, clinicId, petId, assignedVeterinarianId, true)
-                .expectStatus()
-                .isCreated()
-                .returnResult(Identified.class)
-                .getResponseBody()
-                .id();
+        var emergencyVisitId = startEmergencyVisit(customerServiceStaff, clinicId, petId, assignedVeterinarianId);
         var surgery = createUniqueServiceCategory();
         var bookableClinicId = createBookableClinic(admin, surgery, 1, TUESDAY_MORNING);
         var frontDesk = asNewStaffMember("CUSTOMER_SERVICE_STAFF", bookableClinicId);
@@ -160,23 +151,32 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "VETERINARIAN", "ADMIN"})
-    void staff_and_admins_see_on_the_visit_who_decided_it_when_and_why_also_once_it_is_completed(String role) {
+    void staff_and_admins_see_on_the_visit_who_decided_it_when_and_why(String role) {
         // given
         goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
         clock.advance(Duration.ofMinutes(5));
         var reader = role.equals("ADMIN") ? admin : asNewStaffMember(role, clinicId);
 
         // when
-        var open = requestOpenVisits(reader, clinicId);
+        var response = requestOpenVisits(reader, clinicId);
 
         // then
-        expectDecisionShown(open);
+        expectDecisionShown(response);
+    }
 
-        // when
+    @ParameterizedTest
+    @ValueSource(strings = {"CUSTOMER_SERVICE_STAFF", "VETERINARIAN", "ADMIN"})
+    void decision_stays_on_the_completed_visit_and_in_the_history_of_the_pet(String role) {
+        // given
+        goOnWithoutAnesthesiaConsent(veterinarian, visitId, REASON);
+        clock.advance(Duration.ofMinutes(5));
+        var reader = role.equals("ADMIN") ? admin : asNewStaffMember(role, clinicId);
         requestRecordWeight(customerServiceStaff, visitId, 4.35, 1)
                 .expectStatus()
                 .isOk();
         completeVisit(customerServiceStaff, visitId);
+
+        // when
         var ofTheDay = requestVisitsOnDate(reader, clinicId, "2026-06-01");
         var history = requestPetVisits(reader, petId);
         var historyAtAnotherClinic = requestPetVisits(signedInAs(role), petId);
@@ -365,7 +365,7 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
                 .jsonPath("$[0].withoutAnesthesiaConsent.decidedByUsername")
                 .isEqualTo(decider.username())
                 .jsonPath("$[0].withoutAnesthesiaConsent.decidedAt")
-                .isEqualTo("2026-06-01T02:00:00Z")
+                .isEqualTo("2026-06-01T02:01:00Z")
                 .jsonPath("$[0].withoutAnesthesiaConsent.reason")
                 .isEqualTo(REASON);
     }
@@ -375,9 +375,6 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
         var code = response.returnResult(Refusal.class).getResponseBody().code();
         return code == null ? "accepted" : code;
     }
-
-    /** The id of a Visit. */
-    private record Identified(UUID id) {}
 
     /** The error code of a problem-details response; null when the request was accepted. */
     private record Refusal(String code) {}

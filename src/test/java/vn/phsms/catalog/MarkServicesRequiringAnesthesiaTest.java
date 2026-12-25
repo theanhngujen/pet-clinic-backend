@@ -51,22 +51,29 @@ class MarkServicesRequiringAnesthesiaTest extends ApiTest {
     }
 
     @Test
-    void admin_marks_a_service_as_requiring_anesthesia_and_takes_the_mark_off_again() {
+    void admin_marks_a_service_as_requiring_anesthesia() {
         // given
         var service = createService(admin, dentalCleaning);
 
         // when
-        var marking = requestEdit(admin, SERVICE, service.id(), requiringAnesthesia(dentalCleaning), service.version());
+        var response =
+                requestEdit(admin, SERVICE, service.id(), requiringAnesthesia(dentalCleaning), service.version());
 
         // then
-        marking.expectStatus().isOk();
+        response.expectStatus().isOk();
         expectRequiresAnesthesia(admin, service.id(), true);
+    }
+
+    @Test
+    void admin_takes_the_mark_off_a_service() {
+        // given
+        var service = createService(admin, requiringAnesthesia(dentalCleaning));
 
         // when
-        var takingOff = requestEdit(admin, SERVICE, service.id(), dentalCleaning, service.version() + 1);
+        var response = requestEdit(admin, SERVICE, service.id(), dentalCleaning, service.version());
 
         // then
-        takingOff.expectStatus().isOk();
+        response.expectStatus().isOk();
         expectRequiresAnesthesia(admin, service.id(), false);
     }
 

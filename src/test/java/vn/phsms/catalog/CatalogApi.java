@@ -91,6 +91,13 @@ public final class CatalogApi {
                 .getResponseBody();
     }
 
+    /** Creates a uniquely named Service that requires anesthesia and returns its id, failing the test if refused. */
+    public static UUID createServiceRequiringAnesthesia(RestTestClient admin, UUID serviceCategoryId) {
+        return createService(
+                        admin, requiringAnesthesia(fixedPriceService(serviceCategoryId, uniqueServiceName(), 900_000)))
+                .id();
+    }
+
     /** A uniquely named Medicine, since the test database is shared and never reset. */
     public static String uniqueMedicineName() {
         return "Medicine " + UUID.randomUUID();

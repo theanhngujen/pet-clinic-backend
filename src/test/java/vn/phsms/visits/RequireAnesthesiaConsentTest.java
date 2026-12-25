@@ -1,14 +1,19 @@
 package vn.phsms.visits;
 
+import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.SERVICE;
 import static vn.phsms.catalog.CatalogApi.createService;
+import static vn.phsms.catalog.CatalogApi.createServiceRequiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.createVaccine;
 import static vn.phsms.catalog.CatalogApi.fixedPriceService;
+import static vn.phsms.catalog.CatalogApi.requestDeactivate;
 import static vn.phsms.catalog.CatalogApi.requestEdit;
 import static vn.phsms.catalog.CatalogApi.requiringAnesthesia;
 import static vn.phsms.catalog.CatalogApi.uniqueServiceName;
 import static vn.phsms.catalog.CatalogApi.uniqueVaccineName;
 import static vn.phsms.catalog.CatalogApi.vaccine;
+import static vn.phsms.catalog.CatalogApi.weightTierFrom;
+import static vn.phsms.catalog.CatalogApi.weightTieredService;
 import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordAnesthesiaConsent;
@@ -20,6 +25,7 @@ import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,11 +56,7 @@ class RequireAnesthesiaConsentTest extends ApiTest {
                 clinicId,
                 petId,
                 createStaffMember("VETERINARIAN", clinicId).id());
-        dentalCleaning = createService(
-                        admin,
-                        requiringAnesthesia(
-                                fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), 900_000)))
-                .id();
+        dentalCleaning = createServiceRequiringAnesthesia(admin, createUniqueServiceCategory());
     }
 
     @ParameterizedTest
@@ -72,8 +74,7 @@ class RequireAnesthesiaConsentTest extends ApiTest {
     }
 
     @Test
-    void vaccination_billed_as_a_service_that_requires_anesthesia_is_refused_without_an_anesthesia_consent()
-            throws Exception {
+    void vaccination_billed_as_a_service_that_requires_anesthesia_is_refused_without_an_anesthesia_consent() {
         // given
         var veterinarian = asNewStaffMember("VETERINARIAN", clinicId);
         var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, dentalCleaning))
@@ -86,13 +87,43 @@ class RequireAnesthesiaConsentTest extends ApiTest {
         expectRefused(response, 409, "anesthesia-consent-missing");
         expectRecords(requestPetVaccinations(veterinarian, petId));
         expectRecords(requestServicesPerformed(veterinarian, visitId));
+    }
+
+    @Test
+    void vaccination_billed_as_a_service_that_requires_anesthesia_is_recorded_with_an_anesthesia_consent()
+            throws Exception {
+        // given
+        var veterinarian = asNewStaffMember("VETERINARIAN", clinicId);
+        var vaccineId = createVaccine(admin, vaccine(uniqueVaccineName(), "DOG", 21, dentalCleaning))
+                .id();
+        recordAnesthesiaConsent(veterinarian, visitId, "Nguyễn Thị Hoa");
 
         // when
-        recordAnesthesiaConsent(veterinarian, visitId, "Nguyễn Thị Hoa");
-        var withConsent = requestVaccinate(veterinarian, visitId, vaccineId);
+        var response = requestVaccinate(veterinarian, visitId, vaccineId);
 
         // then
-        withConsent.expectStatus().isCreated();
+        response.expectStatus().isCreated();
+    }
+
+    @Test
+    void deactivated_service_and_one_that_needs_the_weight_are_refused_for_that_first() {
+        // given
+        var pricedByWeight = createService(
+                        admin,
+                        requiringAnesthesia(weightTieredService(
+                                createUniqueServiceCategory(), uniqueServiceName(), List.of(weightTierFrom("0", 1)))))
+                .id();
+        requestDeactivate(admin, DEACTIVATE_SERVICE, dentalCleaning)
+                .expectStatus()
+                .isOk();
+
+        // when
+        var deactivated = requestAddService(customerServiceStaff, visitId, dentalCleaning);
+        var withoutWeight = requestAddService(customerServiceStaff, visitId, pricedByWeight);
+
+        // then
+        expectRefused(deactivated, 409, "service-deactivated");
+        expectRefused(withoutWeight, 409, "weight-not-recorded");
     }
 
     @ParameterizedTest

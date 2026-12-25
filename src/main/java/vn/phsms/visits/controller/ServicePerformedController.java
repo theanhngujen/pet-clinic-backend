@@ -36,7 +36,8 @@ class ServicePerformedController {
 
     /**
      * Allowed until the Visit is completed. A Service priced by Weight Tiers takes the price for the weight recorded at
-     * the Visit, so the weight comes first.
+     * the Visit, so the weight comes first. One that requires anesthesia needs an Anesthesia Consent first, or the
+     * decision of a Veterinarian to go on without one.
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

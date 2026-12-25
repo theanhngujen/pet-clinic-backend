@@ -51,7 +51,17 @@ public final class VisitsApi {
 
     /** Starts a walk-in Visit and returns its id, failing the test if it is refused. */
     public static UUID startVisit(RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId) {
-        return requestStartVisit(staffMember, clinicId, petId, veterinarianId, false)
+        return startVisit(staffMember, clinicId, petId, veterinarianId, false);
+    }
+
+    /** Starts an Emergency Visit and returns its id, failing the test if it is refused. */
+    static UUID startEmergencyVisit(RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId) {
+        return startVisit(staffMember, clinicId, petId, veterinarianId, true);
+    }
+
+    private static UUID startVisit(
+            RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        return requestStartVisit(staffMember, clinicId, petId, veterinarianId, emergency)
                 .expectStatus()
                 .isCreated()
                 .returnResult(Identified.class)
