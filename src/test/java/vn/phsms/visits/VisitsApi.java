@@ -26,11 +26,14 @@ public final class VisitsApi {
     static final String ANESTHESIA_CONSENTS = VISIT + "/anesthesia-consents";
     static final String SURGERIES = VISIT + "/surgeries";
     static final String MICROCHIP_IMPLANTS = VISIT + "/microchip-implants";
+    static final String HEALTH_CERTIFICATES = VISIT + "/health-certificates";
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
     static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
     static final String PET_VISITS = "/api/v1/pets/{id}/visits";
     static final String PET_VACCINATIONS = "/api/v1/pets/{id}/vaccinations";
+    static final String OWN_PET_HEALTH_CERTIFICATES = "/api/v1/customers/me/pets/{id}/health-certificates";
+    static final String PET_HEALTH_CERTIFICATES = "/api/v1/pets/{id}/health-certificates";
 
     private VisitsApi() {}
 
@@ -425,6 +428,41 @@ public final class VisitsApi {
                 .isCreated();
     }
 
+    /** A Health Certificate for Japan with findings that expires on this date, as a Veterinarian enters it. */
+    public static Map<String, Object> healthCertificate(String expiryDate) {
+        return Map.of(
+                "findings", "No clinical sign of contagious disease",
+                "destinationCountry", "Japan",
+                "expiryDate", expiryDate);
+    }
+
+    static ResponseSpec requestIssueHealthCertificate(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> healthCertificate) {
+        return staffMember
+                .post()
+                .uri(HEALTH_CERTIFICATES, visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(healthCertificate)
+                .exchange();
+    }
+
+    /** Issues a Health Certificate at an open Visit that expires on this date, failing the test if it is refused. */
+    static HealthCertificate issueHealthCertificate(RestTestClient veterinarian, UUID visitId, String expiryDate) {
+        return requestIssueHealthCertificate(veterinarian, visitId, healthCertificate(expiryDate))
+                .expectStatus()
+                .isCreated()
+                .returnResult(HealthCertificate.class)
+                .getResponseBody();
+    }
+
+    static ResponseSpec requestPetHealthCertificates(RestTestClient staffMember, UUID petId) {
+        return staffMember.get().uri(PET_HEALTH_CERTIFICATES, petId).exchange();
+    }
+
+    static ResponseSpec requestOwnPetHealthCertificates(RestTestClient customer, UUID petId) {
+        return customer.get().uri(OWN_PET_HEALTH_CERTIFICATES, petId).exchange();
+    }
+
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {
         return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
     }
@@ -452,6 +490,9 @@ public final class VisitsApi {
 
     /** The parts of a Service performed the tests need. */
     public record ServicePerformed(UUID id, long version) {}
+
+    /** The parts of a Health Certificate the tests need. */
+    record HealthCertificate(UUID id, String number, UUID servicePerformedId) {}
 
     /** The parts of an Anesthesia Consent the tests need. */
     record AnesthesiaConsent(

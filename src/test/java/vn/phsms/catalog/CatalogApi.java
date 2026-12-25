@@ -31,6 +31,7 @@ public final class CatalogApi {
     public static final String DEACTIVATE_VACCINE = VACCINE + "/deactivate";
 
     static final String MICROCHIP_IMPLANT_BILLING = "/api/v1/automatic-billing/microchip-implants";
+    static final String HEALTH_CERTIFICATE_BILLING = "/api/v1/automatic-billing/health-certificates";
 
     private CatalogApi() {}
 
@@ -184,13 +185,14 @@ public final class CatalogApi {
         return client.post().uri(path, id).exchange();
     }
 
-    static ResponseSpec requestServiceOfMicrochipImplants(RestTestClient client) {
-        return client.get().uri(MICROCHIP_IMPLANT_BILLING).exchange();
+    /** Reads which Service a kind of record is billed as, such as {@link #MICROCHIP_IMPLANT_BILLING}. */
+    static ResponseSpec requestBilledService(RestTestClient client, String billing) {
+        return client.get().uri(billing).exchange();
     }
 
-    /** The version of the choice of the Service that Microchip implants are billed as, as this client reads it. */
-    static long versionOfMicrochipImplantBilling(RestTestClient staffMember) {
-        return requestServiceOfMicrochipImplants(staffMember)
+    /** The version of the choice of the Service that a kind of record is billed as, as this client reads it. */
+    static long versionOfBilledService(RestTestClient staffMember, String billing) {
+        return requestBilledService(staffMember, billing)
                 .expectStatus()
                 .isOk()
                 .returnResult(Versioned.class)
@@ -199,26 +201,36 @@ public final class CatalogApi {
     }
 
     /**
-     * Chooses the Service that Microchip implants are billed as, or takes the choice back when it is null, based on the
+     * Chooses the Service that a kind of record is billed as, or takes the choice back when it is null, based on the
      * {@code version} the client last read.
      */
-    static ResponseSpec requestChooseServiceOfMicrochipImplants(
-            RestTestClient client, @Nullable UUID serviceId, long version) {
+    static ResponseSpec requestChooseBilledService(
+            RestTestClient client, String billing, @Nullable UUID serviceId, long version) {
         var choice = new HashMap<String, Object>();
         choice.put("serviceId", serviceId);
         choice.put("version", version);
         return client.put()
-                .uri(MICROCHIP_IMPLANT_BILLING)
+                .uri(billing)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(choice)
                 .exchange();
     }
 
-    /** Bills Microchip implants as this Service from now on, or as none when it is null, failing if it is refused. */
-    public static void chooseServiceOfMicrochipImplants(RestTestClient admin, @Nullable UUID serviceId) {
-        requestChooseServiceOfMicrochipImplants(admin, serviceId, versionOfMicrochipImplantBilling(admin))
+    /** Bills a kind of record as this Service from now on, or as none when it is null, failing if it is refused. */
+    static void chooseBilledService(RestTestClient admin, String billing, @Nullable UUID serviceId) {
+        requestChooseBilledService(admin, billing, serviceId, versionOfBilledService(admin, billing))
                 .expectStatus()
                 .isOk();
+    }
+
+    /** Bills Microchip implants as this Service from now on, or as none when it is null, failing if it is refused. */
+    public static void chooseServiceOfMicrochipImplants(RestTestClient admin, @Nullable UUID serviceId) {
+        chooseBilledService(admin, MICROCHIP_IMPLANT_BILLING, serviceId);
+    }
+
+    /** Bills Health Certificates as this Service from now on, or as none when it is null, failing if it is refused. */
+    public static void chooseServiceOfHealthCertificates(RestTestClient admin, @Nullable UUID serviceId) {
+        chooseBilledService(admin, HEALTH_CERTIFICATE_BILLING, serviceId);
     }
 
     /** A uniquely named Service Category, since the test database is shared and never reset. */
@@ -281,6 +293,6 @@ public final class CatalogApi {
     /** The parts of a Service, Medicine or Vaccine the tests need. */
     public record Created(UUID id, long version) {}
 
-    /** The version of the choice of the Service that Microchip implants are billed as. */
+    /** The version of the choice of the Service that a kind of record is billed as. */
     private record Versioned(long version) {}
 }

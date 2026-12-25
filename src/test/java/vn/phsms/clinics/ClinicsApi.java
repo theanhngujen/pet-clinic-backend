@@ -43,11 +43,12 @@ public final class ClinicsApi {
                 .getResponseBody();
     }
 
+    /** Gives the Clinic this name; its address and phone stay as {@link #requestCreateClinic} set them. */
     public static ResponseSpec requestEditClinic(RestTestClient client, UUID clinicId, String name, long version) {
-        return client.put()
-                .uri(CLINIC, clinicId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of(
+        return requestEditClinic(
+                client,
+                clinicId,
+                Map.of(
                         "name",
                         name,
                         "address",
@@ -55,7 +56,14 @@ public final class ClinicsApi {
                         "phone",
                         "024 3825 0000",
                         "version",
-                        version))
+                        version));
+    }
+
+    public static ResponseSpec requestEditClinic(RestTestClient client, UUID clinicId, Map<String, Object> edit) {
+        return client.put()
+                .uri(CLINIC, clinicId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(edit)
                 .exchange();
     }
 

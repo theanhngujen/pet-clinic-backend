@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.PetDetails;
-import vn.phsms.customers.entity.Sex;
+import vn.phsms.shared.Sex;
 import vn.phsms.shared.Species;
 
 /**

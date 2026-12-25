@@ -55,6 +55,12 @@ public class ClinicsFacade {
                 clinic.slotCapacityOf(serviceCategoryId));
     }
 
+    /** The name, address and phone of this Clinic, active or not; fails with clinic-not-found when there is none. */
+    public ClinicDetails clinicDetails(UUID clinicId) {
+        var clinic = clinics.get(clinicId);
+        return new ClinicDetails(clinic.name(), clinic.address(), clinic.phone());
+    }
+
     /** The current name of each of these Clinics by its id, active or not. */
     public Map<UUID, String> clinicNames(Collection<UUID> clinicIds) {
         return clinics.namesOf(clinicIds);

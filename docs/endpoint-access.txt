@@ -6,6 +6,8 @@ POST   /api/v1/auth/customers/sign-out                                          
 POST   /api/v1/auth/staff/refresh                                               everyone, without an access token
 POST   /api/v1/auth/staff/sign-in                                               everyone, without an access token
 POST   /api/v1/auth/staff/sign-out                                              everyone, without an access token
+GET    /api/v1/automatic-billing/health-certificates                            ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+PUT    /api/v1/automatic-billing/health-certificates                            ADMIN
 GET    /api/v1/automatic-billing/microchip-implants                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/automatic-billing/microchip-implants                             ADMIN
 GET    /api/v1/clinics                                                          everyone signed in
@@ -43,6 +45,7 @@ GET    /api/v1/customers/me/invoices                                            
 POST   /api/v1/customers/me/invoices/{id}/payment-links                         CUSTOMER
 GET    /api/v1/customers/me/pets                                                CUSTOMER
 POST   /api/v1/customers/me/pets                                                CUSTOMER
+GET    /api/v1/customers/me/pets/{id}/health-certificates                       CUSTOMER
 GET    /api/v1/customers/me/pets/{id}/prescriptions                             CUSTOMER
 GET    /api/v1/customers/me/pets/{id}/vaccinations                              CUSTOMER
 GET    /api/v1/customers/me/pets/{id}/visits                                    CUSTOMER
@@ -65,6 +68,7 @@ POST   /api/v1/payos-webhooks                                                   
 GET    /api/v1/pets                                                             ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 GET    /api/v1/pets/{id}                                                        everyone signed in
 PUT    /api/v1/pets/{id}                                                        CUSTOMER_SERVICE_STAFF, CUSTOMER
+GET    /api/v1/pets/{id}/health-certificates                                    ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 POST   /api/v1/pets/{id}/mark-deceased                                          CUSTOMER_SERVICE_STAFF, CUSTOMER
 POST   /api/v1/pets/{id}/mark-no-longer-owned                                   CUSTOMER_SERVICE_STAFF, CUSTOMER
 POST   /api/v1/pets/{id}/microchip                                              VETERINARIAN, CUSTOMER_SERVICE_STAFF
@@ -105,6 +109,7 @@ POST   /api/v1/visits/{id}/anesthesia-consents                                  
 POST   /api/v1/visits/{id}/anesthesia-consents/photo-uploads                    VETERINARIAN, CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/complete                                             CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/go-on-without-anesthesia-consent                     VETERINARIAN
+POST   /api/v1/visits/{id}/health-certificates                                  VETERINARIAN
 GET    /api/v1/visits/{id}/invoice                                              ADMIN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/visits/{id}/medical-record                                       VETERINARIAN
 POST   /api/v1/visits/{id}/microchip-implants                                   VETERINARIAN

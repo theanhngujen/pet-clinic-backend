@@ -301,6 +301,37 @@ public class Visit {
     }
 
     /**
+     * Issues the Health Certificate with this serial number for the Pet, signed by this Veterinarian, with the weight
+     * of this Visit and what these records say now. The Visit charges this Service performed for it. Fails with
+     * visit-not-open once the Visit is completed, with weight-not-recorded without a weight, and with
+     * expiry-date-not-after-date-of-issue.
+     */
+    public HealthCertificate issueHealthCertificate(
+            long serialNumber,
+            ServicePerformed billedAs,
+            CertifiedRecords records,
+            HealthCertificateEntries entries,
+            UUID veterinarianId,
+            Instant now) {
+        requireOpen();
+        requireAtThisVisit(billedAs);
+        if (weightKg == null) {
+            throw new DomainException(
+                    "weight-not-recorded",
+                    HttpStatus.CONFLICT,
+                    "A Health Certificate shows the weight of the Pet, which the Visit " + id + " has not recorded");
+        }
+        var issuedOn = LocalDate.ofInstant(now, ClinicTime.ZONE);
+        if (!entries.expiryDate().isAfter(issuedOn)) {
+            throw new DomainException(
+                    "expiry-date-not-after-date-of-issue",
+                    HttpStatus.BAD_REQUEST,
+                    "A Health Certificate issued on " + issuedOn + " expires on a later date");
+        }
+        return new HealthCertificate(serialNumber, this, weightKg, billedAs, records, entries, veterinarianId, now);
+    }
+
+    /**
      * Records the Anesthesia Consent signed on paper for this Visit at this local time, with the key of the photo of
      * the paper. Fails with visit-not-open once the Visit is completed, and with signing-time-in-future.
      */

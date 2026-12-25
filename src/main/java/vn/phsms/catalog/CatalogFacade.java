@@ -65,6 +65,14 @@ public class CatalogFacade {
     }
 
     /**
+     * The id of the Service each Health Certificate is billed as, which may be deactivated since it was chosen. Fails
+     * with health-certificate-service-not-chosen while no Admin has chosen one.
+     */
+    public UUID serviceOfHealthCertificates() {
+        return billings.serviceOfHealthCertificates();
+    }
+
+    /**
      * What this Service costs now for a Pet of this weight: its fixed price, or the price of the Weight Tier the weight
      * falls in. Fails with service-not-found when there is no such Service, and with service-deactivated when it is
      * deactivated.

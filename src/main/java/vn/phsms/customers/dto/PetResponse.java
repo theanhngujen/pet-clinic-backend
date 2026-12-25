@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.phsms.customers.entity.Pet;
 import vn.phsms.customers.entity.PetStatus;
-import vn.phsms.customers.entity.Sex;
+import vn.phsms.shared.Sex;
 import vn.phsms.shared.Species;
 
 /**

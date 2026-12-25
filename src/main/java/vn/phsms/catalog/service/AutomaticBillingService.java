@@ -43,6 +43,20 @@ public class AutomaticBillingService {
     }
 
     /**
+     * The id of the Service each Health Certificate is billed as, which may be deactivated since it was chosen. Fails
+     * with health-certificate-service-not-chosen while no Admin has chosen one.
+     */
+    @Transactional(readOnly = true)
+    public UUID serviceOfHealthCertificates() {
+        return get(BilledRecord.HEALTH_CERTIFICATE)
+                .serviceId()
+                .orElseThrow(() -> new DomainException(
+                        "health-certificate-service-not-chosen",
+                        HttpStatus.CONFLICT,
+                        "No Admin has chosen the Service that Health Certificates are billed as"));
+    }
+
+    /**
      * Bills this kind of record as this Service from now on, or takes the choice back when it is null, if
      * {@code expectedVersion} is still the version of the choice. Fails with service-not-found when there is no such
      * Service, and with service-deactivated when it is deactivated.
