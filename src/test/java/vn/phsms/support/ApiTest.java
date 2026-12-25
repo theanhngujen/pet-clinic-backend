@@ -41,7 +41,6 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -421,21 +420,11 @@ public abstract class ApiTest {
 
     /** Runs the clock at the speed of the real one during these requests. */
     protected List<String> whileTimePasses(Callable<List<String>> requests) throws Exception {
-        var start = clock.instant();
-        var startNanos = System.nanoTime();
-        var done = new AtomicBoolean();
-        try (var ticking = Executors.newSingleThreadExecutor()) {
-            ticking.execute(() -> {
-                while (!done.get()) {
-                    clock.set(start.plusNanos(System.nanoTime() - startNanos));
-                    Thread.onSpinWait();
-                }
-            });
-            try {
-                return requests.call();
-            } finally {
-                done.set(true);
-            }
+        clock.start();
+        try {
+            return requests.call();
+        } finally {
+            clock.stop();
         }
     }
 
