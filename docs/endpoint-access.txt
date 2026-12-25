@@ -107,5 +107,8 @@ GET    /api/v1/visits/{id}/services                                             
 POST   /api/v1/visits/{id}/services                                             VETERINARIAN, CUSTOMER_SERVICE_STAFF
 DELETE /api/v1/visits/{id}/services/{servicePerformedId}                        VETERINARIAN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/visits/{id}/services/{servicePerformedId}/price                  VETERINARIAN
+POST   /api/v1/visits/{id}/surgeries                                            VETERINARIAN
+PUT    /api/v1/visits/{id}/surgeries/{surgeryId}                                VETERINARIAN
+POST   /api/v1/visits/{id}/surgeries/{surgeryId}/finish                         VETERINARIAN
 POST   /api/v1/visits/{id}/vaccinations                                         VETERINARIAN
 PUT    /api/v1/visits/{id}/weight                                               VETERINARIAN, CUSTOMER_SERVICE_STAFF

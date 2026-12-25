@@ -6,6 +6,7 @@ import static vn.phsms.support.StoredPhotos.uploadTo;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ public final class VisitsApi {
     static final String PRESCRIPTION = VISIT + "/prescription/medicines";
     static final String VACCINATIONS = VISIT + "/vaccinations";
     static final String ANESTHESIA_CONSENTS = VISIT + "/anesthesia-consents";
+    static final String SURGERIES = VISIT + "/surgeries";
     static final String OWN_PET_VISITS = "/api/v1/customers/me/pets/{id}/visits";
     static final String OWN_PET_PRESCRIPTIONS = "/api/v1/customers/me/pets/{id}/prescriptions";
     static final String OWN_PET_VACCINATIONS = "/api/v1/customers/me/pets/{id}/vaccinations";
@@ -351,6 +353,63 @@ public final class VisitsApi {
                 .isOk();
     }
 
+    static ResponseSpec requestStartSurgery(RestTestClient staffMember, UUID visitId) {
+        return staffMember.post().uri(SURGERIES, visitId).exchange();
+    }
+
+    /** Starts a Surgery at an open Visit and returns its id, failing the test if it is refused. */
+    static UUID startSurgery(RestTestClient veterinarian, UUID visitId) {
+        return requestStartSurgery(veterinarian, visitId)
+                .expectStatus()
+                .isCreated()
+                .returnResult(Identified.class)
+                .getResponseBody()
+                .id();
+    }
+
+    /** Every text of a Surgery, with this description of what was done. */
+    static Map<String, Object> surgeryTexts(String description) {
+        return Map.of(
+                "anesthetic", "Isoflurane 2%",
+                "description", description,
+                "aftercare", "Keep the wound dry for ten days");
+    }
+
+    static ResponseSpec requestFinishSurgery(
+            RestTestClient staffMember, UUID visitId, UUID surgeryId, Map<String, Object> texts) {
+        return staffMember
+                .post()
+                .uri(SURGERIES + "/{surgeryId}/finish", visitId, surgeryId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(texts)
+                .exchange();
+    }
+
+    /** Finishes a Surgery with these texts, failing the test if it is refused. */
+    static void finishSurgery(RestTestClient veterinarian, UUID visitId, UUID surgeryId, Map<String, Object> texts) {
+        requestFinishSurgery(veterinarian, visitId, surgeryId, texts)
+                .expectStatus()
+                .isOk();
+    }
+
+    /** Replaces the texts of a finished Surgery with these, based on this version. */
+    static ResponseSpec requestEditSurgery(
+            RestTestClient staffMember, UUID visitId, UUID surgeryId, Map<String, Object> texts, long version) {
+        var edit = new HashMap<>(texts);
+        edit.put("version", version);
+        return requestEditSurgery(staffMember, visitId, surgeryId, edit);
+    }
+
+    static ResponseSpec requestEditSurgery(
+            RestTestClient staffMember, UUID visitId, UUID surgeryId, Map<String, Object> edit) {
+        return staffMember
+                .put()
+                .uri(SURGERIES + "/{surgeryId}", visitId, surgeryId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(edit)
+                .exchange();
+    }
+
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {
         return customer.get().uri(OWN_PET_VACCINATIONS, petId).exchange();
     }
@@ -374,7 +433,7 @@ public final class VisitsApi {
     record AnesthesiaConsent(
             String signerName, URI photoUrl, String recordedByUsername, Instant recordedAt, Instant replacedAt) {}
 
-    /** The id of a Visit. */
+    /** The id of a Visit or a Surgery. */
     private record Identified(UUID id) {}
 
     /** The version of a Visit. */

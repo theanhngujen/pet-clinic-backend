@@ -444,6 +444,12 @@ public abstract class ApiTest {
         return response.returnResult(String.class).getStatus().toString();
     }
 
+    /** The error code of a refused request, or {@code accepted}, for requests that race. */
+    protected static String codeOf(ResponseSpec response) {
+        var code = response.returnResult(Refusal.class).getResponseBody().code();
+        return code == null ? "accepted" : code;
+    }
+
     /** Fails the test unless the request was refused because of the role of the person who sent it. */
     protected static void expectForbidden(ResponseSpec response) {
         response.expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("access-denied");
@@ -456,6 +462,17 @@ public abstract class ApiTest {
                 .expectBody()
                 .jsonPath("$.code")
                 .isEqualTo(code);
+    }
+
+    /** Fails the test unless the request was refused because of the value of this field. */
+    protected static void expectInvalid(ResponseSpec response, String field) {
+        response.expectStatus()
+                .isBadRequest()
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("validation-failed")
+                .jsonPath("$.errors[0].field")
+                .isEqualTo(field);
     }
 
     /**
@@ -483,6 +500,9 @@ public abstract class ApiTest {
 
     /** The part of a sign-in response the helpers need. */
     private record AccessToken(String accessToken) {}
+
+    /** The error code of a problem-details response; null when the request was accepted. */
+    private record Refusal(String code) {}
 
     /** A Visit and a client signed in as its Veterinarian. */
     private record StartedVisit(UUID id, RestTestClient veterinarian) {}

@@ -369,13 +369,4 @@ class GoOnWithoutAnesthesiaConsentTest extends ApiTest {
                 .jsonPath("$[0].withoutAnesthesiaConsent.reason")
                 .isEqualTo(REASON);
     }
-
-    /** The error code of a refused request, or {@code accepted}. */
-    private static String codeOf(ResponseSpec response) {
-        var code = response.returnResult(Refusal.class).getResponseBody().code();
-        return code == null ? "accepted" : code;
-    }
-
-    /** The error code of a problem-details response; null when the request was accepted. */
-    private record Refusal(String code) {}
 }

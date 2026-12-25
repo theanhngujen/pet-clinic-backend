@@ -25,7 +25,10 @@ class OwnPetHistoryController {
         this.currentActor = currentActor;
     }
 
-    /** The completed Visits, latest first, with the diagnosis and the Services performed, without Internal Notes. */
+    /**
+     * The completed Visits, latest first, with the diagnosis, the Services performed and the aftercare of their
+     * Surgeries, without Internal Notes or anything else written about a Surgery.
+     */
     @GetMapping("/visits")
     @PreAuthorize("hasRole('CUSTOMER')")
     List<PastVisitResponse> visits(@PathVariable UUID id) {

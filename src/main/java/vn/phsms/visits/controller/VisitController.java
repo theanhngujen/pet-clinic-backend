@@ -49,7 +49,7 @@ class VisitController {
 
     /**
      * Allowed once to any Veterinarian of the Clinic until the Visit is completed, while it has no Anesthesia Consent.
-     * Services that require anesthesia are accepted from then on.
+     * Surgeries and Services that require anesthesia are accepted from then on.
      */
     @PostMapping("/go-on-without-anesthesia-consent")
     @PreAuthorize("hasRole('VETERINARIAN')")
@@ -66,7 +66,10 @@ class VisitController {
         return VisitResponse.of(visits.addAddendum(currentActor.get(), id, request.text()));
     }
 
-    /** Needs a recorded weight. The Appointment that started the Visit, if any, becomes Completed shortly after. */
+    /**
+     * Needs a recorded weight, and every Surgery finished. The Appointment that started the Visit, if any, becomes
+     * Completed shortly after.
+     */
     @PostMapping("/complete")
     @PreAuthorize("hasRole('CUSTOMER_SERVICE_STAFF')")
     VisitResponse complete(@PathVariable UUID id) {
