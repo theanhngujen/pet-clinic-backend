@@ -17,18 +17,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import vn.phsms.shared.ClinicTime;
+import vn.phsms.shared.DomainException;
 import vn.phsms.shared.Sex;
 import vn.phsms.shared.Species;
 
 /**
  * What a Veterinarian certified about a Pet at a Visit, for its export: their findings, an expiry date, and what the
- * system knew about the Pet, its Customer, its Vaccinations and the Clinic at that moment. It never changes: a later
- * change of any of them leaves it as it was signed. The findings, the Microchip number and the phone number are never
- * logged.
+ * system knew about the Pet, its Customer, its Vaccinations and the Clinic at that moment. That never changes: a later
+ * change of any of them leaves it as it was signed. A wrong one is revoked, with a reason, and stays readable. The
+ * findings, the Microchip number, the phone number and that reason are never logged.
  */
 @Entity
+// The database lets the application update the columns of the revocation only.
+@DynamicUpdate
 @Table(schema = "visits", name = "health_certificate")
 public class HealthCertificate {
 
@@ -93,6 +98,12 @@ public class HealthCertificate {
 
     private String clinicPhone;
 
+    private @Nullable UUID revokedBy;
+
+    private @Nullable Instant revokedAt;
+
+    private @Nullable String revocationReason;
+
     protected HealthCertificate() {
         // For JPA.
     }
@@ -140,6 +151,22 @@ public class HealthCertificate {
         this.veterinarianUsername = records.veterinarianUsername();
     }
 
+    /**
+     * Revokes it now for this reason. Fails with health-certificate-already-revoked when it was revoked before. Only
+     * {@link Visit} revokes one, also after it is completed.
+     */
+    void revoke(String reason, UUID veterinarianId, Instant now) {
+        if (revokedAt != null) {
+            throw new DomainException(
+                    "health-certificate-already-revoked",
+                    HttpStatus.CONFLICT,
+                    "The Health Certificate " + id + " is already revoked");
+        }
+        this.revokedBy = veterinarianId;
+        this.revokedAt = now;
+        this.revocationReason = reason.strip();
+    }
+
     public UUID id() {
         return id;
     }
@@ -153,7 +180,10 @@ public class HealthCertificate {
         return visitId;
     }
 
-    /** The Service performed the Visit charges for this Health Certificate, and for no other. */
+    /**
+     * The Service performed the Visit charges for this Health Certificate, and for no other. It is off the Visit when
+     * this was revoked while the Visit was open.
+     */
     public UUID servicePerformedId() {
         return servicePerformedId;
     }
@@ -254,5 +284,20 @@ public class HealthCertificate {
 
     public String clinicPhone() {
         return clinicPhone;
+    }
+
+    /** The Veterinarian who revoked it; empty unless one did. */
+    public Optional<UUID> revokedBy() {
+        return Optional.ofNullable(revokedBy);
+    }
+
+    /** The date it was revoked, a local date in Asia/Ho_Chi_Minh; empty unless it was. */
+    public Optional<LocalDate> revokedOn() {
+        return Optional.ofNullable(revokedAt).map(revoked -> LocalDate.ofInstant(revoked, ClinicTime.ZONE));
+    }
+
+    /** Why it was revoked, for staff and Admins only; never logged. Empty unless it was. */
+    public Optional<String> revocationReason() {
+        return Optional.ofNullable(revocationReason);
     }
 }

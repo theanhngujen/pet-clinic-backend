@@ -175,6 +175,9 @@ POST   /api/v1/visits/{id}/health-certificates                                  
 POST   /api/v1/visits/{id}/health-certificates                                  visit-not-found
 POST   /api/v1/visits/{id}/health-certificates                                  visit-not-open
 POST   /api/v1/visits/{id}/health-certificates                                  weight-not-recorded
+POST   /api/v1/visits/{id}/health-certificates/{healthCertificateId}/revoke     health-certificate-already-revoked
+POST   /api/v1/visits/{id}/health-certificates/{healthCertificateId}/revoke     health-certificate-not-found
+POST   /api/v1/visits/{id}/health-certificates/{healthCertificateId}/revoke     visit-not-found
 GET    /api/v1/visits/{id}/invoice                                              invoice-not-found
 GET    /api/v1/visits/{id}/invoice                                              visit-not-found
 PUT    /api/v1/visits/{id}/medical-record                                       medical-record-locked

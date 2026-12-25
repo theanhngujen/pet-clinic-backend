@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
 import vn.phsms.visits.dto.HealthCertificateResponse;
+import vn.phsms.visits.dto.StaffHealthCertificateResponse;
 import vn.phsms.visits.service.HealthCertificateService;
 
 /** The Health Certificates of a Pet, issued at every Clinic. */
@@ -34,9 +35,9 @@ class PetHealthCertificateController {
     /** Those of any Pet, active or not, latest first: staff of every Clinic and Admins read them. */
     @GetMapping("/api/v1/pets/{id}/health-certificates")
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
-    List<HealthCertificateResponse> ofPet(@PathVariable UUID id) {
+    List<StaffHealthCertificateResponse> ofPet(@PathVariable UUID id) {
         return healthCertificates.ofPet(id).stream()
-                .map(HealthCertificateResponse::of)
+                .map(StaffHealthCertificateResponse::of)
                 .toList();
     }
 }

@@ -1,5 +1,6 @@
 package vn.phsms.visits;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.catalog.CatalogApi.VACCINE;
 import static vn.phsms.catalog.CatalogApi.requestEdit;
 import static vn.phsms.catalog.CatalogApi.uniqueVaccineName;
@@ -15,9 +16,11 @@ import static vn.phsms.customers.PetsApi.requestEditPet;
 import static vn.phsms.customers.PetsApi.versionOf;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestPetHealthCertificates;
+import static vn.phsms.visits.VisitsApi.requestRevokeHealthCertificate;
 import static vn.phsms.visits.VisitsApi.vaccinate;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,6 +104,23 @@ class KeepHealthCertificateUnchangedTest extends WithVisitForHealthCertificate {
 
         // then
         expectUnchanged();
+    }
+
+    @Test
+    void revoking_it_changes_nothing_else_on_the_health_certificate() {
+        // given
+        var ofRevocation = Set.of("revokedOn", "revocationReason", "revokedBy", "revokedByUsername");
+        var before = recordsWithout(ofRevocation, requestPetHealthCertificates(customerServiceStaff, petId));
+        var healthCertificateId = UUID.fromString((String) before.getFirst().get("id"));
+
+        // when
+        requestRevokeHealthCertificate(veterinarian, visitId, healthCertificateId, "Wrong expiry date")
+                .expectStatus()
+                .isOk();
+
+        // then
+        assertThat(recordsWithout(ofRevocation, requestPetHealthCertificates(customerServiceStaff, petId)))
+                .isEqualTo(before);
     }
 
     private void expectUnchanged() {

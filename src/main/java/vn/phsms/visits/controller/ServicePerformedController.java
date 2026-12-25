@@ -59,7 +59,7 @@ class ServicePerformedController {
 
     /**
      * Allowed until the Visit is completed, for one added by mistake or not done after all. One that came with another
-     * record, such as a Vaccination, stays.
+     * record, such as a Vaccination, is not removed by itself.
      */
     @DeleteMapping("/{servicePerformedId}")
     @PreAuthorize("hasAnyRole('CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
