@@ -3,6 +3,7 @@
     "commit": "",
     "pr": ""
   },
+  "bashOutputMaxChars": 60000,
   "hooks": {
     "SessionStart": [
       {
