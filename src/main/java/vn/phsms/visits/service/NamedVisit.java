@@ -11,7 +11,8 @@ import vn.phsms.visits.entity.Visit;
 /**
  * A Visit with its Prescription, in the order it was written, and the current names of the records it refers to.
  * {@code customerName} is null for a Customer who signed up in the app and has not given it yet. {@code usernames}
- * holds at least the username of its Veterinarian and of the author of each of its Addenda.
+ * holds at least the username of its Veterinarian, of the author of each of its Addenda, and of the Veterinarian who
+ * decided that it goes on without an Anesthesia Consent, if any.
  */
 public record NamedVisit(
         Visit visit,

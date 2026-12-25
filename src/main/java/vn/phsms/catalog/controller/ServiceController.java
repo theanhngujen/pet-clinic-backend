@@ -32,8 +32,12 @@ class ServiceController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<ServiceResponse> create(@Valid @RequestBody CreateServiceRequest request) {
-        var service =
-                services.create(request.serviceCategoryId(), request.name(), request.price(), request.toWeightTiers());
+        var service = services.create(
+                request.serviceCategoryId(),
+                request.name(),
+                request.price(),
+                request.toWeightTiers(),
+                Boolean.TRUE.equals(request.requiresAnesthesia()));
         var location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(service.id())
@@ -63,6 +67,7 @@ class ServiceController {
                 request.name(),
                 request.price(),
                 request.toWeightTiers(),
+                request.requiresAnesthesia(),
                 request.version()));
     }
 

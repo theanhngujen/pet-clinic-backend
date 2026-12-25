@@ -49,6 +49,9 @@ public class Service {
     @OrderBy("minWeightKg")
     private List<WeightTier> weightTiers = new ArrayList<>();
 
+    /** Whether it is added only to a Visit with an Anesthesia Consent, or one that goes on without it. */
+    private boolean requiresAnesthesia;
+
     private boolean active;
 
     private Instant createdAt;
@@ -57,10 +60,11 @@ public class Service {
         // For JPA.
     }
 
-    private Service(UUID serviceCategoryId, String name, Instant createdAt) {
+    private Service(UUID serviceCategoryId, String name, boolean requiresAnesthesia, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.serviceCategoryId = serviceCategoryId;
         this.name = name;
+        this.requiresAnesthesia = requiresAnesthesia;
         this.active = true;
         this.createdAt = createdAt;
     }
@@ -71,22 +75,25 @@ public class Service {
             String name,
             @Nullable Long price,
             Collection<WeightTier> weightTiers,
+            boolean requiresAnesthesia,
             Instant now) {
-        var service = new Service(serviceCategoryId, name, now);
+        var service = new Service(serviceCategoryId, name, requiresAnesthesia, now);
         service.price(price, weightTiers);
         return service;
     }
 
     /**
-     * Replaces the Service's Service Category, name and price, provided the Admin edited the version that is stored;
-     * otherwise another change came first and this one fails with concurrent-modification. The price rules are those of
-     * a new Service.
+     * Replaces the Service's Service Category, name and price and whether it requires anesthesia, provided the Admin
+     * edited the version that is stored; otherwise another change came first and this one fails with
+     * concurrent-modification. The price rules are those of a new Service. Visits it was added to already stay as they
+     * are.
      */
     public void edit(
             UUID serviceCategoryId,
             String name,
             @Nullable Long price,
             Collection<WeightTier> weightTiers,
+            boolean requiresAnesthesia,
             long expectedVersion) {
         if (version == null || version != expectedVersion) {
             throw new ConcurrentModificationException();
@@ -94,6 +101,7 @@ public class Service {
         price(price, weightTiers);
         this.serviceCategoryId = serviceCategoryId;
         this.name = name;
+        this.requiresAnesthesia = requiresAnesthesia;
     }
 
     /** Stops the Service being added to Visits; it keeps its history. Deactivating it again changes nothing. */
@@ -215,6 +223,10 @@ public class Service {
     /** The Weight Tiers from the lightest, or none when the Service has a fixed price. */
     public List<WeightTier> weightTiers() {
         return List.copyOf(weightTiers);
+    }
+
+    public boolean requiresAnesthesia() {
+        return requiresAnesthesia;
     }
 
     public boolean active() {

@@ -98,6 +98,7 @@ GET    /api/v1/visits/{id}/anesthesia-consents                                  
 POST   /api/v1/visits/{id}/anesthesia-consents                                  VETERINARIAN, CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/anesthesia-consents/photo-uploads                    VETERINARIAN, CUSTOMER_SERVICE_STAFF
 POST   /api/v1/visits/{id}/complete                                             CUSTOMER_SERVICE_STAFF
+POST   /api/v1/visits/{id}/go-on-without-anesthesia-consent                     VETERINARIAN
 GET    /api/v1/visits/{id}/invoice                                              ADMIN, CUSTOMER_SERVICE_STAFF
 PUT    /api/v1/visits/{id}/medical-record                                       VETERINARIAN
 GET    /api/v1/visits/{id}/prescription/medicines                               ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF

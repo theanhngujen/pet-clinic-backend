@@ -28,7 +28,10 @@ class VaccinationController {
         this.currentActor = currentActor;
     }
 
-    /** Allowed until the Visit is completed. The Visit charges the Service of the Vaccine. */
+    /**
+     * Allowed until the Visit is completed. The Visit charges the Service of the Vaccine, so it needs what adding that
+     * Service needs, such as an Anesthesia Consent for one that requires anesthesia.
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('VETERINARIAN')")

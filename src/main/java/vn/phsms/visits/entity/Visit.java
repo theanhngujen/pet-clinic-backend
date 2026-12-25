@@ -2,6 +2,7 @@ package vn.phsms.visits.entity;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -75,6 +76,10 @@ public class Visit {
     private @Nullable String treatmentPlan;
 
     private @Nullable String internalNote;
+
+    /** Null unless a Veterinarian decided it. */
+    @Embedded
+    private @Nullable WithoutAnesthesiaConsent withoutAnesthesiaConsent;
 
     /**
      * In the order they were added. Only ever appended to: the database lets the application insert Addenda but never
@@ -190,11 +195,23 @@ public class Visit {
     /**
      * Records that this Service was performed for the Pet, at the price it costs now. Only one {@code addedByHand} can
      * be removed again; any other came with another record, such as a Vaccination. Fails with visit-not-open once the
-     * Visit is completed.
+     * Visit is completed, and with anesthesia-consent-missing when the Service requires anesthesia, unless the Visit
+     * has an Anesthesia Consent in force or goes on without one.
      */
     public ServicePerformed performService(
-            PricedService service, boolean addedByHand, UUID staffMemberId, Instant now) {
+            PricedService service,
+            boolean anesthesiaConsentInForce,
+            boolean addedByHand,
+            UUID staffMemberId,
+            Instant now) {
         requireOpen();
+        if (service.requiresAnesthesia() && !anesthesiaConsentInForce && withoutAnesthesiaConsent == null) {
+            throw new DomainException(
+                    "anesthesia-consent-missing",
+                    HttpStatus.CONFLICT,
+                    "The Service " + service.serviceId() + " requires anesthesia, and the Visit " + id
+                            + " has no Anesthesia Consent");
+        }
         return new ServicePerformed(id, service, addedByHand, staffMemberId, now);
     }
 
@@ -252,6 +269,29 @@ public class Visit {
                     "An Anesthesia Consent is recorded after it was signed, not before");
         }
         return new AnesthesiaConsent(id, signerName, signedAt, photoKey, staffMemberId, now);
+    }
+
+    /**
+     * Records the decision of this Veterinarian that the Visit goes on without an Anesthesia Consent, for this reason.
+     * Fails with visit-not-open once the Visit is completed, with already-going-on-without-anesthesia-consent when it
+     * was decided before, and with anesthesia-consent-in-force when the Visit has one.
+     */
+    public void goOnWithoutAnesthesiaConsent(
+            boolean anesthesiaConsentInForce, String reason, UUID decidedBy, Instant now) {
+        requireOpen();
+        if (withoutAnesthesiaConsent != null) {
+            throw new DomainException(
+                    "already-going-on-without-anesthesia-consent",
+                    HttpStatus.CONFLICT,
+                    "It was decided already that the Visit " + id + " goes on without an Anesthesia Consent");
+        }
+        if (anesthesiaConsentInForce) {
+            throw new DomainException(
+                    "anesthesia-consent-in-force",
+                    HttpStatus.CONFLICT,
+                    "The Visit " + id + " has an Anesthesia Consent, so it does not go on without one");
+        }
+        withoutAnesthesiaConsent = new WithoutAnesthesiaConsent(decidedBy, reason, now);
     }
 
     /**
@@ -353,6 +393,11 @@ public class Visit {
 
     public MedicalRecord medicalRecord() {
         return new MedicalRecord(symptoms, diagnosis, treatmentPlan, internalNote);
+    }
+
+    /** The decision that the Visit goes on without an Anesthesia Consent; empty unless a Veterinarian made it. */
+    public Optional<WithoutAnesthesiaConsent> withoutAnesthesiaConsent() {
+        return Optional.ofNullable(withoutAnesthesiaConsent);
     }
 
     /** The Addenda of the locked Medical Record, in the order they were added. */

@@ -11,7 +11,9 @@ import vn.phsms.visits.service.NamedVisit;
  * A Visit as staff see it, with its Medical Record and the current names of its Clinic, Customer, Pet and Veterinarian.
  * {@code appointmentId} is null for a walk-in and an Emergency Visit. {@code customerName} is null for a Customer who
  * signed up in the app and has not given it yet. {@code weightKg} is null until it is recorded; recording it sends back
- * the {@code version} it is based on, as writing the Medical Record does.
+ * the {@code version} it is based on, as writing the Medical Record does. {@code withoutAnesthesiaConsent} is null
+ * unless a Veterinarian decided that the Visit goes on without an Anesthesia Consent; it stays when one is recorded
+ * afterwards.
  */
 public record VisitResponse(
         UUID id,
@@ -30,7 +32,12 @@ public record VisitResponse(
         Instant startedAt,
         @Nullable Instant completedAt,
         MedicalRecordResponse medicalRecord,
+        @Nullable WithoutAnesthesiaConsentResponse withoutAnesthesiaConsent,
         long version) {
+
+    /** Which Veterinarian decided it, with their current username, when and why. */
+    public record WithoutAnesthesiaConsentResponse(
+            UUID decidedBy, String decidedByUsername, Instant decidedAt, String reason) {}
 
     public static VisitResponse of(NamedVisit named) {
         var visit = named.visit();
@@ -51,6 +58,13 @@ public record VisitResponse(
                 visit.startedAt(),
                 visit.completedAt().orElse(null),
                 MedicalRecordResponse.of(named),
+                visit.withoutAnesthesiaConsent()
+                        .map(decision -> new WithoutAnesthesiaConsentResponse(
+                                decision.decidedBy(),
+                                named.usernameOf(decision.decidedBy()),
+                                decision.decidedAt(),
+                                decision.reason()))
+                        .orElse(null),
                 visit.savedVersion());
     }
 }

@@ -51,7 +51,17 @@ public final class VisitsApi {
 
     /** Starts a walk-in Visit and returns its id, failing the test if it is refused. */
     public static UUID startVisit(RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId) {
-        return requestStartVisit(staffMember, clinicId, petId, veterinarianId, false)
+        return startVisit(staffMember, clinicId, petId, veterinarianId, false);
+    }
+
+    /** Starts an Emergency Visit and returns its id, failing the test if it is refused. */
+    static UUID startEmergencyVisit(RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId) {
+        return startVisit(staffMember, clinicId, petId, veterinarianId, true);
+    }
+
+    private static UUID startVisit(
+            RestTestClient staffMember, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        return requestStartVisit(staffMember, clinicId, petId, veterinarianId, emergency)
                 .expectStatus()
                 .isCreated()
                 .returnResult(Identified.class)
@@ -318,6 +328,27 @@ public final class VisitsApi {
 
     static ResponseSpec requestAnesthesiaConsents(RestTestClient staffMember, UUID visitId) {
         return staffMember.get().uri(ANESTHESIA_CONSENTS, visitId).exchange();
+    }
+
+    static ResponseSpec requestGoOnWithoutAnesthesiaConsent(RestTestClient staffMember, UUID visitId, String reason) {
+        return requestGoOnWithoutAnesthesiaConsent(staffMember, visitId, Map.of("reason", reason));
+    }
+
+    static ResponseSpec requestGoOnWithoutAnesthesiaConsent(
+            RestTestClient staffMember, UUID visitId, Map<String, Object> decision) {
+        return staffMember
+                .post()
+                .uri(VISIT + "/go-on-without-anesthesia-consent", visitId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(decision)
+                .exchange();
+    }
+
+    /** Decides that an open Visit goes on without an Anesthesia Consent, failing the test if it is refused. */
+    public static void goOnWithoutAnesthesiaConsent(RestTestClient veterinarian, UUID visitId, String reason) {
+        requestGoOnWithoutAnesthesiaConsent(veterinarian, visitId, reason)
+                .expectStatus()
+                .isOk();
     }
 
     static ResponseSpec requestOwnPetVaccinations(RestTestClient customer, UUID petId) {

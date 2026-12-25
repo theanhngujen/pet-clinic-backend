@@ -12,6 +12,9 @@ public interface AnesthesiaConsentRepository extends JpaRepository<AnesthesiaCon
     /** The Anesthesia Consent in force for this Visit, if any. */
     Optional<AnesthesiaConsent> findByVisitIdAndReplacedAtIsNull(UUID visitId);
 
+    /** Whether this Visit has an Anesthesia Consent in force. */
+    boolean existsByVisitIdAndReplacedAtIsNull(UUID visitId);
+
     /** The Anesthesia Consents of this Visit: the one in force, then those it replaced, latest replaced first. */
     @Query("""
             select consent from AnesthesiaConsent consent

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
 import vn.phsms.visits.dto.AddAddendumRequest;
+import vn.phsms.visits.dto.GoOnWithoutAnesthesiaConsentRequest;
 import vn.phsms.visits.dto.RecordWeightRequest;
 import vn.phsms.visits.dto.VisitResponse;
 import vn.phsms.visits.dto.WriteMedicalRecordRequest;
@@ -44,6 +45,17 @@ class VisitController {
     VisitResponse writeMedicalRecord(@PathVariable UUID id, @Valid @RequestBody WriteMedicalRecordRequest request) {
         return VisitResponse.of(
                 visits.writeMedicalRecord(currentActor.get(), id, request.medicalRecord(), request.version()));
+    }
+
+    /**
+     * Allowed once to any Veterinarian of the Clinic until the Visit is completed, while it has no Anesthesia Consent.
+     * Services that require anesthesia are accepted from then on.
+     */
+    @PostMapping("/go-on-without-anesthesia-consent")
+    @PreAuthorize("hasRole('VETERINARIAN')")
+    VisitResponse goOnWithoutAnesthesiaConsent(
+            @PathVariable UUID id, @Valid @RequestBody GoOnWithoutAnesthesiaConsentRequest request) {
+        return VisitResponse.of(visits.goOnWithoutAnesthesiaConsent(currentActor.get(), id, request.reason()));
     }
 
     /** Allowed to any Veterinarian of the Clinic once the Visit is completed. Answers the Visit with every Addendum. */
