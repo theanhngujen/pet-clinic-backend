@@ -187,12 +187,14 @@ public class Visit {
     }
 
     /**
-     * Records that this Service was performed for the Pet, at the price it costs now. Fails with visit-not-open once
-     * the Visit is completed.
+     * Records that this Service was performed for the Pet, at the price it costs now. Only one {@code addedByHand} can
+     * be removed again; any other came with another record, such as a Vaccination. Fails with visit-not-open once the
+     * Visit is completed.
      */
-    public ServicePerformed performService(PricedService service, UUID staffMemberId, Instant now) {
+    public ServicePerformed performService(
+            PricedService service, boolean addedByHand, UUID staffMemberId, Instant now) {
         requireOpen();
-        return new ServicePerformed(id, service, staffMemberId, now);
+        return new ServicePerformed(id, service, addedByHand, staffMemberId, now);
     }
 
     /**
@@ -254,6 +256,16 @@ public class Visit {
         requireOpen();
         requireAtThisVisit(performed);
         performed.overridePrice(price, reason, veterinarianId, expectedVersion);
+    }
+
+    /**
+     * Removes a Service performed at this Visit, which was added by mistake or not done after all. Fails with
+     * visit-not-open once the Visit is completed, and with service-not-added-by-hand when it came with another record.
+     */
+    public void removeService(ServicePerformed performed, UUID staffMemberId, Instant now) {
+        requireOpen();
+        requireAtThisVisit(performed);
+        performed.remove(staffMemberId, now);
     }
 
     private void requireAtThisVisit(ServicePerformed performed) {

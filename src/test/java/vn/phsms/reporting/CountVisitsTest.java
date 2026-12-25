@@ -11,6 +11,7 @@ import static vn.phsms.reporting.ReportsApi.requestVisitCounts;
 import static vn.phsms.visits.VisitsApi.addService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
+import static vn.phsms.visits.VisitsApi.removeService;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Instant;
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import vn.phsms.support.ApiTest;
 
@@ -96,6 +98,25 @@ class CountVisitsTest extends ApiTest {
     }
 
     @Test
+    void service_removed_from_a_visit_counts_in_no_service_category() {
+        // given
+        var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
+        var groomedOnly = visitWithServicesOf(clinicId, grooming);
+        removeAService(customerServiceStaff, groomedOnly, treatment);
+        var nothingDone = visitWithServicesOf(clinicId);
+        removeAService(customerServiceStaff, nothingDone, treatment);
+
+        // when
+        var response = requestVisitCounts(asFirstAdmin(), "2026-06-01", "2026-06-01");
+
+        // then
+        assertThat(countsOf(List.of(clinicId), response))
+                .containsExactly(
+                        new VisitCount(clinicId, clinicName, grooming, groomingName, 1),
+                        new VisitCount(clinicId, clinicName, null, null, 1));
+    }
+
+    @Test
     void visits_of_each_clinic_are_counted_apart() {
         // given
         var anotherClinicName = uniqueClinicName();
@@ -160,6 +181,16 @@ class CountVisitsTest extends ApiTest {
                     createService(asFirstAdmin(), service).id());
         }
         return visitId;
+    }
+
+    /** Adds a new Service of this Service Category to an open Visit and removes it again. */
+    private void removeAService(RestTestClient customerServiceStaff, UUID visitId, UUID serviceCategoryId) {
+        var service = fixedPriceService(serviceCategoryId, uniqueServiceName(), 150_000);
+        var performed = addService(
+                customerServiceStaff,
+                visitId,
+                createService(asFirstAdmin(), service).id());
+        removeService(customerServiceStaff, visitId, performed.id());
     }
 
     /**

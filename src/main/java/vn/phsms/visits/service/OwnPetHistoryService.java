@@ -47,8 +47,9 @@ public class OwnPetHistoryService {
     public List<PastVisit> pastVisits(UUID customerAccountId, UUID petId) {
         customers.requireOwnPet(customerAccountId, petId);
         var completed = visits.findByPetIdAndStateOrderByStartedAtDescIdDesc(petId, VisitState.COMPLETED);
-        var servicesByVisit = servicesPerformed.findByVisitIdInOrderByAddedAtAscIdAsc(visitIds(completed)).stream()
-                .collect(groupingBy(ServicePerformed::visitId));
+        var servicesByVisit =
+                servicesPerformed.findByVisitIdInAndRemovedAtIsNullOrderByAddedAtAscIdAsc(visitIds(completed)).stream()
+                        .collect(groupingBy(ServicePerformed::visitId));
         var clinicNames = clinics.clinicNames(clinicIds(completed));
         return completed.stream()
                 .map(visit -> new PastVisit(

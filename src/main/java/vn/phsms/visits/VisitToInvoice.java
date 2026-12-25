@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What the Invoice of a completed Visit charges, at the prices the Visit recorded, each list in the order it was
- * recorded. A completed Visit takes no more of either, so it never changes.
+ * recorded. A completed Visit takes no more of either and loses none, so it never changes.
  */
 public record VisitToInvoice(
         UUID clinicId,

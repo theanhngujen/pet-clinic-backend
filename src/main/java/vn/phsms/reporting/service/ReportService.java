@@ -69,8 +69,8 @@ public class ReportService {
 
     /**
      * How many Visits, open or completed, started at every Clinic in these dates, by the Service Categories of their
-     * Services performed: a walk-in has no other. A Service counts in the category it has now, also for past Visits.
-     * Visits without a Service come last for their Clinic.
+     * Services performed: a walk-in has no other. One removed from its Visit does not count. A Service counts in the
+     * category it has now, also for past Visits. Visits without a Service come last for their Clinic.
      */
     public List<VisitCountResponse> visitCounts(LocalDate from, LocalDate to) {
         requireInOrder(from, to);
@@ -80,7 +80,8 @@ public class ReportService {
                        count(distinct visit.id) as visits
                 from visits.visit
                 join clinics.clinic on clinic.id = visit.clinic_id
-                left join visits.service_performed performed on performed.visit_id = visit.id
+                left join visits.service_performed performed
+                  on performed.visit_id = visit.id and performed.removed_at is null
                 left join catalog.service on service.id = performed.service_id
                 left join catalog.service_category category on category.id = service.service_category_id
                 where visit.started_at >= :start and visit.started_at < :end

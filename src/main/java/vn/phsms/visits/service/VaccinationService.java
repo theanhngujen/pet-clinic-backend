@@ -48,9 +48,9 @@ public class VaccinationService {
 
     /**
      * Records a Vaccination at an open Visit of this Veterinarian's Clinic, and adds the Service of the Vaccine to the
-     * Visit as {@link ServicePerformedService#add} does, failing as it does. Without a {@code nextDueDate} the Vaccine
-     * suggests it. Fails with vaccine-not-found, vaccine-deactivated, vaccine-for-other-species when the Vaccine is not
-     * for the species of the Pet, and with next-due-date-not-after-vaccination.
+     * Visit as {@link ServicePerformedService#addForRecord} does, failing as it does. Without a {@code nextDueDate} the
+     * Vaccine suggests it. Fails with vaccine-not-found, vaccine-deactivated, vaccine-for-other-species when the
+     * Vaccine is not for the species of the Pet, and with next-due-date-not-after-vaccination.
      */
     @Transactional
     public VaccinationAtClinic vaccinate(
@@ -60,7 +60,7 @@ public class VaccinationService {
         var petSpecies = customers.petSpecies(visit.petId());
         var vaccination = vaccinations.saveAndFlush(
                 visit.vaccinate(vaccine, petSpecies, nextDueDate, veterinarian.id(), clock.instant()));
-        servicesPerformed.add(veterinarian, visitId, vaccine.serviceId());
+        servicesPerformed.addForRecord(veterinarian, visitId, vaccine.serviceId());
         log.info("Veterinarian {} gave Vaccine {} at Visit {}", veterinarian.id(), vaccineId, visitId);
         var clinicName = clinics.clinicNames(List.of(visit.clinicId())).get(visit.clinicId());
         return new VaccinationAtClinic(vaccination, visit.clinicId(), clinicName, false);
