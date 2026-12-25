@@ -100,10 +100,11 @@ public class CustomersFacade {
 
     /**
      * Records the Microchip this Veterinarian implanted now in this Pet at this Visit of this Clinic, in the caller's
-     * transaction. The caller checks the Visit. One the Pet has already is replaced for this reason, and its number is
-     * kept. Fails with invalid-microchip-number unless it has exactly 15 digits, with pet-not-found, with
-     * pet-not-active when the Pet is deceased or no longer owned, with pet-already-has-microchip when the Pet has this
-     * number, with replacement-reason-required when it has another one and no reason is given, with
+     * transaction. The caller checks the Visit. One with another number is replaced for this reason, and its number is
+     * kept. One with this number that staff recorded without a Visit becomes the implant. Fails with
+     * invalid-microchip-number unless it has exactly 15 digits, with pet-not-found, with pet-not-active when the Pet is
+     * deceased or no longer owned, with pet-already-has-microchip when a Visit implanted this number in the Pet
+     * already, with replacement-reason-required when the Pet has another number and no reason is given, with
      * concurrent-modification when another change of the Pet came first, and with duplicate-microchip when another
      * active Pet has the number.
      */

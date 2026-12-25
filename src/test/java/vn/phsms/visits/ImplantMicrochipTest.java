@@ -2,8 +2,10 @@ package vn.phsms.visits;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.customers.MicrochipsApi.recordMicrochip;
+import static vn.phsms.customers.MicrochipsApi.requestPetsWithMicrochip;
 import static vn.phsms.customers.PetsApi.requestMarkPet;
 import static vn.phsms.visits.VisitsApi.completeVisit;
+import static vn.phsms.visits.VisitsApi.implantMicrochip;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestImplantMicrochip;
 import static vn.phsms.visits.VisitsApi.startVisit;
@@ -46,6 +48,22 @@ class ImplantMicrochipTest extends WithVisitForImplant {
                 .jsonPath("$.microchip.clinicId")
                 .isEqualTo(clinicId.toString())
                 .jsonPath("$.microchip.clinicName")
+                .isEqualTo(clinicName);
+    }
+
+    @Test
+    void pet_found_by_the_number_of_its_implant_shows_the_visit_and_clinic_of_the_implant() {
+        // given
+        implantMicrochip(veterinarian, visitId, number);
+
+        // when
+        var response = requestPetsWithMicrochip(customerServiceStaff, number);
+
+        // then
+        expectRecords(response, petId)
+                .jsonPath("$[0].microchip.visitId")
+                .isEqualTo(visitId.toString())
+                .jsonPath("$[0].microchip.clinicName")
                 .isEqualTo(clinicName);
     }
 

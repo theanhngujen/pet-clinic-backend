@@ -71,7 +71,7 @@ public final class MicrochipsApi {
     }
 
     /** Searches the Pets by the number of the Microchip they carry now. */
-    static ResponseSpec requestPetsWithMicrochip(RestTestClient client, String number) {
+    public static ResponseSpec requestPetsWithMicrochip(RestTestClient client, String number) {
         return client.get()
                 .uri(uri -> uri.path(PETS).queryParam("microchipNumber", number).build())
                 .exchange();

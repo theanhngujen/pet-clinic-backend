@@ -1,5 +1,8 @@
 package vn.phsms.customers;
 
+import static vn.phsms.catalog.CatalogApi.chooseServiceOfMicrochipImplants;
+import static vn.phsms.clinics.ClinicsApi.createClinic;
+import static vn.phsms.clinics.ClinicsApi.uniqueClinicName;
 import static vn.phsms.customers.MicrochipsApi.requestRecordMicrochip;
 import static vn.phsms.customers.MicrochipsApi.uniqueMicrochipNumber;
 import static vn.phsms.customers.PetPhotosApi.givePhoto;
@@ -10,6 +13,8 @@ import static vn.phsms.customers.PetsApi.requestOwnPets;
 import static vn.phsms.customers.PetsApi.requestPet;
 import static vn.phsms.customers.PetsApi.versionOf;
 import static vn.phsms.support.StoredPhotos.photoOf;
+import static vn.phsms.visits.VisitsApi.requestImplantMicrochip;
+import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.util.Map;
 import java.util.UUID;
@@ -45,6 +50,36 @@ class SeeMicrochipOfOwnPetTest extends ApiTest {
         // then
         expectRecords(pets, petId).jsonPath("$[0].microchip.number").isEqualTo(number);
         pet.expectStatus().isOk().expectBody().jsonPath("$.microchip.number").isEqualTo(number);
+    }
+
+    @Test
+    void customer_sees_among_their_pets_where_and_when_a_microchip_was_implanted_at_a_visit() {
+        // given
+        var admin = asFirstAdmin();
+        chooseServiceOfMicrochipImplants(admin, createUniqueService(350_000));
+        var clinicName = uniqueClinicName();
+        var clinicId = createClinic(admin, clinicName).id();
+        var assigned = createStaffMember("VETERINARIAN", clinicId);
+        var visitId = startVisit(asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId), clinicId, petId, assigned.id());
+        var implanted = uniqueMicrochipNumber();
+        requestImplantMicrochip(
+                        signedIn(signIn(assigned.username(), assigned.password())),
+                        visitId,
+                        Map.of("number", implanted, "replacementReason", "The scanner no longer reads it"))
+                .expectStatus()
+                .isCreated();
+
+        // when
+        var response = requestOwnPets(customer);
+
+        // then
+        expectRecords(response, petId)
+                .jsonPath("$[0].microchip.number")
+                .isEqualTo(implanted)
+                .jsonPath("$[0].microchip.implantedOn")
+                .isEqualTo("2026-06-01")
+                .jsonPath("$[0].microchip.clinicName")
+                .isEqualTo(clinicName);
     }
 
     @Test

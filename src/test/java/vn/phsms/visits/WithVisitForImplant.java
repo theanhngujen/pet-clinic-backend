@@ -50,7 +50,12 @@ abstract class WithVisitForImplant extends ApiTest {
 
     /** The Pet as staff read it, failing the test if they cannot. */
     protected BodyContentSpec pet() {
-        return requestPet(customerServiceStaff, petId).expectStatus().isOk().expectBody();
+        return pet(customerServiceStaff);
+    }
+
+    /** The Pet as this staff member reads it, failing the test if they cannot. */
+    protected BodyContentSpec pet(RestTestClient staffMember) {
+        return requestPet(staffMember, petId).expectStatus().isOk().expectBody();
     }
 
     /** Fails the test unless the Pet has no Microchip on record and the Visit no Service. */

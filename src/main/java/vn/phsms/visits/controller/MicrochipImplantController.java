@@ -30,11 +30,13 @@ class MicrochipImplantController {
 
     /**
      * Allowed to any Veterinarian of the Clinic until the Visit is completed. The Visit charges the Service an Admin
-     * chose for implants, so it needs what adding that Service needs, such as the weight for one priced by Weight
-     * Tiers. Refused with visit-not-found, with visit-not-open, with invalid-microchip-number, with pet-not-active,
-     * with pet-already-has-microchip when the Pet has this number, with replacement-reason-required when it has another
-     * one, with duplicate-microchip while another active Pet has the number, with concurrent-modification when another
-     * change of the Pet came first, with microchip-implant-service-not-chosen, and with service-deactivated.
+     * chose for implants. A Microchip staff recorded with this number, without a Visit, becomes the implant. Refused
+     * with visit-not-found, with visit-not-open, with invalid-microchip-number, with pet-not-active, with
+     * pet-already-has-microchip when a Visit implanted this number in the Pet already, with replacement-reason-required
+     * when the Pet has another number, with duplicate-microchip while another active Pet has the number, with
+     * concurrent-modification when another change of the Pet came first, with microchip-implant-service-not-chosen, and
+     * as adding that Service by hand is: with service-deactivated, with weight-not-recorded, and with
+     * anesthesia-consent-missing.
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

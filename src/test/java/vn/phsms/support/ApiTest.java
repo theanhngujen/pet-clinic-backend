@@ -310,11 +310,7 @@ public abstract class ApiTest {
     protected UUID unpaidInvoice(UUID clinicId, long total) {
         var customerServiceStaff = asNewStaffMember("CUSTOMER_SERVICE_STAFF", clinicId);
         var visitId = startWalkInVisitOfNewPet(customerServiceStaff, clinicId);
-        var service = fixedPriceService(createUniqueServiceCategory(), uniqueServiceName(), total);
-        addService(
-                customerServiceStaff,
-                visitId,
-                createService(asFirstAdmin(), service).id());
+        addService(customerServiceStaff, visitId, createUniqueService(total));
         recordWeight(customerServiceStaff, visitId, 4.35);
         completeVisit(customerServiceStaff, visitId);
         return awaitInvoiceOfVisit(customerServiceStaff, visitId).id();

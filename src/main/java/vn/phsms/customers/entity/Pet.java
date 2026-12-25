@@ -102,7 +102,7 @@ public class Pet {
             throw new DomainException(
                     "pet-already-has-microchip",
                     HttpStatus.CONFLICT,
-                    "The Pet " + id + " has a Microchip already; correct its number instead");
+                    "The Pet " + id + " has a Microchip already; correct its number or implant another");
         }
         if (implantedOn != null && implantedOn.isAfter(today)) {
             throw new DomainException(
@@ -115,9 +115,10 @@ public class Pet {
 
     /**
      * Records the Microchip this Veterinarian implanted now at this Visit of this Clinic, and returns the number of the
-     * one it replaces, with why it does; empty when the Pet had none, and then the reason is not kept. Fails with
-     * pet-not-active, with pet-already-has-microchip when the Pet has this number already, and with
-     * replacement-reason-required when it has another one and the reason is left out or blank.
+     * one it replaces, with why it does. Empty, and the reason is not kept, when the Pet had none, or had this one as
+     * implanted elsewhere, since staff recorded it before the implant. Fails with pet-not-active, with
+     * pet-already-has-microchip when it was implanted at a Visit with this number already, and with
+     * replacement-reason-required when the Pet has another number and the reason is left out or blank.
      */
     public Optional<EarlierMicrochipNumber> implantMicrochip(
             MicrochipNumber number,
@@ -128,19 +129,22 @@ public class Pet {
             Instant now) {
         requireActive();
         var earlierNumber = Optional.ofNullable(microchip)
-                .map(replaced -> replacedByImplant(replaced, number, replacementReason, veterinarianId, now));
+                .flatMap(current -> replacedByImplant(current, number, replacementReason, veterinarianId, now));
         this.microchip =
                 Microchip.implantedAtVisit(number, LocalDate.ofInstant(now, ClinicTime.ZONE), visitId, clinicId);
         return earlierNumber;
     }
 
-    private EarlierMicrochipNumber replacedByImplant(
-            Microchip replaced, MicrochipNumber number, @Nullable String reason, UUID veterinarianId, Instant now) {
-        if (replaced.number().equals(number)) {
-            throw new DomainException(
-                    "pet-already-has-microchip",
-                    HttpStatus.CONFLICT,
-                    "The Pet " + id + " has the Microchip with this number already");
+    private Optional<EarlierMicrochipNumber> replacedByImplant(
+            Microchip current, MicrochipNumber number, @Nullable String reason, UUID veterinarianId, Instant now) {
+        if (current.number().equals(number)) {
+            if (current.visitId().isPresent()) {
+                throw new DomainException(
+                        "pet-already-has-microchip",
+                        HttpStatus.CONFLICT,
+                        "The Microchip with this number was implanted in the Pet " + id + " at a Visit already");
+            }
+            return Optional.empty();
         }
         var given = OptionalText.strippedOrNull(reason);
         if (given == null) {
@@ -149,7 +153,7 @@ public class Pet {
                     HttpStatus.CONFLICT,
                     "The Pet " + id + " has a Microchip already, so the implant needs the reason it replaces it");
         }
-        return new EarlierMicrochipNumber(id, replaced.number(), veterinarianId, given, now);
+        return Optional.of(new EarlierMicrochipNumber(id, current.number(), veterinarianId, given, now));
     }
 
     /**
