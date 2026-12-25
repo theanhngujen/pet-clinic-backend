@@ -89,6 +89,7 @@ Refs #14
 ### Tests
 
 - Test through the REST API against PostgreSQL and object storage (MinIO) in Testcontainers. Fake only PayOS, the Firebase token verifier, the push sender, and the clock.
+- A migration that computes values for records that exist already, such as one with an `update`, is the exception: every other test migrates an empty database, so none shows what it does to them. Test it on a database of its own with `DatabaseBeforeMigration`, as `KeepServicesOfEarlierVaccinationsTest` does. A new column with a constant default needs no such test.
 - Every fake of an external service starts each call with `ExternalCall.refuseInsideTransaction()`. A service that tests run for real has no fake, so its class in the application does it, as `PhotoStorage.contains` does.
 - Name test classes after a behaviour, for example `BookAppointmentTest`.
 - Name test methods as snake_case sentences in glossary terms, for example `refuses_appointment_when_time_slot_is_full`.

@@ -27,11 +27,6 @@ import static vn.phsms.visits.VisitsApi.writeMedicalRecord;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
@@ -62,10 +57,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
-import org.testcontainers.DockerClientFactory;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
 import vn.phsms.support.fakes.FakePayOs;
 import vn.phsms.support.fakes.FakePushSender;
@@ -91,9 +84,6 @@ public abstract class ApiTest {
     /** A path no endpoint answers. */
     protected static final String UNKNOWN_ROUTE = "/api/v1/no-such-resource";
 
-    private static final String OWNER_PASSWORD = "owner-test-password";
-    private static final String APP_PASSWORD = "app-test-password";
-    private static final String JOBS_PASSWORD = "jobs-test-password";
     private static final String HASH_PEPPER = "hash-pepper-for-tests-only-0123456789";
     private static final String SIGNING_JWK = newSigningJwk();
     /** The key PayOS signs the example webhook of its documentation with. */
@@ -102,37 +92,13 @@ public abstract class ApiTest {
 
     private static final String FIREBASE_SERVICE_ACCOUNT = newFirebaseServiceAccount();
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresImage.NAME)
-            .withDatabaseName("phsms")
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath("deploy/postgres/initdb/01-roles.sh", 0755),
-                    "/docker-entrypoint-initdb.d/01-roles.sh")
-            .withEnv("PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD)
-            .withEnv("PHSMS_DB_APP_PASSWORD", APP_PASSWORD)
-            .withEnv("PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD);
+    private static final PostgreSQLContainer POSTGRES = PhsmsPostgres.newContainer();
 
     private static final MinioStorage STORAGE = new MinioStorage();
 
     static {
         // One of each for each test process; Testcontainers' Ryuk removes them when the JVM exits.
-        connectToDockerOneProcessAtATime();
         Startables.deepStart(POSTGRES, STORAGE).join();
-    }
-
-    /**
-     * Connects Testcontainers to Docker while no other test process does: on Windows, processes that connect at the
-     * same moment may find no Docker environment, which fails every test of the process.
-     */
-    private static void connectToDockerOneProcessAtATime() {
-        try (var channel = FileChannel.open(
-                        Path.of("target", "docker-connection.lock"),
-                        StandardOpenOption.CREATE,
-                        StandardOpenOption.WRITE);
-                var _ = channel.lock()) {
-            DockerClientFactory.instance().client();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot take turns connecting to Docker", e);
-        }
     }
 
     @DynamicPropertySource
@@ -156,16 +122,25 @@ public abstract class ApiTest {
                 "PHSMS_PAYOS_CHECKSUM_KEY", PAYOS_CHECKSUM_KEY,
                 "PHSMS_PAYOS_RETURN_URL", "https://app.example.com/payments"));
         environment.putAll(Map.of(
-                "PHSMS_DB_URL", POSTGRES.getJdbcUrl(),
-                "PHSMS_DB_OWNER_PASSWORD", OWNER_PASSWORD,
-                "PHSMS_DB_APP_PASSWORD", APP_PASSWORD,
-                "PHSMS_DB_JOBS_PASSWORD", JOBS_PASSWORD,
-                "PHSMS_HASH_PEPPER", HASH_PEPPER,
-                "PHSMS_JWT_SIGNING_JWK", SIGNING_JWK,
-                "PHSMS_FIREBASE_PROJECT_ID", "phsms-test",
-                "PHSMS_FIREBASE_SERVICE_ACCOUNT", FIREBASE_SERVICE_ACCOUNT,
+                "PHSMS_DB_URL",
+                POSTGRES.getJdbcUrl(),
+                "PHSMS_DB_OWNER_PASSWORD",
+                PhsmsPostgres.OWNER_PASSWORD,
+                "PHSMS_DB_APP_PASSWORD",
+                PhsmsPostgres.APP_PASSWORD,
+                "PHSMS_DB_JOBS_PASSWORD",
+                PhsmsPostgres.JOBS_PASSWORD,
+                "PHSMS_HASH_PEPPER",
+                HASH_PEPPER,
+                "PHSMS_JWT_SIGNING_JWK",
+                SIGNING_JWK,
+                "PHSMS_FIREBASE_PROJECT_ID",
+                "phsms-test",
+                "PHSMS_FIREBASE_SERVICE_ACCOUNT",
+                FIREBASE_SERVICE_ACCOUNT,
                 // Jobs run only when a test runs them, so none changes the records of another test in the background.
-                "phsms.jobs.initial-delay", "P1D"));
+                "phsms.jobs.initial-delay",
+                "P1D"));
         return environment;
     }
 
