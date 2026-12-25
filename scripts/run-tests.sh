@@ -78,6 +78,9 @@ awk '
     results = 0; print; next
   }
   results { if ($0 !~ /^\[(INFO|ERROR)\] *$/) print; next }
+  # A warning fails the build too (-Werror), but Maven names it only in a line of its own before the error.
+  /^\[WARNING\] .*\.java:\[[0-9]+,[0-9]+\]/ { warnings = warnings $0 "\n"; next }
+  /^\[ERROR\] COMPILATION ERROR/ { print; printf "%s", warnings; warnings = ""; next }
   /^\[ERROR\][[:space:]]+at / || /<<< (FAILURE|ERROR)!/ || /^\[ERROR\] *$/ { next }
   /^\[ERROR\] (To see the full|Re-run Maven|For more information|See |-> \[Help|\[Help)/ { next }
   /^\[ERROR\]|PMD Failure|BUILD (SUCCESS|FAILURE)|Total time/ { if (!seen[$0]++) print }
