@@ -5,12 +5,13 @@
 #   measure-guard.sh 'GoOnWithoutAnesthesiaConsentTest#only_the_first_of_several_decisions_made_at_once_counts' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java \
 #     '/NamedVisit goOnWithoutAnesthesiaConsent/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/'
-# The copy has the changes that are not committed yet, but no file that Git ignores, such as .env.
+# The copy has the changes that are not committed yet, but no file that Git ignores, such as .env. Each run has a copy
+# and a log of its own, so several guards can be measured at once.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if (($# != 3)); then
-  sed -n '2,8s/^# \{0,1\}//p' "$0" >&2
+  sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
   exit 2
 fi
 test=$1 guarded=$2 expression=$3
@@ -42,7 +43,7 @@ fi
 # Every run counts here, so none stops the others.
 sed -i -E "s/@RepeatedTest\(.*\)/@RepeatedTest($runs)/" "$copy/$test_file"
 
-log=target/measure-guard.log
+log=target/measure-guard-${test##*#}.log
 mkdir -p target
 (cd "$copy" && ./mvnw -B test "-Dtest=$test" -Djacoco.skip=true -Dsurefire.forkCount=1 \
   -DargLine=-XX:TieredStopAtLevel=1) >"$log" 2>&1 || true

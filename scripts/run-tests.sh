@@ -2,6 +2,7 @@
 # Runs tests and prints only what failed and the totals; the whole Maven output goes to target/run-tests.log.
 # Usage: run-tests.sh                               every check, as CI runs them (mvnw verify)
 #        run-tests.sh CreatePetTest,EditPetTest     these test classes; Class#method and Remind*Test work too
+# Test classes run on formatted code: Spotless wraps long lines and comments first, and the files it changed are named.
 # CodeConventionsTest always runs with them: it takes seconds and finds a broken convention while the code is fresh.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -60,19 +61,30 @@ for compiled in target/classes/db/migration/*.sql; do
 done
 
 log=target/run-tests.log
+started=target/run-tests.started
 mkdir -p target
+touch "$started"
 if (($#)); then
   tests=$(IFS=,; echo "$*")
   [[ ,$tests, == *,CodeConventionsTest,* ]] || tests+=,CodeConventionsTest
   # Most of the time is the start of the application: compiled lightly and without coverage, it takes less.
-  goal=(test "-Dtest=$tests" -Djacoco.skip=true
+  goal=(spotless:apply test "-Dtest=$tests" -Djacoco.skip=true
     "-DargLine=-XX:TieredStopAtLevel=1 \"-Dcheckout=$dir/target/\"")
 else
   goal=(verify)
+  # On 16 CPUs and 30 GB of memory six test processes take 4 minutes, and the four of pom.xml take 5.
+  if (($(nproc 2>/dev/null || echo 1) >= 16)); then
+    goal+=(-Dsurefire.forkCount=6)
+  fi
 fi
 
 ./mvnw -B "${goal[@]}" >"$log" 2>&1
 status=$?
+
+formatted=$(find src -name '*.java' -newer "$started")
+if (($#)) && [[ -n $formatted ]]; then
+  printf 'Formatted before the tests, so read them again before you edit them:\n%s\n' "$formatted"
+fi
 
 # When the application does not start, every test of the process fails alike: they are counted, and the root cause, which
 # is the last one of the stack trace, is printed once.

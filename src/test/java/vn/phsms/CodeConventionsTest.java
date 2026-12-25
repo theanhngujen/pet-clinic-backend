@@ -88,6 +88,9 @@ class CodeConventionsTest {
 
     private static final Path ACTUAL_ENDPOINT_ACCESS = Path.of("target", "endpoint-access.txt");
 
+    /** The codes each endpoint refuses with. ApiTest finds those it lacks; here are those that cannot be right. */
+    private static final Path LISTED_ENDPOINT_REFUSALS = Path.of("docs", "endpoint-refusals.txt");
+
     /** The controllers whose requests carry no access token, which SecurityConfiguration permits by their path. */
     private static final Set<String> CONTROLLERS_WITHOUT_ACCESS_TOKEN =
             Set.of("StaffSignInController", "CustomerSignInController", "PayOsWebhookController");
@@ -314,6 +317,40 @@ class CodeConventionsTest {
     }
 
     @Test
+    void refusals_listed_in_docs_are_in_order_and_of_existing_endpoints_and_codes() throws IOException {
+        var refusal = Pattern.compile("(\\w+) +(\\S+) +(\\S+)");
+        var endpoints = endpoints()
+                .flatMap(CodeConventionsTest::accessTo)
+                .map(endpoint -> endpoint.httpMethod() + " " + endpoint.path())
+                .collect(Collectors.toSet());
+        var application = javaSourceLines().stream()
+                .filter(line -> line.path().startsWith(Path.of("src", "main")))
+                .map(SourceLine::text)
+                .collect(Collectors.joining("\n"));
+        var listed = Files.readAllLines(LISTED_ENDPOINT_REFUSALS);
+
+        var outdated = listed.stream()
+                .filter(line -> {
+                    var parts = refusal.matcher(line);
+                    return !parts.matches()
+                            || !endpoints.contains(parts.group(1) + " " + parts.group(2))
+                            || !application.contains("\"" + parts.group(3) + "\"");
+                })
+                .toList();
+
+        assertThat(outdated)
+                .as("Remove these lines of " + LISTED_ENDPOINT_REFUSALS + ": no such endpoint or code exists")
+                .isEmpty();
+        assertThat(listed)
+                .as(LISTED_ENDPOINT_REFUSALS + " is in the order of its paths, methods and codes, each line once")
+                .isEqualTo(listed.stream()
+                        .distinct()
+                        .sorted(Comparator.comparing((String line) -> line.split(" +")[1])
+                                .thenComparing(Comparator.naturalOrder()))
+                        .toList());
+    }
+
+    @Test
     void test_methods_are_named_as_snake_case_sentences() {
         methods()
                 .that()
@@ -508,7 +545,7 @@ class CodeConventionsTest {
                 .isEmpty();
     }
 
-    /** Spotless wraps code at 120 columns but leaves comments as they are written. */
+    /** Spotless wraps code and comments, so what is left is a string or a word that it cannot break. */
     @Test
     void source_lines_fit_in_120_columns() throws IOException {
         var maxColumns = 120;
@@ -519,7 +556,7 @@ class CodeConventionsTest {
                 .toList();
 
         assertThat(longLines)
-                .as("CONTRIBUTING.md › Formatting: wrap these lines at 120 columns")
+                .as("CONTRIBUTING.md › Formatting: run spotless:apply, then shorten by hand the lines it leaves")
                 .isEmpty();
     }
 

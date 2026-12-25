@@ -42,6 +42,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -149,6 +150,7 @@ public abstract class ApiTest {
     protected FakeFirebaseTokenVerifier firebaseTokenVerifier;
     protected FakePushSender pushSender;
     private ScheduledTaskHolder scheduledTasks;
+    private UnlistedRefusals unlistedRefusals;
 
     /** Takes the client and the fakes from the application context and puts every fake back in its initial state. */
     @BeforeEach
@@ -158,17 +160,30 @@ public abstract class ApiTest {
             @Autowired FakePayOs payOs,
             @Autowired FakeFirebaseTokenVerifier firebaseTokenVerifier,
             @Autowired FakePushSender pushSender,
-            @Autowired ScheduledTaskHolder scheduledTasks) {
+            @Autowired ScheduledTaskHolder scheduledTasks,
+            @Autowired UnlistedRefusals unlistedRefusals) {
         this.api = api;
         this.clock = clock;
         this.payOs = payOs;
         this.firebaseTokenVerifier = firebaseTokenVerifier;
         this.pushSender = pushSender;
         this.scheduledTasks = scheduledTasks;
+        this.unlistedRefusals = unlistedRefusals;
         clock.set(DEFAULT_NOW);
         payOs.reset();
         firebaseTokenVerifier.reset();
         pushSender.reset();
+    }
+
+    /**
+     * Fails the test when an endpoint refused a request with a code docs/endpoint-refusals.txt does not list for it.
+     */
+    @AfterEach
+    void expectOnlyListedRefusals() {
+        assertThat(unlistedRefusals.take())
+                .as("CONTRIBUTING.md › Java: when these refusals are meant, add their lines to "
+                        + UnlistedRefusals.LISTED_REFUSALS + ", in the order of their paths")
+                .isEmpty();
     }
 
     /**
