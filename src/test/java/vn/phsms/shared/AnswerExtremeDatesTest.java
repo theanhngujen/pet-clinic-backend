@@ -63,7 +63,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import vn.phsms.support.ApiTest;
 
 /**
@@ -230,14 +229,7 @@ class AnswerExtremeDatesTest extends ApiTest {
 
     /** The endpoints of the API, such as {@code GET /api/v1/clinics}, with a date in their parameters or body. */
     private Set<String> documentedEndpointsTakingADate() {
-        var documentation = JsonMapper.shared()
-                .readTree(api.get()
-                        .uri("/v3/api-docs")
-                        .exchange()
-                        .expectStatus()
-                        .isOk()
-                        .returnResult(String.class)
-                        .getResponseBody());
+        var documentation = documentation();
         var endpoints = new TreeSet<String>();
         for (var path : documentation.get("paths").properties()) {
             if (!path.getKey().startsWith("/api/v1/")) {

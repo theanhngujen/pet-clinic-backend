@@ -24,7 +24,7 @@ class CurrentStaffMemberController {
     /** The signed-in staff member: their role, and their Clinic when they have one. */
     @GetMapping("/me")
     @PreAuthorize("hasAnyRole('ADMIN', 'VETERINARIAN', 'CUSTOMER_SERVICE_STAFF')")
-    StaffMemberResponse currentStaffMember() {
+    StaffMemberResponse get() {
         return staff.findById(currentActor.get().id())
                 .map(StaffMemberResponse::of)
                 .orElseThrow(() ->

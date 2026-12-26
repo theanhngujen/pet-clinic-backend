@@ -32,7 +32,7 @@ spring:
       completion-mode: delete
       republish-outstanding-events-on-restart: true
 
-# The OpenAPI document, from which both apps generate their clients.
+# The OpenAPI document, for apps to generate their clients from.
 springdoc:
   model-converters:
     # Documents a field marked with @Nullable as one that may be null.

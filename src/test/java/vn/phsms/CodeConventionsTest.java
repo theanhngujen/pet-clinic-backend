@@ -156,12 +156,15 @@ class CodeConventionsTest {
     @Test
     void no_two_dto_records_share_a_simple_name() {
         var recordsByName = CLASSES.stream()
-                .filter(type -> type.getPackageName().endsWith(".dto") && type.isRecord())
+                .filter(JavaClass::isRecord)
+                .filter(type -> type.getPackageName().endsWith(".dto")
+                        || type.getSimpleName().matches(".+(Request|Response)"))
                 .collect(Collectors.groupingBy(
                         JavaClass::getSimpleName, Collectors.mapping(JavaClass::getName, Collectors.toList())));
 
         assertThat(recordsByName).isNotEmpty();
         assertThat(recordsByName.values())
+                .as("CONTRIBUTING.md › Java: a record nested in a DTO has a name no other DTO has")
                 .allSatisfy(records -> assertThat(records).hasSize(1));
     }
 

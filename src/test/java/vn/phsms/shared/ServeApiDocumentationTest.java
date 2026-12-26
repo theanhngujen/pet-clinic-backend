@@ -26,7 +26,7 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void running_api_serves_its_openapi_documentation() throws IOException {
         // given
-        var documentationPath = "/v3/api-docs";
+        var documentationPath = API_DOCUMENTATION;
 
         // when
         var response = api.get().uri(documentationPath).exchange();
@@ -57,7 +57,7 @@ class ServeApiDocumentationTest extends ApiTest {
         var startsAt = "$.components.schemas." + schema + ".properties.startsAt";
 
         // when
-        var response = api.get().uri("/v3/api-docs").exchange();
+        var response = api.get().uri(API_DOCUMENTATION).exchange();
 
         // then
         response.expectStatus()
@@ -79,7 +79,7 @@ class ServeApiDocumentationTest extends ApiTest {
         var cookie = "$.paths['" + path + "'].post.parameters[0]";
 
         // when
-        var response = api.get().uri("/v3/api-docs").exchange();
+        var response = api.get().uri(API_DOCUMENTATION).exchange();
 
         // then
         response.expectStatus()
@@ -126,6 +126,27 @@ class ServeApiDocumentationTest extends ApiTest {
                 .contains("#/components/schemas/MicrochipResponse", "\"null\"");
     }
 
+    /** An Unpaid Invoice has no payment method yet, while a Refund always has one. */
+    @Test
+    void enum_that_may_be_null_is_documented_with_null_among_its_values() {
+        // given
+        var paymentMethods = "[\"CASH\",\"BANK_TRANSFER\"]";
+        var paymentMethodsOrNull = "[\"CASH\",\"BANK_TRANSFER\",null]";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        assertThat(schemaIn(documentation, "InvoiceResponse")
+                        .at("/properties/paymentMethod/enum")
+                        .toString())
+                .isEqualTo(paymentMethodsOrNull);
+        assertThat(schemaIn(documentation, "RefundResponse")
+                        .at("/properties/method/enum")
+                        .toString())
+                .isEqualTo(paymentMethods);
+    }
+
     @Test
     void field_a_request_may_leave_out_is_not_documented_as_required() {
         // given
@@ -143,18 +164,18 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void lines_of_an_invoice_are_documented_with_what_they_charge() {
         // given
-        var line = "/properties/lines/items/$ref";
+        var typeOfLines = "/properties/lines/items/$ref";
 
         // when
         var documentation = documentation();
 
         // then
         var forStaff = referencedSchema(
-                documentation, schemaIn(documentation, "InvoiceResponse").at(line));
+                documentation, schemaIn(documentation, "InvoiceResponse").at(typeOfLines));
         var forCustomer = referencedSchema(
-                documentation, schemaIn(documentation, "OwnInvoiceResponse").at(line));
+                documentation, schemaIn(documentation, "OwnInvoiceResponse").at(typeOfLines));
         var edited = referencedSchema(
-                documentation, schemaIn(documentation, "EditInvoiceRequest").at(line));
+                documentation, schemaIn(documentation, "EditInvoiceRequest").at(typeOfLines));
         assertThat(requiredFieldsOf(forStaff))
                 .containsExactlyInAnyOrder(
                         "id", "kind", "name", "priceOverrideReason", "quantity", "unitPrice", "amount");
@@ -167,7 +188,7 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void operations_are_named_after_their_controller_and_method() {
         // given
-        var letters = "[a-z][a-zA-Z]+";
+        var nameWithoutNumber = "[a-z][a-zA-Z]+";
 
         // when
         var documentation = documentation();
@@ -181,12 +202,8 @@ class ServeApiDocumentationTest extends ApiTest {
                 .toList();
         assertThat(names)
                 .doesNotHaveDuplicates()
-                .allMatch(name -> name.matches(letters))
-                .contains("customerCreate", "customerFindByPhoneNumber", "ownInvoiceList");
-    }
-
-    private JsonNode documentation() {
-        return bodyOf(api.get().uri("/v3/api-docs").exchange());
+                .allMatch(name -> name.matches(nameWithoutNumber))
+                .contains("currentCustomerGet", "customerCreate", "customerFindByPhoneNumber", "ownInvoiceList");
     }
 
     private JsonNode documentedSchema(String name) {

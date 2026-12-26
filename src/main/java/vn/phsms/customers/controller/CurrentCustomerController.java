@@ -28,7 +28,7 @@ class CurrentCustomerController {
 
     @GetMapping
     @PreAuthorize("hasRole('CUSTOMER')")
-    CustomerResponse currentCustomer() {
+    CustomerResponse get() {
         return ofSignedInCustomer(
                 customers.getByCustomerAccount(currentActor.get().id()));
     }

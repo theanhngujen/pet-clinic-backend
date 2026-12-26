@@ -2,8 +2,10 @@ package vn.phsms.shared.openapi;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import java.time.LocalDateTime;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
@@ -40,6 +42,29 @@ class OpenApiConfiguration {
     @Bean
     OperationCustomizer operationNames() {
         return (operation, handlerMethod) -> operation.operationId(nameOf(handlerMethod));
+    }
+
+    /**
+     * Lists null among the values of an enum that may be null. Springdoc documents only its type as one that may be
+     * null, so the list of values would still refuse it, and the generated clients with it.
+     */
+    @Bean
+    OpenApiCustomizer nullAmongEnumValues() {
+        return openApi -> {
+            for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
+                if (schema.getProperties() != null) {
+                    schema.getProperties().values().forEach(OpenApiConfiguration::addNullToValues);
+                }
+            }
+        };
+    }
+
+    private static void addNullToValues(Schema<?> field) {
+        var values = field.getEnum();
+        var types = field.getTypes();
+        if (values != null && types != null && types.contains("null") && !values.contains(null)) {
+            field.addEnumItemObject(null);
+        }
     }
 
     private static String nameOf(HandlerMethod handlerMethod) {
