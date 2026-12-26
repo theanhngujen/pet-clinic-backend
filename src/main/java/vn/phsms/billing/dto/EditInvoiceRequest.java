@@ -18,7 +18,7 @@ import vn.phsms.visits.VisitToInvoice.DispensedMedicine;
  * {@code version} the client last read. A line that is left out is charged nothing, until an edit brings it back.
  */
 public record EditInvoiceRequest(
-        @NotNull List<@Valid @NotNull Line> lines,
+        @NotNull List<@Valid @NotNull InvoiceLineRequest> lines,
         @Valid @Nullable Discount manualDiscount,
         @NotNull Long version) {
 
@@ -33,7 +33,7 @@ public record EditInvoiceRequest(
     }
 
     /** A line of the Invoice to charge, and its quantity, which is 1 for a Service. */
-    public record Line(
+    public record InvoiceLineRequest(
             @NotNull UUID id,
 
             @NotNull @Positive @Max(DispensedMedicine.MAX_QUANTITY)

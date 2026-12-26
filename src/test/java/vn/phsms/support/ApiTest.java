@@ -59,6 +59,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import vn.phsms.support.fakes.FakeFirebaseTokenVerifier;
 import vn.phsms.support.fakes.FakePayOs;
 import vn.phsms.support.fakes.FakePushSender;
@@ -77,6 +79,8 @@ public abstract class ApiTest {
 
     /** The instant the fake clock starts at in every test: 09:00 in Vietnam on a Monday. */
     protected static final Instant DEFAULT_NOW = Instant.parse("2026-06-01T02:00:00Z");
+
+    protected static final String API_DOCUMENTATION = "/v3/api-docs";
 
     protected static final String FIRST_ADMIN_USERNAME = "first-admin";
     protected static final String FIRST_ADMIN_PASSWORD = "first-admin-test-password";
@@ -405,6 +409,18 @@ public abstract class ApiTest {
      */
     protected String signInCustomer(String phoneNumber) {
         return accessTokenIn(requestCustomerSignIn(firebaseTokenVerifier.issueToken(phoneNumber)));
+    }
+
+    /** The OpenAPI document of the API, which describes its operations and types. */
+    protected JsonNode documentation() {
+        return JsonMapper.shared()
+                .readTree(api.get()
+                        .uri(API_DOCUMENTATION)
+                        .exchange()
+                        .expectStatus()
+                        .isOk()
+                        .returnResult(String.class)
+                        .getResponseBody());
     }
 
     /** Sends a Customer sign-in request with this Firebase ID token and returns its response, whatever it is. */

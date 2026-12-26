@@ -32,6 +32,13 @@ spring:
       completion-mode: delete
       republish-outstanding-events-on-restart: true
 
+# The OpenAPI document, for apps to generate their clients from.
+springdoc:
+  model-converters:
+    # Documents a field marked with @Nullable as one that may be null.
+    java-nullable-property-customizer:
+      enabled: true
+
 phsms:
   security:
     # Keys the hashes of passwords and refresh tokens; at least 32 random characters.

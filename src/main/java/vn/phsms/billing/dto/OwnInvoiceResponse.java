@@ -25,7 +25,7 @@ public record OwnInvoiceResponse(
         UUID petId,
         String petName,
         InvoiceState state,
-        List<Line> lines,
+        List<OwnInvoiceLineResponse> lines,
         long subtotal,
         long discountAmount,
         long total,
@@ -46,7 +46,7 @@ public record OwnInvoiceResponse(
                 invoice.state(),
                 named.lines().stream()
                         .filter(line -> line.quantity() > 0)
-                        .map(Line::of)
+                        .map(OwnInvoiceLineResponse::of)
                         .toList(),
                 invoice.subtotal(),
                 invoice.manualDiscount().map(ManualDiscount::amount).orElse(0L),
@@ -58,10 +58,12 @@ public record OwnInvoiceResponse(
     }
 
     /** A Service performed or a Medicine dispensed at the Visit, with the name it had then. */
-    public record Line(InvoiceLine.Kind kind, String name, int quantity, long unitPrice, long amount) {
+    public record OwnInvoiceLineResponse(
+            InvoiceLine.Kind kind, String name, int quantity, long unitPrice, long amount) {
 
-        private static Line of(InvoiceLine line) {
-            return new Line(line.kind(), line.name(), line.quantity(), line.unitPrice(), line.amount());
+        private static OwnInvoiceLineResponse of(InvoiceLine line) {
+            return new OwnInvoiceLineResponse(
+                    line.kind(), line.name(), line.quantity(), line.unitPrice(), line.amount());
         }
     }
 }

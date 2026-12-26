@@ -28,7 +28,7 @@ public record InvoiceResponse(
         UUID petId,
         String petName,
         InvoiceState state,
-        List<Line> lines,
+        List<InvoiceLineResponse> lines,
         long subtotal,
         @Nullable ManualDiscountResponse manualDiscount,
         long total,
@@ -50,7 +50,7 @@ public record InvoiceResponse(
                 invoice.petId(),
                 named.petName(),
                 invoice.state(),
-                named.lines().stream().map(Line::of).toList(),
+                named.lines().stream().map(InvoiceLineResponse::of).toList(),
                 invoice.subtotal(),
                 invoice.manualDiscount().map(ManualDiscountResponse::of).orElse(null),
                 invoice.total(),
@@ -66,7 +66,7 @@ public record InvoiceResponse(
      * says why a Veterinarian charges another price than the list price; it is null unless they did. A line that an
      * edit took off the Invoice stays here with the quantity zero.
      */
-    public record Line(
+    public record InvoiceLineResponse(
             UUID id,
             InvoiceLine.Kind kind,
             String name,
@@ -75,8 +75,8 @@ public record InvoiceResponse(
             long unitPrice,
             long amount) {
 
-        private static Line of(InvoiceLine line) {
-            return new Line(
+        private static InvoiceLineResponse of(InvoiceLine line) {
+            return new InvoiceLineResponse(
                     line.id(),
                     line.kind(),
                     line.name(),
