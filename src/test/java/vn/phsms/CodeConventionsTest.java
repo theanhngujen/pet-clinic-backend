@@ -152,6 +152,19 @@ class CodeConventionsTest {
                 .check(CLASSES);
     }
 
+    /** The OpenAPI document names a type without its package or enclosing type, and keeps one of each name. */
+    @Test
+    void no_two_dto_records_share_a_simple_name() {
+        var recordsByName = CLASSES.stream()
+                .filter(type -> type.getPackageName().endsWith(".dto") && type.isRecord())
+                .collect(Collectors.groupingBy(
+                        JavaClass::getSimpleName, Collectors.mapping(JavaClass::getName, Collectors.toList())));
+
+        assertThat(recordsByName).isNotEmpty();
+        assertThat(recordsByName.values())
+                .allSatisfy(records -> assertThat(records).hasSize(1));
+    }
+
     /**
      * Spring runs every fixedDelay job on the one thread of the scheduler, and each other run on a thread of its own.
      */

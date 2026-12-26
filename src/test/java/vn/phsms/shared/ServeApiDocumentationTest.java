@@ -3,14 +3,18 @@ package vn.phsms.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.auth.AuthApi.STAFF_REFRESH;
 import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
+import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.phsms.support.ApiTest;
 
@@ -89,5 +93,134 @@ class ServeApiDocumentationTest extends ApiTest {
                 .isEqualTo("string")
                 .jsonPath(cookie + ".schema.properties")
                 .doesNotExist();
+    }
+
+    /** A client generated from the documentation learns from it which values may be missing. */
+    @Test
+    void response_carries_every_field_documented_as_required_also_a_null_one() {
+        // given
+        var customerWithoutName = signedIn(signInCustomer(uniquePhoneNumber()));
+        var documented = documentedSchema("CustomerResponse");
+
+        // when
+        var customer = bodyOf(customerWithoutName.get().uri(CURRENT_CUSTOMER).exchange());
+
+        // then
+        assertThat(requiredFieldsOf(documented)).containsExactlyInAnyOrderElementsOf(customer.propertyNames());
+        assertThat(customer.get("name").isNull()).isTrue();
+        assertThat(typesOf(documented, "name")).containsExactlyInAnyOrder("string", "null");
+        assertThat(typesOf(documented, "phoneNumber")).containsExactly("string");
+    }
+
+    @Test
+    void record_inside_a_response_is_documented_as_null_when_it_may_be_missing() {
+        // given
+        var microchip = "microchip";
+
+        // when
+        var pet = documentedSchema("PetResponse");
+
+        // then
+        assertThat(requiredFieldsOf(pet)).contains(microchip);
+        assertThat(pet.at("/properties/" + microchip + "/oneOf").toString())
+                .contains("#/components/schemas/MicrochipResponse", "\"null\"");
+    }
+
+    @Test
+    void field_a_request_may_leave_out_is_not_documented_as_required() {
+        // given
+        var schema = "EditCustomerDetailsRequest";
+
+        // when
+        var edit = documentedSchema(schema);
+
+        // then
+        assertThat(requiredFieldsOf(edit)).containsExactlyInAnyOrder("name", "version");
+        assertThat(typesOf(edit, "email")).containsExactlyInAnyOrder("string", "null");
+    }
+
+    /** The Invoice as staff see it, as its Customer sees it, and its edit each have lines of their own. */
+    @Test
+    void lines_of_an_invoice_are_documented_with_what_they_charge() {
+        // given
+        var line = "/properties/lines/items/$ref";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        var forStaff = referencedSchema(
+                documentation, schemaIn(documentation, "InvoiceResponse").at(line));
+        var forCustomer = referencedSchema(
+                documentation, schemaIn(documentation, "OwnInvoiceResponse").at(line));
+        var edited = referencedSchema(
+                documentation, schemaIn(documentation, "EditInvoiceRequest").at(line));
+        assertThat(requiredFieldsOf(forStaff))
+                .containsExactlyInAnyOrder(
+                        "id", "kind", "name", "priceOverrideReason", "quantity", "unitPrice", "amount");
+        assertThat(requiredFieldsOf(forCustomer))
+                .containsExactlyInAnyOrder("kind", "name", "quantity", "unitPrice", "amount");
+        assertThat(requiredFieldsOf(edited)).containsExactlyInAnyOrder("id", "quantity");
+    }
+
+    /** Springdoc numbers equal names in the order it finds them, so a new endpoint would rename others. */
+    @Test
+    void operations_are_named_after_their_controller_and_method() {
+        // given
+        var letters = "[a-z][a-zA-Z]+";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        var names = documentation
+                .get("paths")
+                .valueStream()
+                .flatMap(JsonNode::valueStream)
+                .map(operation -> operation.get("operationId").asString())
+                .toList();
+        assertThat(names)
+                .doesNotHaveDuplicates()
+                .allMatch(name -> name.matches(letters))
+                .contains("customerCreate", "customerFindByPhoneNumber", "ownInvoiceList");
+    }
+
+    private JsonNode documentation() {
+        return bodyOf(api.get().uri("/v3/api-docs").exchange());
+    }
+
+    private JsonNode documentedSchema(String name) {
+        return schemaIn(documentation(), name);
+    }
+
+    private static JsonNode bodyOf(ResponseSpec response) {
+        return JsonMapper.shared()
+                .readTree(response.expectStatus()
+                        .isOk()
+                        .expectBody()
+                        .returnResult()
+                        .getResponseBody());
+    }
+
+    private static JsonNode schemaIn(JsonNode documentation, String name) {
+        return documentation.at("/components/schemas/" + name);
+    }
+
+    private static JsonNode referencedSchema(JsonNode documentation, JsonNode reference) {
+        return documentation.at(reference.asString().substring(1));
+    }
+
+    private static List<String> requiredFieldsOf(JsonNode schema) {
+        return textsOf(schema.path("required"));
+    }
+
+    /** The types of the field: one, or several in a list. */
+    private static List<String> typesOf(JsonNode schema, String field) {
+        var type = schema.at("/properties/" + field + "/type");
+        return type.isArray() ? textsOf(type) : List.of(type.asString());
+    }
+
+    private static List<String> textsOf(JsonNode list) {
+        return list.valueStream().map(JsonNode::asString).toList();
     }
 }
