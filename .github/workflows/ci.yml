@@ -61,6 +61,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose --env-file .env.example config --quiet
+      - run: >
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.production.yml config --quiet
       - run: docker compose --env-file .env.example pull --ignore-buildable
       - run: docker compose --env-file .env.example up --wait postgres
       # Exits with the code of the container that creates the bucket.

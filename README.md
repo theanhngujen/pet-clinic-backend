@@ -72,6 +72,24 @@ The apps upload and read photos, of Pets and of signed Anesthesia Consents, dire
 
 Bank transfers go through a payment channel of [PayOS](https://my.payos.vn), set with the `PHSMS_PAYOS_*` variables. PayOS confirms them at `POST /api/v1/payos-webhooks`: register that URL, at the public address of the API, as the webhook of the channel. PayOS has no sandbox, so a link created with real keys takes real money.
 
+## Deploy to Oracle Cloud
+
+One Ubuntu server runs everything: nginx terminates HTTPS, serves the staff web app and passes `/api` to the API, and a second name leads to the photos in MinIO. In Git Bash or another Bash, with Node.js installed, run:
+
+```sh
+bash scripts/deploy-oracle.sh
+```
+
+The wizard leads through the Oracle account, the server, its domain names, Firebase and PayOS, and installs the rest over SSH. It deploys `main` as it is on GitHub. Run it again to change a setting: it keeps what is already in place. The secrets are only in `~/pet-clinic-backend/.env` on the server. Keep a copy of that file somewhere safe: without `PHSMS_HASH_PEPPER`, no staff password works.
+
+To bring the server to the newest `main` of this repository and of the staff web app, use the address the wizard ends with:
+
+```sh
+ssh -i ~/.ssh/phsms_oracle ubuntu@<address> 'bash pet-clinic-backend/deploy/deploy.sh'
+```
+
+[docker-compose.production.yml](docker-compose.production.yml) holds what differs from the local stack, and [deploy/nginx/phsms.conf](deploy/nginx/phsms.conf) the nginx configuration. Nothing backs up the database or the photos yet, so do not enter real data before that exists.
+
 ## Verify
 
 Docker must be running: tests start PostgreSQL and MinIO in Testcontainers.

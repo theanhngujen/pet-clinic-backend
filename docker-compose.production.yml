@@ -1,0 +1,17 @@
+# What a server needs on top of docker-compose.yml. nginx on the server terminates HTTPS and is the only way in.
+# The server's .env names both files in COMPOSE_FILE, so plain `docker compose` commands use them.
+services:
+  api:
+    restart: unless-stopped
+    environment:
+      # Take the scheme and the client's address from nginx, so that Location headers start with https.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # Docker opens published ports past the firewall of the server, so this one stays on the loopback interface.
+    ports: !override
+      - "127.0.0.1:8080:8080"
+
+  postgres:
+    restart: unless-stopped
+
+  minio:
+    restart: unless-stopped
