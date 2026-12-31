@@ -31,7 +31,7 @@ Inside a module, put HTTP controllers in its `controller` package. Mirror the mo
 
 ## Run locally
 
-Install JDK 25 and Docker. Copy `.env.example` to `.env` and replace every value.
+Install JDK 25 and Docker. Copy `.env.example` to `.env` and replace every value. To try the API without Firebase and PayOS, `node scripts/new-env.mjs .env` makes a new `.env` with random values instead; only staff can sign in then.
 
 To run the whole stack (API, PostgreSQL and MinIO) in containers:
 

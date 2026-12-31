@@ -53,8 +53,8 @@ jobs:
           # A pull request is checked out merged into its base, which is the first parent.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
 
-  # Catches a broken docker-compose.yml, a variable missing from .env.example, a pulled-down image, or a PostgreSQL or
-  # MinIO that does not get ready. The image job builds the API's own image.
+  # Catches a broken docker-compose.yml, a variable missing from .env.example, a pulled-down image, or a PostgreSQL,
+  # MinIO or API that does not get ready. Only here does the API run in its own image, as it does on a server.
   compose:
     name: Compose config + images
     runs-on: ubuntu-latest
@@ -64,9 +64,11 @@ jobs:
       - run: >
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.production.yml config --quiet
       - run: docker compose --env-file .env.example pull --ignore-buildable
-      - run: docker compose --env-file .env.example up --wait postgres
-      # Exits with the code of the container that creates the bucket.
-      - run: docker compose --env-file .env.example up --exit-code-from minio-bucket minio-bucket
+      - run: node scripts/new-env.mjs .env
+      # Fails unless the health check of the image finds the API up, which waits for PostgreSQL and the bucket in MinIO.
+      - run: docker compose up --build --wait api
+      - if: failure()
+        run: docker compose logs --tail 100
 
   image:
     name: arm64 image + Trivy
