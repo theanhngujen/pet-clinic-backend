@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import vn.phsms.billing.entity.PaymentLink;
 import vn.phsms.billing.entity.PaymentLinkState;
 
-/** Lock the Invoice before reading its links here, so of two changes at once each sees what the other did. */
+/** For {@link vn.phsms.billing.service.PaymentLinkService} only, which says what is locked before links are read. */
 public interface PaymentLinkRepository extends JpaRepository<PaymentLink, Long> {
 
     /** The Invoice to lock before the link with this order code is read. */
