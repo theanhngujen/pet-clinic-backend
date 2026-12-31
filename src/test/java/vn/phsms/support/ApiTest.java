@@ -81,6 +81,7 @@ public abstract class ApiTest {
     protected static final Instant DEFAULT_NOW = Instant.parse("2026-06-01T02:00:00Z");
 
     protected static final String API_DOCUMENTATION = "/v3/api-docs";
+    protected static final String STAFF_SIGN_IN = "/api/v1/auth/staff/sign-in";
 
     protected static final String FIRST_ADMIN_USERNAME = "first-admin";
     protected static final String FIRST_ADMIN_PASSWORD = "first-admin-test-password";
@@ -180,13 +181,16 @@ public abstract class ApiTest {
     }
 
     /**
-     * Fails the test when an endpoint refused a request with a code openapi/endpoint-refusals.txt does not list for it.
+     * Fails the test when an endpoint refused a request with a code openapi/endpoint-refusals.txt does not list for it,
+     * or with another status than openapi/error-codes.txt gives the code.
      */
     @AfterEach
     void expectOnlyListedRefusals() {
         assertThat(unlistedRefusals.take())
                 .as("CONTRIBUTING.md › Java: when these refusals are meant, add their lines to "
-                        + UnlistedRefusals.LISTED_REFUSALS + ", in the order of their paths")
+                        + UnlistedRefusals.LISTED_REFUSALS
+                        + ", in the order of their paths, and correct the statuses of "
+                        + UnlistedRefusals.DESCRIBED_CODES)
                 .isEmpty();
     }
 
@@ -385,7 +389,7 @@ public abstract class ApiTest {
     /** Sends a staff sign-in request to the given instance and returns its response, whatever it is. */
     protected static ResponseSpec requestSignIn(RestTestClient instance, String username, String password) {
         return instance.post()
-                .uri("/api/v1/auth/staff/sign-in")
+                .uri(STAFF_SIGN_IN)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("username", username, "password", password))
                 .exchange();

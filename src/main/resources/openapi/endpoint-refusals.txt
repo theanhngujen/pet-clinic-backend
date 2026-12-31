@@ -33,6 +33,7 @@ POST   /api/v1/clinics/{id}/closure-days                                        
 POST   /api/v1/clinics/{id}/closure-days                                        duplicate-closure-day
 DELETE /api/v1/clinics/{id}/closure-days/{date}                                 clinic-not-found
 DELETE /api/v1/clinics/{id}/closure-days/{date}                                 closure-day-not-found
+DELETE /api/v1/clinics/{id}/closure-days/{date}                                 concurrent-modification
 POST   /api/v1/clinics/{id}/deactivate                                          clinic-not-found
 POST   /api/v1/clinics/{id}/deactivate                                          concurrent-modification
 GET    /api/v1/clinics/{id}/invoices                                            clinic-not-found

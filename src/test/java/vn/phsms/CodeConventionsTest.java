@@ -346,7 +346,7 @@ class CodeConventionsTest {
     }
 
     @Test
-    void refusals_listed_in_docs_are_in_order_and_of_existing_endpoints_and_codes() throws IOException {
+    void listed_refusals_are_in_order_and_of_existing_endpoints_and_codes() throws IOException {
         var refusal = Pattern.compile("(\\w+) +(\\S+) +(\\S+)");
         var endpoints = endpoints()
                 .flatMap(CodeConventionsTest::accessTo)

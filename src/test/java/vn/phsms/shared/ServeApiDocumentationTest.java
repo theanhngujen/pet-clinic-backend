@@ -5,6 +5,9 @@ import static vn.phsms.auth.AuthApi.STAFF_REFRESH;
 import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
 import static vn.phsms.catalog.CatalogApi.MEDICINES;
 import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
+import static vn.phsms.customers.PetsApi.OWN_PETS;
+import static vn.phsms.scheduling.SchedulingApi.CLINIC_APPOINTMENTS;
+import static vn.phsms.staff.StaffApi.CURRENT_STAFF_MEMBER;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -234,15 +237,36 @@ class ServeApiDocumentationTest extends ApiTest {
     }
 
     @Test
-    void refusals_of_an_endpoint_are_documented_with_their_codes_under_their_status() {
+    void success_without_a_body_is_documented_as_204() {
         // given
-        var bookAtClinic = "/paths/~1api~1v1~1clinics~1{id}~1appointments/post";
+        var apiPrefix = "/api/";
 
         // when
-        var appointments = documentation().at(bookAtClinic);
+        var documentation = documentation();
 
         // then
-        var responses = appointments.get("responses");
+        var withoutBody = documentation
+                .get("paths")
+                .propertyStream()
+                .filter(path -> path.getKey().startsWith(apiPrefix))
+                .flatMap(path -> path.getValue().valueStream())
+                .map(operation -> operation.get("responses"))
+                .flatMap(JsonNode::propertyStream)
+                .filter(response -> !response.getValue().has("content"))
+                .map(Map.Entry::getKey);
+        assertThat(withoutBody).isNotEmpty().containsOnly("204");
+    }
+
+    @Test
+    void refusals_of_an_endpoint_are_documented_with_their_codes_under_their_status() {
+        // given
+        var bookAtClinic = CLINIC_APPOINTMENTS;
+
+        // when
+        var documentation = documentation();
+
+        // then
+        var responses = operation(documentation, "post", bookAtClinic).get("responses");
         assertThat(responses.propertyNames()).containsExactly("201", "400", "401", "403", "404", "409", "422", "500");
         assertThat(descriptionOf(responses, "201")).isEqualTo("The record was created.");
         assertThat(descriptionOf(responses, "409"))
@@ -257,14 +281,14 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void only_an_edit_that_carries_a_version_is_documented_as_refused_for_an_outdated_one() {
         // given
-        var medicines = "/paths/~1api~1v1~1medicines";
+        var medicine = MEDICINES + "/{id}";
 
         // when
         var documentation = documentation();
 
         // then
-        var edit = documentation.at(medicines + "~1{id}/put/responses");
-        var create = documentation.at(medicines + "/post/responses");
+        var edit = operation(documentation, "put", medicine).get("responses");
+        var create = operation(documentation, "post", MEDICINES).get("responses");
         assertThat(descriptionOf(edit, "409")).startsWith("`concurrent-modification`: ");
         assertThat(create.has("409")).isFalse();
     }
@@ -272,8 +296,7 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void access_token_is_documented_for_every_endpoint_but_those_open_to_everyone() {
         // given
-        var signIn = "/paths/~1api~1v1~1auth~1staff~1sign-in/post";
-        var ownDetails = "/paths/~1api~1v1~1staff~1me/get";
+        var openToEveryone = STAFF_SIGN_IN;
 
         // when
         var documentation = documentation();
@@ -282,11 +305,13 @@ class ServeApiDocumentationTest extends ApiTest {
         var scheme = documentation.at("/components/securitySchemes/accessToken");
         assertThat(scheme.get("type").asString()).isEqualTo("http");
         assertThat(scheme.get("scheme").asString()).isEqualTo("bearer");
-        assertThat(documentation.at(ownDetails + "/security/0").has("accessToken"))
+        assertThat(operation(documentation, "get", CURRENT_STAFF_MEMBER)
+                        .at("/security/0")
+                        .has("accessToken"))
                 .isTrue();
-        assertThat(documentation.at(signIn).has("security")).isFalse();
-        assertThat(descriptionOf(documentation.at(signIn + "/responses"), "401"))
-                .startsWith("`invalid-credentials`: ");
+        var signIn = operation(documentation, "post", openToEveryone);
+        assertThat(signIn.has("security")).isFalse();
+        assertThat(descriptionOf(signIn.get("responses"), "401")).startsWith("`invalid-credentials`: ");
     }
 
     @Test
@@ -335,13 +360,14 @@ class ServeApiDocumentationTest extends ApiTest {
     @Test
     void operations_are_grouped_under_the_name_of_their_controller_in_words() {
         // given
-        var ownPets = "/paths/~1api~1v1~1customers~1me~1pets/get/tags";
+        var ownPets = OWN_PETS;
 
         // when
         var documentation = documentation();
 
         // then
-        assertThat(textsOf(documentation.at(ownPets))).containsExactly("Own Pet");
+        assertThat(textsOf(operation(documentation, "get", ownPets).get("tags")))
+                .containsExactly("Own Pet");
     }
 
     @Test
@@ -367,6 +393,10 @@ class ServeApiDocumentationTest extends ApiTest {
 
         // then
         response.expectStatus().isOk().expectBody().jsonPath("$.layout").isEqualTo("BaseLayout");
+    }
+
+    private static JsonNode operation(JsonNode documentation, String httpMethod, String path) {
+        return documentation.get("paths").get(path).get(httpMethod);
     }
 
     private static List<JsonNode> operationsOf(JsonNode documentation) {

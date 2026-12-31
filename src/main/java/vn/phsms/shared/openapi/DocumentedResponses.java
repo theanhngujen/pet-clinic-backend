@@ -141,8 +141,12 @@ class DocumentedResponses implements OperationCustomizer {
                 : code.meaning();
     }
 
+    /** The {@link PreAuthorize} expression of the endpoint or its controller, or null when it is open to everyone. */
     private static @Nullable String accessRuleOf(HandlerMethod handlerMethod) {
         var rule = handlerMethod.getMethodAnnotation(PreAuthorize.class);
+        if (rule == null) {
+            rule = AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), PreAuthorize.class);
+        }
         return rule == null ? null : rule.value();
     }
 

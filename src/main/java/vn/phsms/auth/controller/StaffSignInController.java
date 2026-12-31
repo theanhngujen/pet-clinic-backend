@@ -7,12 +7,14 @@ import jakarta.validation.Valid;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.auth.dto.AccessTokenResponse;
 import vn.phsms.auth.dto.StaffSignInRequest;
@@ -56,6 +58,7 @@ class StaffSignInController {
      * its refresh token does not work.
      */
     @PostMapping("/sign-out")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     ResponseEntity<Void> signOut(
             @Parameter(schema = @Schema(type = "string"))
                     @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false)
