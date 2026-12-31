@@ -7,6 +7,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,6 +27,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import vn.phsms.auth.service.AccessTokens;
@@ -87,6 +90,8 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**")
                         .permitAll()
+                        .requestMatchers(livenessAndReadiness())
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .exceptionHandling(exceptions ->
@@ -100,8 +105,20 @@ class SecurityConfiguration {
     }
 
     /**
-     * Reads the access token from the {@code Authorization} header. Where none is needed it is ignored: a client that
-     * sends the last one along with every request could neither refresh nor sign out once it expired.
+     * What tells whoever runs the API whether it is up. {@code EndpointRequest} matches on the management port only,
+     * but also the overall health and the components below each of the two.
+     */
+    private static RequestMatcher livenessAndReadiness() {
+        return new AndRequestMatcher(
+                EndpointRequest.to(HealthEndpoint.class),
+                new OrRequestMatcher(
+                        PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/actuator/health/liveness"),
+                        PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/actuator/health/readiness")));
+    }
+
+    /**
+     * Reads the access token from the {@code Authorization} header, except where one is handed out or a Sign-In ends: a
+     * client that sends the last one along with every request could neither refresh nor sign out once it expired.
      */
     private static BearerTokenResolver accessTokenResolver() {
         var header = new DefaultBearerTokenResolver();
