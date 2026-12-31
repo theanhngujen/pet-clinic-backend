@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Measures whether a race test finds a missing guard, such as a lock. In one copy of this checkout it runs the test as it
-# is, which must pass, and in another it takes the guard out and runs the test 20 times. Exits 0 when at least 14 failed.
+# Measures whether a test finds a missing guard, such as a lock or a condition that keeps requests refused. In one copy of
+# this checkout it runs the test as it is, which must pass, and in another it takes the guard out. There a race test, one
+# with @RepeatedTest, runs 20 times and must fail in at least 14. Any other test runs once and must fail. Exits 0 then.
 # Usage: measure-guard.sh <TestClass#method> (<file> <sed expression that takes the guard out of it>)...
 #   measure-guard.sh 'GoOnWithoutAnesthesiaConsentTest#only_the_first_of_several_decisions_made_at_once_counts' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java \
@@ -10,6 +11,9 @@
 #   measure-guard.sh 'BillHealthCertificateTest#health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused' \
 #     src/main/java/vn/phsms/visits/service/HealthCertificateService.java '/HealthCertificate issue(/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/' \
 #     src/main/java/vn/phsms/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
+# A test that is no race, of what stays refused:
+#   measure-guard.sh 'AnswerHealthChecksTest#health_checks_are_not_open_on_the_port_of_the_api' \
+#     src/main/java/vn/phsms/auth/config/SecurityConfiguration.java 's/EndpointRequest.to(HealthEndpoint.class)/request -> true/'
 # The copies have the changes that are not committed yet, but no file that Git ignores, such as .env. Each call has
 # copies and logs of its own, so the guards of several tests can be measured at once.
 set -euo pipefail
@@ -21,7 +25,6 @@ if (($# < 3 || $# % 2 == 0)); then
 fi
 test=$1
 shift
-runs=20 enough=14
 
 test_file=$(git ls-files -co --exclude-standard -- "src/test/**/${test%%#*}.java")
 if [[ $test != *'#'* || ! -f $test_file ]]; then
@@ -32,6 +35,18 @@ if ! docker info >/dev/null 2>&1; then
   echo "Docker is not running, and the test needs it. Start Docker Desktop, then measure again." >&2
   exit 3
 fi
+
+# A race is lost only now and then, so its test runs many times. Any other test fails each time or never.
+race=false
+if awk -v method="${test##*#}" '
+  /@RepeatedTest/ { repeated = 1 }
+  $0 ~ "void " method "\\(" { found = 1; exit }
+  /^    }/ { repeated = 0 }
+  END { exit !(found && repeated) }
+' "$test_file"; then
+  race=true
+fi
+runs=20 enough=14 counted=runs
 
 copies=$(mktemp -d)
 trap 'rm -rf "$copies"' EXIT
@@ -62,8 +77,10 @@ while (($#)); do
     exit 2
   fi
 done
-# Every run counts here, so none stops the others.
-sed -i -E "s/@RepeatedTest\(.*\)/@RepeatedTest($runs)/" "$copies/without/$test_file"
+if [[ $race == true ]]; then
+  # Every run counts here, so none stops the others.
+  sed -i -E "s/@RepeatedTest\(.*\)/@RepeatedTest($runs)/" "$copies/without/$test_file"
+fi
 
 log_with=target/measure-guard-${test##*#}-with-guard.log
 log_without=target/measure-guard-${test##*#}.log
@@ -109,14 +126,22 @@ if ((failed > 0)); then
 fi
 
 read -r ran failed < <(count_runs "$log_without")
-if ((ran != runs)); then
-  echo "The test did not run $runs times without the guard, so nothing was measured. See $log_without." >&2
+if [[ $race == false ]]; then
+  # A parameterized test counts each of its cases, and those the guard has nothing to do with still pass.
+  runs=$ran enough=1 counted=cases
+fi
+if ((ran == 0 || ran != runs)); then
+  echo "The test did not run as often as it should without the guard, so nothing was measured. See $log_without." >&2
   grep -m 5 '^\[ERROR\]' "$log_without" >&2 || true
   exit 3
 fi
 # The race, or something else that broke without the guard.
 print_reason "$log_without"
-echo "Failed in $failed of $runs runs without the guard, and in none with it. Full output: $log_without"
+echo "Failed in $failed of $runs $counted without the guard, and in none with it. Full output: $log_without"
+if ((failed < enough)) && [[ $race == false ]]; then
+  echo "Not enough: the test passes without the guard too, so it does not notice when the guard is lost." >&2
+  exit 1
+fi
 if ((failed < enough)); then
   echo "Not enough: at least $enough must fail. If the result shows only after a listener ran, race the change against" \
     "itself; otherwise race more records at once." >&2

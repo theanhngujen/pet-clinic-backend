@@ -111,6 +111,7 @@ Refs #14
   2. Otherwise race more records at once until it reaches that count, as `MarkNoShowsTest` does.
   3. No response can show the race: say so in the pull request.
 - `scripts/measure-guard.sh` (Git Bash) takes the guard out in a copy, and the test must fail in at least 14 of 20 runs: five repeats then miss a lost guard in 0.2% of builds. Take out only the call the change adds, such as `lockAtClinicOf`. A lock that other code shares, such as the `@Lock` of a repository method, also guards the other side of the race.
+- A test of what stays refused or unchanged passes before the change too. `scripts/measure-guard.sh` shows that it would notice: take out the condition it watches over, and it must fail in the one run it gets.
 - A test of one constraint sends a value that breaks only that constraint: 4001 letters for a maximum length, since 4001 spaces are refused as blank already.
 - No coverage threshold. Every acceptance criterion of a ticket has at least one test. JaCoCo produces a report for reference only.
 - `scripts/run-tests.sh CreateStaffMemberTest,EditPetTest` (Git Bash) formats the code, runs these test classes and `CodeConventionsTest`, and prints the files it formatted, failures and totals; without arguments it runs `verify`. From PowerShell, quote the property: `.\mvnw.cmd test '-Dtest=CreateStaffMemberTest'`. A class's result is in `target/surefire-reports/<package>.<test class>.txt`.

@@ -83,7 +83,12 @@ status=$?
 
 formatted=$(find src -name '*.java' -newer "$started")
 if (($#)) && [[ -n $formatted ]]; then
-  printf 'Formatted before the tests, so read them again before you edit them:\n%s\n' "$formatted"
+  echo "Formatted before the tests, so read them again before you edit them:"
+  head -n 20 <<<"$formatted"
+  count=$(wc -l <<<"$formatted")
+  if ((count > 20)); then
+    echo "and $((count - 20)) more"
+  fi
 fi
 
 # When the application does not start, every test of the process fails alike: they are counted, and the root cause, which
