@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -89,6 +90,20 @@ public class Visit {
     @CollectionTable(schema = "visits", name = "addendum", joinColumns = @JoinColumn(name = "visit_id"))
     @OrderColumn(name = "position")
     private List<Addendum> addenda = new ArrayList<>();
+
+    /**
+     * Only read, by the rules below, and only once the Visit is locked, so none is recorded meanwhile: each is saved by
+     * itself. The column has the name of the field that holds the id of the Visit, since Hibernate refuses a second
+     * name for it.
+     */
+    @OneToMany
+    @JoinColumn(name = "visitId", insertable = false, updatable = false)
+    private List<AnesthesiaConsent> anesthesiaConsents = new ArrayList<>();
+
+    /** As {@link #anesthesiaConsents}. */
+    @OneToMany
+    @JoinColumn(name = "visitId", insertable = false, updatable = false)
+    private List<Surgery> surgeries = new ArrayList<>();
 
     protected Visit() {
         // For JPA.
@@ -184,10 +199,10 @@ public class Visit {
      * with weight-not-recorded without a weight, and with surgery-not-finished while one of its Surgeries is
      * unfinished.
      */
-    public void complete(boolean hasUnfinishedSurgery, Instant now) {
+    public void complete(Instant now) {
         requireOpen();
         requireWeight("Completing a Visit");
-        if (hasUnfinishedSurgery) {
+        if (!surgeries.stream().allMatch(Surgery::isFinished)) {
             throw new DomainException(
                     "surgery-not-finished",
                     HttpStatus.CONFLICT,
@@ -204,14 +219,10 @@ public class Visit {
      * Visit has an Anesthesia Consent in force or goes on without one.
      */
     public ServicePerformed performService(
-            PricedService service,
-            boolean anesthesiaConsentInForce,
-            boolean addedByHand,
-            UUID staffMemberId,
-            Instant now) {
+            PricedService service, boolean addedByHand, UUID staffMemberId, Instant now) {
         requireOpen();
         if (service.requiresAnesthesia()) {
-            requireAnesthesiaConsent(anesthesiaConsentInForce, "The Service " + service.serviceId());
+            requireAnesthesiaConsent("The Service " + service.serviceId());
         }
         return new ServicePerformed(id, service, addedByHand, staffMemberId, now);
     }
@@ -221,9 +232,9 @@ public class Visit {
      * visit-not-open once the Visit is completed, and with anesthesia-consent-missing, unless the Visit has an
      * Anesthesia Consent in force or goes on without one.
      */
-    public Surgery startSurgery(boolean anesthesiaConsentInForce, UUID surgeonId, Instant now) {
+    public Surgery startSurgery(UUID surgeonId, Instant now) {
         requireOpen();
-        requireAnesthesiaConsent(anesthesiaConsentInForce, "A Surgery");
+        requireAnesthesiaConsent("A Surgery");
         return new Surgery(id, surgeonId, now);
     }
 
@@ -362,8 +373,7 @@ public class Visit {
      * Fails with visit-not-open once the Visit is completed, with already-going-on-without-anesthesia-consent when it
      * was decided before, and with anesthesia-consent-in-force when the Visit has one.
      */
-    public void goOnWithoutAnesthesiaConsent(
-            boolean anesthesiaConsentInForce, String reason, UUID decidedBy, Instant now) {
+    public void goOnWithoutAnesthesiaConsent(String reason, UUID decidedBy, Instant now) {
         requireOpen();
         if (withoutAnesthesiaConsent != null) {
             throw new DomainException(
@@ -371,7 +381,7 @@ public class Visit {
                     HttpStatus.CONFLICT,
                     "It was decided already that the Visit " + id + " goes on without an Anesthesia Consent");
         }
-        if (anesthesiaConsentInForce) {
+        if (hasAnesthesiaConsentInForce()) {
             throw new DomainException(
                     "anesthesia-consent-in-force",
                     HttpStatus.CONFLICT,
@@ -424,13 +434,17 @@ public class Visit {
     }
 
     /** Fails with anesthesia-consent-missing, unless one is in force or a Veterinarian decided to go on without one. */
-    private void requireAnesthesiaConsent(boolean inForce, String whatNeedsIt) {
-        if (!inForce && withoutAnesthesiaConsent == null) {
+    private void requireAnesthesiaConsent(String whatNeedsIt) {
+        if (withoutAnesthesiaConsent == null && !hasAnesthesiaConsentInForce()) {
             throw new DomainException(
                     "anesthesia-consent-missing",
                     HttpStatus.CONFLICT,
                     whatNeedsIt + " requires anesthesia, and the Visit " + id + " has no Anesthesia Consent");
         }
+    }
+
+    private boolean hasAnesthesiaConsentInForce() {
+        return anesthesiaConsents.stream().anyMatch(AnesthesiaConsent::isInForce);
     }
 
     private void requireAtThisVisit(ServicePerformed performed) {

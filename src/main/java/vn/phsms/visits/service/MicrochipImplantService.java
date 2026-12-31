@@ -52,7 +52,7 @@ public class MicrochipImplantService {
         visit.requireOpen();
         var implanted = customers.implantMicrochip(
                 visit.petId(), number, replacementReason, visitId, visit.clinicId(), veterinarian.id());
-        servicesPerformed.addForRecord(veterinarian, visitId, catalog.serviceOfMicrochipImplants());
+        servicesPerformed.addForRecord(veterinarian, visit, catalog.serviceOfMicrochipImplants());
         log.info("Veterinarian {} implanted a Microchip at Visit {}", veterinarian.id(), visitId);
         return implanted;
     }

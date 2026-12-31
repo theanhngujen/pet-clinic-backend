@@ -76,7 +76,7 @@ public class HealthCertificateService {
         var visit = visits.lockAtClinicOf(veterinarian, visitId);
         visit.requireOpen();
         var records = recordsToCertify(visit, veterinarian.id());
-        var performed = servicesPerformed.addForRecord(veterinarian, visitId, catalog.serviceOfHealthCertificates());
+        var performed = servicesPerformed.addForRecord(veterinarian, visit, catalog.serviceOfHealthCertificates());
         var issued = healthCertificates.saveAndFlush(visit.issueHealthCertificate(
                 healthCertificates.nextSerialNumber(),
                 performed,

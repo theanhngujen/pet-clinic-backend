@@ -99,4 +99,8 @@ public class AnesthesiaConsent {
     public Optional<Instant> replacedAt() {
         return Optional.ofNullable(replacedAt);
     }
+
+    boolean isInForce() {
+        return replacedAt == null;
+    }
 }
