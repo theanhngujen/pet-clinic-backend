@@ -1,6 +1,7 @@
 package vn.phsms.billing.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -19,6 +20,7 @@ import vn.phsms.billing.entity.PaymentLink;
 import vn.phsms.billing.entity.PaymentLinkState;
 import vn.phsms.billing.payos.ConfirmedTransfer;
 import vn.phsms.billing.payos.PayOsClient;
+import vn.phsms.billing.payos.PayOsClient.LinkStatus;
 import vn.phsms.billing.repository.InvoiceRepository;
 import vn.phsms.billing.repository.PaymentLinkRepository;
 import vn.phsms.customers.CustomersFacade;
@@ -65,9 +67,12 @@ public class PaymentLinkService {
     /**
      * The open Payment Link of an Unpaid Invoice of this staff member's Clinic, or a new one when it has none. Fails
      * with {@link InvoiceService#invoiceNotFound} when there is no such Invoice or it is at another Clinic, as
-     * {@link Invoice#amountToTransfer} does, with bank-transfer-in-progress when the Customer transferred the money but
-     * PayOS has not confirmed it yet, with concurrent-modification when the Invoice was edited or paid in the meantime,
-     * and as {@link PayOsClient} does.
+     * {@link Invoice#amountToTransfer} does, with bank-transfer-in-progress while the bank transfers the money, with
+     * bank-transfer-amount-differs when PayOS received another sum than the total, with concurrent-modification when
+     * the Invoice was edited or paid in the meantime, and as {@link PayOsClient} does.
+     *
+     * <p>When PayOS received the total but its webhook did not arrive, the Invoice is paid now. This then fails as
+     * {@link Invoice#amountToTransfer} does for a Paid one, whoever paid it first.
      */
     public PaymentLink request(Actor staffMember, UUID invoiceId) {
         return request(invoiceId, invoice -> invoice.clinicId().equals(staffMember.clinicId()));
@@ -86,16 +91,29 @@ public class PaymentLinkService {
         var requested = transaction.execute(_ -> read(invoiceId, isReachable));
         var openLink = requested.openLink();
         if (openLink != null) {
-            switch (payOs.statusOf(openLink.orderCode())) {
+            var report = payOs.reportOn(openLink.orderCode());
+            switch (report.status()) {
                 case OPEN -> {
                     requireStillOpen(openLink);
                     return openLink;
                 }
-                case TRANSFERRED ->
+                case TRANSFERRING ->
                     throw new DomainException(
                             "bank-transfer-in-progress",
                             HttpStatus.CONFLICT,
                             "The Invoice " + invoiceId + " is Paid once PayOS confirms the transfer that was made");
+                case RECEIVED -> {
+                    recordTransfer(new ConfirmedTransfer(openLink.orderCode(), report.amountReceived()));
+                    var unpaid = transaction.execute(_ -> read(invoiceId, isReachable));
+                    if (unpaid.invoiceVersion() != requested.invoiceVersion()) {
+                        throw new ConcurrentModificationException();
+                    }
+                    throw new DomainException(
+                            "bank-transfer-amount-differs",
+                            HttpStatus.CONFLICT,
+                            "PayOS received " + report.amountReceived() + " VND for the Invoice " + invoiceId
+                                    + ", whose total is " + unpaid.amount() + " VND");
+                }
                 case CLOSED -> log.info("PayOS closed Payment Link {}; replacing it", openLink.orderCode());
             }
         }
@@ -158,8 +176,11 @@ public class PaymentLinkService {
      * nothing when the transfer was recorded before, when no link has its order code, or when it does not pay the
      * Invoice, as {@link Invoice#wouldBePaidBy} tells: the Invoice was paid another way or edited in the meantime.
      */
-    @Transactional
     public void recordTransfer(ConfirmedTransfer transfer) {
+        transaction.executeWithoutResult(_ -> payWith(transfer));
+    }
+
+    private void payWith(ConfirmedTransfer transfer) {
         var orderCode = transfer.orderCode();
         var invoice = links.findInvoiceIdByOrderCode(orderCode)
                 .flatMap(invoices::findLockedById)
@@ -185,6 +206,25 @@ public class PaymentLinkService {
         link.markPaid();
         cancelOpenLinkOf(invoice);
         log.info("PayOS confirmed the bank transfer of Invoice {} by Payment Link {}", invoice.id(), orderCode);
+    }
+
+    /**
+     * Asks PayOS about every open Payment Link created at this instant or later, and records the transfers of whole
+     * amounts that no webhook told us of, as {@link #recordTransfer} does. Another sum is left to {@link #request},
+     * which tells whoever wants to pay the Invoice. A link PayOS does not answer about is left to the next run and
+     * holds up no other. {@link MissedTransferJob} calls this on the jobs connection pool.
+     */
+    void recordMissedTransfers(Instant since) {
+        for (var link : transaction.execute(_ -> links.findOpenCreatedSince(since))) {
+            try {
+                var report = payOs.reportOn(link.orderCode());
+                if (report.status() == LinkStatus.RECEIVED && report.amountReceived() == link.amount()) {
+                    recordTransfer(new ConfirmedTransfer(link.orderCode(), report.amountReceived()));
+                }
+            } catch (DomainException e) {
+                log.warn("PayOS did not report on Payment Link {}; the next run asks again", link.orderCode(), e);
+            }
+        }
     }
 
     /**

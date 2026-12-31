@@ -2,6 +2,7 @@ package vn.phsms.billing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.billing.BillingApi.checkoutUrlFor;
+import static vn.phsms.billing.BillingApi.invoiceBodyOf;
 import static vn.phsms.billing.BillingApi.payInCash;
 import static vn.phsms.billing.BillingApi.refund;
 import static vn.phsms.billing.BillingApi.requestInvoiceOfVisit;
@@ -98,7 +99,7 @@ class ConfirmBankTransferTest extends WithUnpaidInvoice {
         // given
         var confirmation = payOs.confirmationOf(checkoutUrlFor(customerServiceStaff, invoice.id()));
         requestPayOsWebhook(api, confirmation).expectStatus().isNoContent();
-        var paid = invoiceBody();
+        var paid = invoiceBodyOf(customerServiceStaff, visitId);
         clock.advance(Duration.ofMinutes(5));
 
         // when
@@ -106,7 +107,7 @@ class ConfirmBankTransferTest extends WithUnpaidInvoice {
 
         // then
         response.expectStatus().isNoContent();
-        assertThat(invoiceBody()).isEqualTo(paid).contains("BANK_TRANSFER");
+        assertThat(invoiceBodyOf(customerServiceStaff, visitId)).isEqualTo(paid).contains("BANK_TRANSFER");
     }
 
     @Test
@@ -114,14 +115,14 @@ class ConfirmBankTransferTest extends WithUnpaidInvoice {
         // given
         var confirmation = payOs.confirmationOf(checkoutUrlFor(customerServiceStaff, invoice.id()));
         payInCash(customerServiceStaff, invoice.id(), 270_000);
-        var paid = invoiceBody();
+        var paid = invoiceBodyOf(customerServiceStaff, visitId);
 
         // when
         var response = requestPayOsWebhook(api, confirmation);
 
         // then
         response.expectStatus().isNoContent();
-        assertThat(invoiceBody()).isEqualTo(paid).contains("CASH");
+        assertThat(invoiceBodyOf(customerServiceStaff, visitId)).isEqualTo(paid).contains("CASH");
     }
 
     @Test
@@ -130,14 +131,16 @@ class ConfirmBankTransferTest extends WithUnpaidInvoice {
         var confirmation = payOs.confirmationOf(checkoutUrlFor(customerServiceStaff, invoice.id()));
         requestPayOsWebhook(api, confirmation).expectStatus().isNoContent();
         refund(customerServiceStaff, invoice.id(), "Medicine returned unopened", "CASH");
-        var refunded = invoiceBody();
+        var refunded = invoiceBodyOf(customerServiceStaff, visitId);
 
         // when
         var response = requestPayOsWebhook(api, confirmation);
 
         // then
         response.expectStatus().isNoContent();
-        assertThat(invoiceBody()).isEqualTo(refunded).contains("REFUNDED");
+        assertThat(invoiceBodyOf(customerServiceStaff, visitId))
+                .isEqualTo(refunded)
+                .contains("REFUNDED");
     }
 
     @ParameterizedTest
@@ -219,14 +222,6 @@ class ConfirmBankTransferTest extends WithUnpaidInvoice {
                 .expectBody()
                 .jsonPath("$.state")
                 .isEqualTo(state);
-    }
-
-    private String invoiceBody() {
-        return requestInvoiceOfVisit(customerServiceStaff, visitId)
-                .expectStatus()
-                .isOk()
-                .returnResult(String.class)
-                .getResponseBody();
     }
 
     /** From https://payos.vn/docs/tich-hop-webhook/kiem-tra-du-lieu-voi-signature/. */

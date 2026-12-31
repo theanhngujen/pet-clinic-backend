@@ -11,7 +11,7 @@ public interface PayOsClient {
      */
     CreatedLink create(long orderCode, long amount);
 
-    LinkStatus statusOf(long orderCode);
+    LinkReport reportOn(long orderCode);
 
     /** Makes sure this link, which was created, cannot be paid any more. Does nothing when it was paid or cancelled. */
     void cancel(long orderCode);
@@ -20,9 +20,11 @@ public interface PayOsClient {
     enum LinkStatus {
         /** It waits for the transfer. */
         OPEN,
-        /** Money arrived or is arriving, whether or not its webhook reached us yet. */
-        TRANSFERRED,
-        /** Nobody can pay it any more, such as after the Customer cancelled it on the checkout page. */
+        /** The bank is still transferring the money. */
+        TRANSFERRING,
+        /** Money arrived, the whole amount or not, whether or not a webhook told us. */
+        RECEIVED,
+        /** No money arrived and nobody can pay it any more, such as after the Customer cancelled the checkout page. */
         CLOSED
     }
 }

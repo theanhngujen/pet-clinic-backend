@@ -14,6 +14,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.http.HttpStatus;
 import vn.phsms.billing.payos.CreatedLink;
+import vn.phsms.billing.payos.LinkReport;
 import vn.phsms.billing.payos.PayOsClient;
 import vn.phsms.shared.DomainException;
 import vn.phsms.shared.ExternalCall;
@@ -28,7 +29,7 @@ public final class FakePayOs implements PayOsClient {
 
     private final SecretKeySpec checksumKey;
     private final Map<Long, Link> links = new ConcurrentHashMap<>();
-    private final Map<Long, LinkStatus> statuses = new ConcurrentHashMap<>();
+    private final Map<Long, LinkReport> reports = new ConcurrentHashMap<>();
     private volatile Runnable whileAnswering = () -> {};
     private volatile boolean unavailable;
 
@@ -60,18 +61,30 @@ public final class FakePayOs implements PayOsClient {
     /** The Payment Links that can still be paid. */
     public Collection<Link> open() {
         return created().stream()
-                .filter(link -> statuses.get(link.orderCode()) == LinkStatus.OPEN)
+                .filter(link -> reports.get(link.orderCode()).status() == LinkStatus.OPEN)
                 .toList();
     }
 
     /** The Customer gives up on the checkout page, which cancels the link without a webhook. */
     public void cancelOnCheckoutPage(String checkoutUrl) {
-        statuses.put(linkAt(checkoutUrl).orderCode(), LinkStatus.CLOSED);
+        reports.put(linkAt(checkoutUrl).orderCode(), new LinkReport(LinkStatus.CLOSED, 0));
     }
 
-    /** The Customer transfers the amount; the webhook about it is still on its way. */
+    /** The Customer transfers the amount, and the bank has not finished yet. */
+    public void startTransferTo(String checkoutUrl) {
+        reports.put(linkAt(checkoutUrl).orderCode(), new LinkReport(LinkStatus.TRANSFERRING, 0));
+    }
+
+    /** The full amount arrives at PayOS, which sends no webhook about it. */
     public void transferTo(String checkoutUrl) {
-        statuses.put(linkAt(checkoutUrl).orderCode(), LinkStatus.TRANSFERRED);
+        transferTo(checkoutUrl, linkAt(checkoutUrl).amount());
+    }
+
+    /** This amount in whole VND arrives at PayOS, on top of what arrived before, and no webhook is sent about it. */
+    public void transferTo(String checkoutUrl, long amount) {
+        reports.computeIfPresent(
+                linkAt(checkoutUrl).orderCode(),
+                (_, before) -> new LinkReport(LinkStatus.RECEIVED, before.amountReceived() + amount));
     }
 
     /** Runs this while the application waits for PayOS to create a link or report its status, once. */
@@ -141,25 +154,25 @@ public final class FakePayOs implements PayOsClient {
         requireAvailable();
         var link = new Link(orderCode, amount);
         links.put(orderCode, link);
-        statuses.put(orderCode, LinkStatus.OPEN);
+        reports.put(orderCode, new LinkReport(LinkStatus.OPEN, 0));
         runWhileAnswering();
         return new CreatedLink(link.checkoutUrl(), link.qrCode());
     }
 
     @Override
-    public LinkStatus statusOf(long orderCode) {
+    public LinkReport reportOn(long orderCode) {
         ExternalCall.refuseInsideTransaction();
         requireAvailable();
-        var status = statuses.getOrDefault(orderCode, LinkStatus.CLOSED);
+        var report = reports.getOrDefault(orderCode, new LinkReport(LinkStatus.CLOSED, 0));
         runWhileAnswering();
-        return status;
+        return report;
     }
 
     @Override
     public void cancel(long orderCode) {
         ExternalCall.refuseInsideTransaction();
         requireAvailable();
-        statuses.replace(orderCode, LinkStatus.OPEN, LinkStatus.CLOSED);
+        reports.replace(orderCode, new LinkReport(LinkStatus.OPEN, 0), new LinkReport(LinkStatus.CLOSED, 0));
     }
 
     private void runWhileAnswering() {
@@ -176,7 +189,7 @@ public final class FakePayOs implements PayOsClient {
 
     public void reset() {
         links.clear();
-        statuses.clear();
+        reports.clear();
         whileAnswering = () -> {};
         unavailable = false;
     }
