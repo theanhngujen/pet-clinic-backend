@@ -90,6 +90,8 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**")
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**")
+                        .permitAll()
                         .requestMatchers(livenessAndReadiness())
                         .permitAll()
                         .anyRequest()

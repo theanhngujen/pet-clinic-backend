@@ -3,12 +3,14 @@ package vn.phsms.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.auth.AuthApi.STAFF_REFRESH;
 import static vn.phsms.auth.AuthApi.STAFF_SIGN_OUT;
+import static vn.phsms.catalog.CatalogApi.MEDICINES;
 import static vn.phsms.customers.CustomersApi.CURRENT_CUSTOMER;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -204,6 +206,179 @@ class ServeApiDocumentationTest extends ApiTest {
                 .doesNotHaveDuplicates()
                 .allMatch(name -> name.matches(nameWithoutNumber))
                 .contains("currentCustomerGet", "customerCreate", "customerFindByPhoneNumber", "ownInvoiceList");
+    }
+
+    /** Every endpoint, also one that a later change adds. */
+    @Test
+    void every_status_of_an_endpoint_is_described() {
+        // given
+        var descriptionsOfSpringdoc = List.of("OK", "Created", "No Content", "default response");
+
+        // when
+        var documentation = documentation();
+
+        // then
+        for (var operation : operationsOf(documentation)) {
+            var responses = operation.get("responses");
+            assertThat(responses
+                            .valueStream()
+                            .map(response -> response.get("description").asString()))
+                    .as(operation.get("operationId").asString())
+                    .isNotEmpty()
+                    .noneMatch(String::isBlank)
+                    .doesNotContainAnyElementsOf(descriptionsOfSpringdoc);
+            assertThat(responses.propertyNames())
+                    .as(operation.get("operationId").asString())
+                    .contains("500");
+        }
+    }
+
+    @Test
+    void refusals_of_an_endpoint_are_documented_with_their_codes_under_their_status() {
+        // given
+        var bookAtClinic = "/paths/~1api~1v1~1clinics~1{id}~1appointments/post";
+
+        // when
+        var appointments = documentation().at(bookAtClinic);
+
+        // then
+        var responses = appointments.get("responses");
+        assertThat(responses.propertyNames()).containsExactly("201", "400", "401", "403", "404", "409", "422", "500");
+        assertThat(descriptionOf(responses, "201")).isEqualTo("The record was created.");
+        assertThat(descriptionOf(responses, "409"))
+                .contains("- `slot-full`: The Time Slot has no place left for the Service Category.")
+                .contains("- `pet-already-booked`: ");
+        assertThat(descriptionOf(responses, "403"))
+                .contains("- `access-denied`: Only CUSTOMER_SERVICE_STAFF may call this.")
+                .contains("- `not-your-clinic`: ");
+        assertThat(descriptionOf(responses, "422")).startsWith("`time-slot-not-offered`: ");
+    }
+
+    @Test
+    void only_an_edit_that_carries_a_version_is_documented_as_refused_for_an_outdated_one() {
+        // given
+        var medicines = "/paths/~1api~1v1~1medicines";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        var edit = documentation.at(medicines + "~1{id}/put/responses");
+        var create = documentation.at(medicines + "/post/responses");
+        assertThat(descriptionOf(edit, "409")).startsWith("`concurrent-modification`: ");
+        assertThat(create.has("409")).isFalse();
+    }
+
+    @Test
+    void access_token_is_documented_for_every_endpoint_but_those_open_to_everyone() {
+        // given
+        var signIn = "/paths/~1api~1v1~1auth~1staff~1sign-in/post";
+        var ownDetails = "/paths/~1api~1v1~1staff~1me/get";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        var scheme = documentation.at("/components/securitySchemes/accessToken");
+        assertThat(scheme.get("type").asString()).isEqualTo("http");
+        assertThat(scheme.get("scheme").asString()).isEqualTo("bearer");
+        assertThat(documentation.at(ownDetails + "/security/0").has("accessToken"))
+                .isTrue();
+        assertThat(documentation.at(signIn).has("security")).isFalse();
+        assertThat(descriptionOf(documentation.at(signIn + "/responses"), "401"))
+                .startsWith("`invalid-credentials`: ");
+    }
+
+    @Test
+    void refusal_carries_the_fields_documented_for_a_problem() {
+        // given
+        var invalidMedicine = Map.of("name", " ", "price", 1000);
+        var documented = documentedSchema("ProblemResponse");
+
+        // when
+        var refused = asFirstAdmin()
+                .post()
+                .uri(MEDICINES)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invalidMedicine)
+                .exchange();
+
+        // then
+        var problem = JsonMapper.shared()
+                .readTree(refused.expectStatus()
+                        .isBadRequest()
+                        .expectBody()
+                        .returnResult()
+                        .getResponseBody());
+        assertThat(problem.propertyNames())
+                .containsExactlyInAnyOrderElementsOf(
+                        documented.get("properties").propertyNames());
+        assertThat(requiredFieldsOf(documented)).containsExactlyInAnyOrder("title", "status", "code", "timestamp");
+    }
+
+    /** It is for trying the API out, so nothing but the statuses is explained. */
+    @Test
+    void documentation_has_no_notes_beside_the_statuses() {
+        // given
+        var titleAndVersion = List.of("title", "version");
+
+        // when
+        var documentation = documentation();
+
+        // then
+        assertThat(documentation.get("info").propertyNames()).containsExactlyInAnyOrderElementsOf(titleAndVersion);
+        assertThat(documentation.at("/servers/0").has("description")).isFalse();
+        assertThat(operationsOf(documentation))
+                .noneMatch(operation -> operation.has("description") || operation.has("summary"));
+    }
+
+    @Test
+    void operations_are_grouped_under_the_name_of_their_controller_in_words() {
+        // given
+        var ownPets = "/paths/~1api~1v1~1customers~1me~1pets/get/tags";
+
+        // when
+        var documentation = documentation();
+
+        // then
+        assertThat(textsOf(documentation.at(ownPets))).containsExactly("Own Pet");
+    }
+
+    @Test
+    void swagger_ui_is_served_without_an_access_token() {
+        // given
+        var page = "/swagger-ui/index.html";
+
+        // when
+        var response = api.get().uri(page).exchange();
+
+        // then
+        response.expectStatus().isOk().expectHeader().contentTypeCompatibleWith(MediaType.TEXT_HTML);
+    }
+
+    /** The dark mode of Swagger UI is in the top bar, which only the standalone layout has. */
+    @Test
+    void swagger_ui_has_no_top_bar_and_so_no_dark_mode() {
+        // given
+        var configuration = "/v3/api-docs/swagger-config";
+
+        // when
+        var response = api.get().uri(configuration).exchange();
+
+        // then
+        response.expectStatus().isOk().expectBody().jsonPath("$.layout").isEqualTo("BaseLayout");
+    }
+
+    private static List<JsonNode> operationsOf(JsonNode documentation) {
+        return documentation
+                .get("paths")
+                .valueStream()
+                .flatMap(JsonNode::valueStream)
+                .toList();
+    }
+
+    private static String descriptionOf(JsonNode responses, String status) {
+        return responses.at("/" + status + "/description").asString();
     }
 
     private JsonNode documentedSchema(String name) {

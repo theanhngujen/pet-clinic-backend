@@ -180,7 +180,7 @@ public abstract class ApiTest {
     }
 
     /**
-     * Fails the test when an endpoint refused a request with a code docs/endpoint-refusals.txt does not list for it.
+     * Fails the test when an endpoint refused a request with a code openapi/endpoint-refusals.txt does not list for it.
      */
     @AfterEach
     void expectOnlyListedRefusals() {

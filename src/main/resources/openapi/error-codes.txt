@@ -1,0 +1,100 @@
+access-denied                               403 The role of the caller may not call this endpoint.
+already-going-on-without-anesthesia-consent 409 It was decided already that the Visit goes on without an Anesthesia Consent.
+anesthesia-consent-in-force                 409 The Visit has an Anesthesia Consent, so it does not go on without one.
+anesthesia-consent-missing                  409 This requires anesthesia, and the Visit has no Anesthesia Consent.
+appointment-not-booked                      409 The Appointment is no longer Booked.
+appointment-not-found                       404 No Appointment the caller can reach has this id.
+bank-transfer-amount-differs                409 PayOS received another amount than the total of the Invoice.
+bank-transfer-in-progress                   409 A transfer was made, and the Invoice is Paid once PayOS confirms it.
+cancellation-window-closed                  409 It is too close to the Time Slot for a Customer to cancel the Appointment.
+clinic-deactivated                          409 The Clinic is deactivated.
+clinic-not-found                            404 No Clinic has this id.
+closure-day-not-found                       404 The date is not a Closure Day of the Clinic.
+concurrent-modification                     409 The record was changed by someone else. Read it again and retry.
+customer-name-not-given                     409 The Customer has not given the name a Health Certificate shows.
+customer-not-found                          404 No Customer has this id.
+date-range-ends-before-start                400 The report ends before it starts.
+discount-exceeds-subtotal                   409 The Manual Discount takes off more than the lines add up to.
+duplicate-closure-day                       409 The date is a Closure Day of the Clinic already.
+duplicate-day-of-week                       400 A day of the week is given more than once.
+duplicate-invoice-line                      400 A line of the Invoice is given more than once.
+duplicate-microchip                         409 Another active Pet has a Microchip with this number.
+duplicate-phone                             409 Another Customer has this phone number.
+duplicate-service-category                  400 A Service Category is given more than once.
+expiry-date-not-after-date-of-issue         400 The expiry date is not after the date of issue.
+firebase-unavailable                        503 Firebase cannot verify the ID token right now. Try again later.
+health-certificate-already-revoked          409 The Health Certificate is revoked already.
+health-certificate-not-found                404 No Health Certificate with this id was issued at the Visit.
+health-certificate-service-not-chosen       409 No Admin has chosen the Service that Health Certificates are billed as.
+implantation-date-in-future                 400 The implantation date is in the future.
+internal-error                              500 An unexpected error occurred.
+invalid-credentials                         401 The username or password is incorrect.
+invalid-firebase-token                      401 The Firebase ID token is not valid.
+invalid-microchip-number                    400 A Microchip number has exactly 15 digits.
+invalid-phone-number                        400 The phone number is neither a Vietnamese number nor an international one led by +.
+invalid-refresh-token                       401 The refresh token does not work. Sign in again.
+invalid-request                             400 A value in the path or the query is missing or not valid.
+invoice-already-paid                        409 The Invoice was paid already.
+invoice-already-refunded                    409 The Invoice was refunded already.
+invoice-line-not-found                      404 The Invoice has no line with this id.
+invoice-not-deletable                       409 An Invoice is never deleted. Edit it instead.
+invoice-not-found                           404 There is no such Invoice the caller can reach.
+invoice-not-paid                            409 The Invoice has no payment to return.
+invoice-nothing-to-pay                      409 The total of the Invoice is 0 VND.
+malformed-request                           400 The body is not valid JSON, or a field is unknown or of another type.
+medical-record-locked                       409 The Medical Record is locked, because the Visit is completed.
+medical-record-not-locked                   409 The Medical Record takes Addenda only once the Visit is completed.
+medicine-deactivated                        409 The Medicine is deactivated.
+medicine-not-found                          404 No Medicine has this id.
+microchip-implant-service-not-chosen        409 No Admin has chosen the Service that Microchip implants are billed as.
+negative-slot-capacity                      400 A Slot Capacity is below zero.
+next-due-date-not-after-vaccination         400 The Next Due Date is not after the Vaccination.
+not-assigned-veterinarian                   403 Only the Veterinarian assigned to the Visit writes its Medical Record.
+not-surgeon                                 403 Only its surgeon writes the Surgery while they work at the Clinic.
+not-your-clinic                             403 The caller is not a staff member of this Clinic.
+opening-hours-end-before-start              400 The Opening Hours of a day do not end after they start.
+opening-hours-not-on-half-hour              400 The Opening Hours do not start and end on the hour or the half hour.
+payment-not-full-amount                     409 The amount is not the whole total of the Invoice.
+payos-signature-invalid                     400 The signature is not one of PayOS for this data.
+payos-unavailable                           503 PayOS does not answer right now. Try again later.
+pet-already-booked                          409 The Pet has another Appointment in this Time Slot.
+pet-already-has-microchip                   409 The Pet has a Microchip already.
+pet-has-no-microchip                        409 The Pet has no Microchip on record.
+pet-not-active                              409 The Pet is no longer active.
+pet-not-found                               404 No Pet the caller can reach has this id.
+photo-not-uploaded                          409 No photo with this id was uploaded for this record.
+photo-storage-unavailable                   503 The photo cannot be checked right now. Try again later.
+photo-type-not-supported                    400 The photo is not a JPEG, PNG or WebP image.
+price-or-weight-tiers-required              400 A Service has either a fixed price or Weight Tiers, not both.
+replacement-reason-required                 409 The Pet has a Microchip already, so the implant needs the reason it replaces it.
+role-not-assignable                         400 A staff member of a Clinic is a Veterinarian or Customer Service Staff.
+service-category-booked-by-staff-only       409 Only staff book this Service Category.
+service-category-deactivated                409 The Service Category is deactivated.
+service-category-not-found                  404 No Service Category has this id.
+service-deactivated                         409 The Service is deactivated.
+service-not-added-by-hand                   409 The Service performed belongs to another record of the Visit, such as a Vaccination.
+service-not-found                           404 No Service has this id.
+service-performed-not-found                 404 The Visit has no Service performed with this id.
+service-quantity-not-one                    400 A line that charges a Service has another quantity than one.
+signing-time-in-future                      400 The signing time is in the future.
+slot-full                                   409 The Time Slot has no place left for the Service Category.
+species-not-supported                       400 Only dogs (DOG) and cats (CAT) are served.
+staff-member-is-admin                       409 The staff member is an Admin, who is not managed as staff of a Clinic.
+staff-member-not-found                      404 No staff member has this id.
+surgery-already-finished                    409 The Surgery is finished already.
+surgery-not-finished                        409 The Surgery, or one of the Visit, is not finished yet.
+surgery-not-found                           404 The Visit has no Surgery with this id.
+time-slot-not-offered                       422 The Clinic does not offer this Time Slot for the Service Category.
+unauthenticated                             401 A valid access token is required.
+username-taken                              409 Another staff member has this username.
+vaccine-deactivated                         409 The Vaccine is deactivated.
+vaccine-for-other-species                   409 The Vaccine is for another species than the Pet's.
+vaccine-not-found                           404 No Vaccine has this id.
+validation-failed                           400 A field of the body is missing or not valid. The errors name each one.
+veterinarian-not-found                      404 No active Veterinarian of the Clinic has this id.
+visit-not-found                             404 No Visit the caller can reach has this id.
+visit-not-open                              409 The Visit is completed already.
+weight-not-recorded                         409 The weight of the Pet is not recorded at the Visit yet.
+weight-tier-empty                           400 A Weight Tier does not end above its start.
+weight-tiers-gapped                         400 The Weight Tiers leave a weight without a price.
+weight-tiers-overlapping                    400 Two Weight Tiers overlap.
