@@ -19,9 +19,7 @@ import vn.phsms.billing.entity.InvoiceLine;
 import vn.phsms.billing.entity.LineQuantity;
 import vn.phsms.billing.entity.ManualDiscount;
 import vn.phsms.billing.entity.PaymentMethod;
-import vn.phsms.billing.payos.ConfirmedTransfer;
 import vn.phsms.billing.repository.InvoiceRepository;
-import vn.phsms.billing.repository.PaymentLinkRepository;
 import vn.phsms.clinics.ClinicsFacade;
 import vn.phsms.customers.CustomersFacade;
 import vn.phsms.shared.Actor;
@@ -40,7 +38,7 @@ public class InvoiceService {
     private static final Logger log = LoggerFactory.getLogger(InvoiceService.class);
 
     private final InvoiceRepository invoices;
-    private final PaymentLinkRepository paymentLinks;
+    private final PaymentLinkService paymentLinks;
     private final VisitsFacade visits;
     private final CustomersFacade customers;
     private final ClinicsFacade clinics;
@@ -49,7 +47,7 @@ public class InvoiceService {
 
     InvoiceService(
             InvoiceRepository invoices,
-            PaymentLinkRepository paymentLinks,
+            PaymentLinkService paymentLinks,
             VisitsFacade visits,
             CustomersFacade customers,
             ClinicsFacade clinics,
@@ -116,7 +114,7 @@ public class InvoiceService {
      * Charges these lines of an Unpaid Invoice of this staff member's Clinic at these quantities and takes off this
      * Manual Discount, or none, if {@code expectedVersion} is still the version of the Invoice. Fails with
      * invoice-not-found when there is none or it is at another Clinic, and as {@link Invoice#edit} does. Cancels the
-     * open Payment Link, which asks for the amount from before the edit.
+     * open Payment Link as {@link PaymentLinkService#cancelOpenLinkOf} does.
      */
     @Transactional
     public NamedInvoice edit(
@@ -129,7 +127,7 @@ public class InvoiceService {
         invoice.edit(lineQuantities, manualDiscount, staffMember.id(), expectedVersion);
         // Flushed now, so the returned Invoice carries its new version.
         var edited = invoices.saveAndFlush(invoice);
-        cancelOpenPaymentLink(id);
+        paymentLinks.cancelOpenLinkOf(edited);
         log.info("Staff member {} edited Invoice {}", staffMember.id(), id);
         return withNames(List.of(edited)).getFirst();
     }
@@ -137,51 +135,16 @@ public class InvoiceService {
     /**
      * Records that this staff member took the whole total of an Unpaid Invoice of their Clinic in cash. Fails with
      * invoice-not-found when there is none or it is at another Clinic, and as {@link Invoice#payInCash} does. Cancels
-     * the open Payment Link, so the Customer does not pay twice.
+     * the open Payment Link as {@link PaymentLinkService#cancelOpenLinkOf} does.
      */
     @Transactional
     public NamedInvoice payInCash(Actor staffMember, UUID id, long amount) {
         var invoice = lockAtClinicOf(staffMember, id);
         invoice.payInCash(amount, staffMember.id(), clock.instant());
         var paid = invoices.saveAndFlush(invoice);
-        cancelOpenPaymentLink(id);
+        paymentLinks.cancelOpenLinkOf(paid);
         log.info("Staff member {} recorded the cash payment of Invoice {}", staffMember.id(), id);
         return withNames(List.of(paid)).getFirst();
-    }
-
-    /**
-     * Records a transfer PayOS confirmed as the payment of the Invoice its Payment Link was created for. A transfer
-     * that is not the whole total of an Unpaid Invoice changes nothing: it was confirmed before, the Invoice was paid
-     * another way or edited in the meantime, or no link has its order code.
-     */
-    @Transactional
-    public void payByBankTransfer(ConfirmedTransfer transfer) {
-        var orderCode = transfer.orderCode();
-        var invoice = paymentLinks
-                .findInvoiceIdByOrderCode(orderCode)
-                .flatMap(invoices::findLockedById)
-                .orElse(null);
-        if (invoice == null) {
-            log.warn("Ignored a transfer for {}, which is no Payment Link", orderCode);
-            return;
-        }
-        var link = paymentLinks.findById(orderCode).orElseThrow();
-        if (link.isPaid()) {
-            log.info("Ignored the repeated confirmation of Payment Link {}", orderCode);
-            return;
-        }
-        if (!invoice.wouldBePaidBy(transfer.amount())) {
-            log.warn(
-                    "The transfer of Payment Link {} does not pay Invoice {}, which is {}: return the money by hand",
-                    orderCode,
-                    invoice.id(),
-                    invoice.state());
-            return;
-        }
-        invoice.payByBankTransfer(transfer.amount(), clock.instant());
-        link.markPaid();
-        cancelOpenPaymentLink(invoice.id());
-        log.info("PayOS confirmed the bank transfer of Invoice {} by Payment Link {}", invoice.id(), orderCode);
     }
 
     /**
@@ -226,14 +189,6 @@ public class InvoiceService {
         clinics.requireReadableBy(reader, clinicId);
         return withNames(invoices.findAtClinicPaidOrRefundedWithin(
                 clinicId, ClinicTime.startOf(date), ClinicTime.startOf(date.plusDays(1))));
-    }
-
-    /** Call it with the Invoice locked, so no Payment Link is opened at the same time. */
-    private void cancelOpenPaymentLink(UUID invoiceId) {
-        paymentLinks.findOpenByInvoiceId(invoiceId).ifPresent(link -> {
-            link.cancel();
-            events.publishEvent(new PaymentLinkCancelled(link.orderCode()));
-        });
     }
 
     /** The Invoice with this id; fails with invoice-not-found when there is none or it is at another Clinic. */

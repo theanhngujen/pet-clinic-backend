@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.billing.dto.PayOsWebhookRequest;
 import vn.phsms.billing.payos.PayOsWebhooks;
-import vn.phsms.billing.service.InvoiceService;
+import vn.phsms.billing.service.PaymentLinkService;
 
 /** Where PayOS confirms bank transfers. It sends no access token: its signature shows who it is. */
 @RestController
@@ -17,11 +17,11 @@ import vn.phsms.billing.service.InvoiceService;
 class PayOsWebhookController {
 
     private final PayOsWebhooks webhooks;
-    private final InvoiceService invoices;
+    private final PaymentLinkService paymentLinks;
 
-    PayOsWebhookController(PayOsWebhooks webhooks, InvoiceService invoices) {
+    PayOsWebhookController(PayOsWebhooks webhooks, PaymentLinkService paymentLinks) {
         this.webhooks = webhooks;
-        this.invoices = invoices;
+        this.paymentLinks = paymentLinks;
     }
 
     /**
@@ -31,6 +31,6 @@ class PayOsWebhookController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void receive(@Valid @RequestBody PayOsWebhookRequest request) {
-        webhooks.confirmedTransfer(request.data(), request.signature()).ifPresent(invoices::payByBankTransfer);
+        webhooks.confirmedTransfer(request.data(), request.signature()).ifPresent(paymentLinks::recordTransfer);
     }
 }

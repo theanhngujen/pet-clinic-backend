@@ -11,10 +11,13 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.phsms.billing.entity.Invoice;
 import vn.phsms.billing.entity.PaymentLink;
 import vn.phsms.billing.entity.PaymentLinkState;
+import vn.phsms.billing.payos.ConfirmedTransfer;
 import vn.phsms.billing.payos.PayOsClient;
 import vn.phsms.billing.repository.InvoiceRepository;
 import vn.phsms.billing.repository.PaymentLinkRepository;
@@ -24,8 +27,10 @@ import vn.phsms.shared.ConcurrentModificationException;
 import vn.phsms.shared.DomainException;
 
 /**
- * The Payment Links with which Invoices are paid by bank transfer. No transaction is open while PayOS is asked, which
- * may take long when it is unavailable.
+ * The Payment Links with which Invoices are paid by bank transfer. Nothing else reads or changes them. The links to
+ * change are read with their Invoice locked, so of two changes at once each sees what the other did: an Invoice never
+ * has two open links, nor one for another amount than its total. No transaction is open while PayOS is asked, which may
+ * take long when it is unavailable.
  */
 @Service
 public class PaymentLinkService {
@@ -145,6 +150,54 @@ public class PaymentLinkService {
         }
         log.info("Created Payment Link {} of Invoice {}", newLink.orderCode(), invoiceId);
         return Optional.of(links.save(newLink));
+    }
+
+    /**
+     * Records a transfer PayOS confirmed as the payment of the Invoice its Payment Link was created for, even when that
+     * link was cancelled before. Cancels the link that is open instead, as {@link #cancelOpenLinkOf} does. Changes
+     * nothing when the transfer was recorded before, when no link has its order code, or when it does not pay the
+     * Invoice, as {@link Invoice#wouldBePaidBy} tells: the Invoice was paid another way or edited in the meantime.
+     */
+    @Transactional
+    public void recordTransfer(ConfirmedTransfer transfer) {
+        var orderCode = transfer.orderCode();
+        var invoice = links.findInvoiceIdByOrderCode(orderCode)
+                .flatMap(invoices::findLockedById)
+                .orElse(null);
+        if (invoice == null) {
+            log.warn("Ignored a transfer for {}, which is no Payment Link", orderCode);
+            return;
+        }
+        var link = links.findById(orderCode).orElseThrow();
+        if (link.isPaid()) {
+            log.info("Ignored the repeated confirmation of Payment Link {}", orderCode);
+            return;
+        }
+        if (!invoice.wouldBePaidBy(transfer.amount())) {
+            log.warn(
+                    "The transfer of Payment Link {} does not pay Invoice {}, which is {}: return the money by hand",
+                    orderCode,
+                    invoice.id(),
+                    invoice.state());
+            return;
+        }
+        invoice.payByBankTransfer(transfer.amount(), clock.instant());
+        link.markPaid();
+        cancelOpenLinkOf(invoice);
+        log.info("PayOS confirmed the bank transfer of Invoice {} by Payment Link {}", invoice.id(), orderCode);
+    }
+
+    /**
+     * Cancels the open Payment Link of this Invoice, if it has one, in the transaction that locked the Invoice and
+     * edited or paid it: the link may ask for an earlier total, or for money that was paid already.
+     * {@link PaymentLinkCanceller} tells PayOS once that transaction is committed.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void cancelOpenLinkOf(Invoice lockedInvoice) {
+        links.findOpenByInvoiceId(lockedInvoice.id()).ifPresent(link -> {
+            link.cancel();
+            events.publishEvent(new PaymentLinkCancelled(link.orderCode()));
+        });
     }
 
     /** What an Invoice at this version asks to be transferred, and the link that is open for it, if any. */
