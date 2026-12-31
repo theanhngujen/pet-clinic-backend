@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.phsms.shared.CurrentActor;
 import vn.phsms.visits.dto.StartVisitRequest;
 import vn.phsms.visits.dto.VisitResponse;
+import vn.phsms.visits.service.NamedVisitService;
 import vn.phsms.visits.service.VisitService;
 
 /** The Visits of one Clinic, as its own staff reach them and Admins read them. */
@@ -25,10 +26,12 @@ import vn.phsms.visits.service.VisitService;
 class ClinicVisitController {
 
     private final VisitService visits;
+    private final NamedVisitService namedVisits;
     private final CurrentActor currentActor;
 
-    ClinicVisitController(VisitService visits, CurrentActor currentActor) {
+    ClinicVisitController(VisitService visits, NamedVisitService namedVisits, CurrentActor currentActor) {
         this.visits = visits;
+        this.namedVisits = namedVisits;
         this.currentActor = currentActor;
     }
 
@@ -45,7 +48,7 @@ class ClinicVisitController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VisitResponse> onDate(@PathVariable UUID id, @RequestParam LocalDate date) {
-        return visits.onDateAtClinic(currentActor.get(), id, date).stream()
+        return namedVisits.onDateAtClinic(currentActor.get(), id, date).stream()
                 .map(VisitResponse::of)
                 .toList();
     }
@@ -54,7 +57,7 @@ class ClinicVisitController {
     @GetMapping("/open")
     @PreAuthorize("hasAnyRole('ADMIN', 'CUSTOMER_SERVICE_STAFF', 'VETERINARIAN')")
     List<VisitResponse> open(@PathVariable UUID id) {
-        return visits.openAtClinic(currentActor.get(), id).stream()
+        return namedVisits.openAtClinic(currentActor.get(), id).stream()
                 .map(VisitResponse::of)
                 .toList();
     }

@@ -64,7 +64,7 @@ public class Surgery {
      */
     void finish(SurgeryTexts texts, UUID veterinarianId, boolean surgeonWorksAtClinic, Instant now) {
         requireWriter(veterinarianId, surgeonWorksAtClinic);
-        if (finishedAt != null) {
+        if (isFinished()) {
             throw new DomainException(
                     "surgery-already-finished", HttpStatus.CONFLICT, "The Surgery " + id + " is already finished");
         }
@@ -79,7 +79,7 @@ public class Surgery {
      */
     void edit(SurgeryTexts texts, UUID veterinarianId, boolean surgeonWorksAtClinic, long expectedVersion) {
         requireWriter(veterinarianId, surgeonWorksAtClinic);
-        if (finishedAt == null) {
+        if (!isFinished()) {
             throw new DomainException(
                     "surgery-not-finished",
                     HttpStatus.CONFLICT,
@@ -127,6 +127,10 @@ public class Surgery {
     /** Empty until it is finished. */
     public Optional<Instant> finishedAt() {
         return Optional.ofNullable(finishedAt);
+    }
+
+    boolean isFinished() {
+        return finishedAt != null;
     }
 
     /** What the Veterinarian wrote about it; empty until it is finished. */

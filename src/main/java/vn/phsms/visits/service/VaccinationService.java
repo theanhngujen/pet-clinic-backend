@@ -60,7 +60,7 @@ public class VaccinationService {
         var petSpecies = customers.petSpecies(visit.petId());
         var vaccination = vaccinations.saveAndFlush(
                 visit.vaccinate(vaccine, petSpecies, nextDueDate, veterinarian.id(), clock.instant()));
-        servicesPerformed.addForRecord(veterinarian, visitId, vaccine.serviceId());
+        servicesPerformed.addForRecord(veterinarian, visit, vaccine.serviceId());
         log.info("Veterinarian {} gave Vaccine {} at Visit {}", veterinarian.id(), vaccineId, visitId);
         var clinicName = clinics.clinicNames(List.of(visit.clinicId())).get(visit.clinicId());
         return new VaccinationAtClinic(vaccination, visit.clinicId(), clinicName, false);

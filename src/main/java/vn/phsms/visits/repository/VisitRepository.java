@@ -18,8 +18,8 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
      * The Visit with this id, locked until the transaction ends, so it cannot be completed while something is added to
      * it or removed from it: a completion that came first is seen, and one that comes later waits.
      *
-     * <p>Without its Addenda: joined here, they would be those from before the wait for the lock. Read afterwards, they
-     * include the ones added meanwhile.
+     * <p>Without its Addenda, Anesthesia Consents and Surgeries: joined here, they would be those from before the wait
+     * for the lock. Read afterwards, they include the ones added meanwhile.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Visit> findLockedById(UUID id);

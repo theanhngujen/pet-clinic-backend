@@ -1,5 +1,7 @@
 package vn.phsms.visits;
 
+import static java.util.Collections.nCopies;
+import static org.assertj.core.api.Assertions.assertThat;
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_SERVICE;
 import static vn.phsms.catalog.CatalogApi.DEACTIVATE_VACCINE;
 import static vn.phsms.catalog.CatalogApi.createService;
@@ -15,15 +17,19 @@ import static vn.phsms.catalog.CatalogApi.weightTieredService;
 import static vn.phsms.visits.VisitsApi.completeVisit;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.requestPetVaccinations;
+import static vn.phsms.visits.VisitsApi.requestRecordWeight;
 import static vn.phsms.visits.VisitsApi.requestServicesPerformed;
 import static vn.phsms.visits.VisitsApi.requestVaccinate;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -223,6 +229,27 @@ class RecordVaccinationTest extends ApiTest {
                 .expectBody()
                 .jsonPath("$[0].price")
                 .isEqualTo(300_000);
+    }
+
+    @RepeatedTest(value = 5, failureThreshold = 1)
+    void vaccinations_recorded_while_the_weight_is_corrected_take_the_price_of_the_new_weight() throws Exception {
+        // given
+        var vaccineBilledByWeight = createVaccineBilledByWeight();
+        var version = recordWeight(customerServiceStaff, visitId, 4.35);
+        var requests = new ArrayList<Callable<String>>();
+        requests.add(() -> codeOf(requestRecordWeight(customerServiceStaff, visitId, 12.5, version)));
+        Callable<String> vaccinating = () -> codeOf(requestVaccinate(veterinarian, visitId, vaccineBilledByWeight));
+        requests.addAll(nCopies(4, vaccinating));
+
+        // when
+        var answers = atOnce(requests);
+
+        // then
+        assertThat(answers).containsOnly("accepted");
+        requestServicesPerformed(customerServiceStaff, visitId)
+                .expectBody()
+                .jsonPath("$[*].price")
+                .isEqualTo(List.of(300_000, 300_000, 300_000, 300_000));
     }
 
     @Test

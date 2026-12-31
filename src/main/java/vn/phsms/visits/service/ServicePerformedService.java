@@ -13,7 +13,7 @@ import vn.phsms.catalog.CatalogFacade;
 import vn.phsms.shared.Actor;
 import vn.phsms.shared.DomainException;
 import vn.phsms.visits.entity.ServicePerformed;
-import vn.phsms.visits.repository.AnesthesiaConsentRepository;
+import vn.phsms.visits.entity.Visit;
 import vn.phsms.visits.repository.ServicePerformedRepository;
 
 /** The Services performed at the Visits of a Clinic, as its staff reach them and Admins read them. */
@@ -24,19 +24,13 @@ public class ServicePerformedService {
 
     private final VisitService visits;
     private final ServicePerformedRepository servicesPerformed;
-    private final AnesthesiaConsentRepository anesthesiaConsents;
     private final CatalogFacade catalog;
     private final Clock clock;
 
     ServicePerformedService(
-            VisitService visits,
-            ServicePerformedRepository servicesPerformed,
-            AnesthesiaConsentRepository anesthesiaConsents,
-            CatalogFacade catalog,
-            Clock clock) {
+            VisitService visits, ServicePerformedRepository servicesPerformed, CatalogFacade catalog, Clock clock) {
         this.visits = visits;
         this.servicesPerformed = servicesPerformed;
-        this.anesthesiaConsents = anesthesiaConsents;
         this.catalog = catalog;
         this.clock = clock;
     }
@@ -44,20 +38,21 @@ public class ServicePerformedService {
     /**
      * Adds a Service performed to an open Visit of this staff member's Clinic, at the price the catalog asks now for
      * the weight recorded at the Visit. Fails as {@link VisitService#lockAtClinicOf},
-     * {@link CatalogFacade#priceService} and {@link vn.phsms.visits.entity.Visit#performService} do.
+     * {@link CatalogFacade#priceService} and {@link Visit#performService} do.
      */
     @Transactional
     public ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId) {
-        return add(staffMember, visitId, serviceId, true);
+        return add(staffMember, visits.lockAtClinicOf(staffMember, visitId), serviceId, true);
     }
 
     /**
-     * Adds the Service that another record of the Visit, such as a Vaccination, is billed as, in the transaction that
-     * saves the record. It is not removed by itself. Fails as {@link #add} does.
+     * Adds the Service that another record of this Visit, such as a Vaccination, is billed as, in the transaction that
+     * locked the Visit and saves the record. It is not removed by itself. Fails as {@link CatalogFacade#priceService}
+     * and {@link Visit#performService} do.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    ServicePerformed addForRecord(Actor staffMember, UUID visitId, UUID serviceId) {
-        return add(staffMember, visitId, serviceId, false);
+    ServicePerformed addForRecord(Actor staffMember, Visit lockedVisit, UUID serviceId) {
+        return add(staffMember, lockedVisit, serviceId, false);
     }
 
     /** The Service performed with this id that another record is billed as, also once it was taken off the Visit. */
@@ -65,13 +60,11 @@ public class ServicePerformedService {
         return servicesPerformed.findById(servicePerformedId).orElseThrow();
     }
 
-    private ServicePerformed add(Actor staffMember, UUID visitId, UUID serviceId, boolean addedByHand) {
-        var visit = visits.lockAtClinicOf(staffMember, visitId);
-        var priced = catalog.priceService(serviceId, visit.weightKg().orElse(null));
-        var consentInForce = anesthesiaConsents.existsByVisitIdAndReplacedAtIsNull(visitId);
+    private ServicePerformed add(Actor staffMember, Visit lockedVisit, UUID serviceId, boolean addedByHand) {
+        var priced = catalog.priceService(serviceId, lockedVisit.weightKg().orElse(null));
         var performed = servicesPerformed.saveAndFlush(
-                visit.performService(priced, consentInForce, addedByHand, staffMember.id(), clock.instant()));
-        log.info("Staff member {} added Service {} to Visit {}", staffMember.id(), serviceId, visitId);
+                lockedVisit.performService(priced, addedByHand, staffMember.id(), clock.instant()));
+        log.info("Staff member {} added Service {} to Visit {}", staffMember.id(), serviceId, lockedVisit.id());
         return performed;
     }
 
@@ -79,7 +72,7 @@ public class ServicePerformedService {
      * Charges another price for a Service performed at an open Visit of this Veterinarian's Clinic, for this reason, if
      * {@code expectedVersion} is still the version of the Service performed. Fails as
      * {@link VisitService#lockAtClinicOf} does, with service-performed-not-found when the Visit has no such Service
-     * performed, and as {@link vn.phsms.visits.entity.Visit#overridePrice} does.
+     * performed, and as {@link Visit#overridePrice} does.
      */
     @Transactional
     public ServicePerformed overridePrice(
@@ -105,7 +98,7 @@ public class ServicePerformedService {
     /**
      * Removes a Service performed from an open Visit of this staff member's Clinic, keeping who removed it and when.
      * Fails as {@link VisitService#lockAtClinicOf} does, with service-performed-not-found when the Visit has no such
-     * Service performed or it was removed already, and as {@link vn.phsms.visits.entity.Visit#removeService} does.
+     * Service performed or it was removed already, and as {@link Visit#removeService} does.
      */
     @Transactional
     public ServicePerformed remove(Actor staffMember, UUID visitId, UUID servicePerformedId) {

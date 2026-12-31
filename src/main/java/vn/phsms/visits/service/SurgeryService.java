@@ -14,7 +14,6 @@ import vn.phsms.staff.StaffFacade;
 import vn.phsms.visits.entity.Surgery;
 import vn.phsms.visits.entity.SurgeryTexts;
 import vn.phsms.visits.entity.Visit;
-import vn.phsms.visits.repository.AnesthesiaConsentRepository;
 import vn.phsms.visits.repository.SurgeryRepository;
 
 /** The Surgeries of the Visits of a Clinic, as its Veterinarians record them. Their texts are never logged. */
@@ -25,19 +24,12 @@ public class SurgeryService {
 
     private final VisitService visits;
     private final SurgeryRepository surgeries;
-    private final AnesthesiaConsentRepository anesthesiaConsents;
     private final StaffFacade staff;
     private final Clock clock;
 
-    SurgeryService(
-            VisitService visits,
-            SurgeryRepository surgeries,
-            AnesthesiaConsentRepository anesthesiaConsents,
-            StaffFacade staff,
-            Clock clock) {
+    SurgeryService(VisitService visits, SurgeryRepository surgeries, StaffFacade staff, Clock clock) {
         this.visits = visits;
         this.surgeries = surgeries;
-        this.anesthesiaConsents = anesthesiaConsents;
         this.staff = staff;
         this.clock = clock;
     }
@@ -49,8 +41,7 @@ public class SurgeryService {
     @Transactional
     public NamedSurgery start(Actor veterinarian, UUID visitId) {
         var visit = visits.lockAtClinicOf(veterinarian, visitId);
-        var consentInForce = anesthesiaConsents.existsByVisitIdAndReplacedAtIsNull(visitId);
-        var started = surgeries.saveAndFlush(visit.startSurgery(consentInForce, veterinarian.id(), clock.instant()));
+        var started = surgeries.saveAndFlush(visit.startSurgery(veterinarian.id(), clock.instant()));
         log.info("Veterinarian {} started Surgery {} at Visit {}", veterinarian.id(), started.id(), visitId);
         return withNames(started);
     }
