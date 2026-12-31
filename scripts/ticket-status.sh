@@ -41,7 +41,7 @@ fi
 
 echo
 echo "# Open blockers"
-gh api "$issue/dependencies/blocked_by" --jq '.[] | select(.state == "open") | "#\(.number) \(.title)"'
+gh api "$issue/dependencies/blocked_by" --jq '.[] | select(.state == "open") | "\(.html_url) \(.title)"'
 
 git fetch --quiet origin
 echo
@@ -70,14 +70,15 @@ done
 
 echo
 echo "# Open tickets it blocks"
-for blocked in $(gh api "$issue/dependencies/blocking" --jq '.[] | select(.state == "open") | .number'); do
-  gh issue view "$blocked" --json number,title --jq '"## #\(.number) \(.title)"'
+# Blockers, blocked tickets and the parent may be in another repository, where their number means another ticket here.
+for blocked in $(gh api "$issue/dependencies/blocking" --jq '.[] | select(.state == "open") | .html_url'); do
+  gh issue view "$blocked" --json url,title --jq '"## \(.url) \(.title)"'
   gh issue view "$blocked" --json body --jq .body | section "Acceptance criteria"
 done
 
-parent=$(gh issue view "$n" --json parent --jq '.parent.number // empty')
+parent=$(gh issue view "$n" --json parent --jq '.parent.url // empty')
 if [[ -n $parent ]]; then
   echo
-  echo "# From its parent spec #$parent"
+  echo "# From its parent spec $parent"
   gh issue view "$parent" --json body --jq .body | section "Domain rules"
 fi
