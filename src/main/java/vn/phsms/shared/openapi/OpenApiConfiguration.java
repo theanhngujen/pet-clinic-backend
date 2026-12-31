@@ -1,10 +1,13 @@
 package vn.phsms.shared.openapi;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
@@ -28,11 +31,15 @@ class OpenApiConfiguration {
     @Bean
     OpenAPI phsmsOpenApi() {
         return new OpenAPI()
-                .info(new Info()
-                        .title("PHSMS API")
-                        .version("v1")
-                        .description("REST API of the Pet Health System, shared by the staff web app and the"
-                                + " Customer mobile app."));
+                .info(new Info().title("PHSMS API").version("v1"))
+                .components(new Components()
+                        .addSchemas(ProblemSchema.NAME, ProblemSchema.schema())
+                        .addSecuritySchemes(
+                                DocumentedResponses.ACCESS_TOKEN,
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT")));
     }
 
     /**
@@ -42,6 +49,21 @@ class OpenApiConfiguration {
     @Bean
     OperationCustomizer operationNames() {
         return (operation, handlerMethod) -> operation.operationId(nameOf(handlerMethod));
+    }
+
+    /** Groups the operations of a controller under its name in words, such as {@code Own Pet}. */
+    @Bean
+    OperationCustomizer operationGroups() {
+        return (operation, handlerMethod) -> operation.tags(List.of(controllerOf(handlerMethod)
+                .replaceAll("(?<=[a-z])(?=[A-Z])", " ")
+                .replace("Pay Os", "PayOS")
+                .replace("Sign In", "Sign-In")));
+    }
+
+    /** Leaves out the description springdoc gives the server, which says only that it generated the URL. */
+    @Bean
+    OpenApiCustomizer serversWithoutDescription() {
+        return openApi -> openApi.getServers().forEach(server -> server.setDescription(null));
     }
 
     /**
@@ -68,8 +90,11 @@ class OpenApiConfiguration {
     }
 
     private static String nameOf(HandlerMethod handlerMethod) {
-        var controller = handlerMethod.getBeanType().getSimpleName().replaceFirst("Controller$", "");
-        return StringUtils.uncapitalize(controller)
+        return StringUtils.uncapitalize(controllerOf(handlerMethod))
                 + StringUtils.capitalize(handlerMethod.getMethod().getName());
+    }
+
+    private static String controllerOf(HandlerMethod handlerMethod) {
+        return handlerMethod.getBeanType().getSimpleName().replaceFirst("Controller$", "");
     }
 }

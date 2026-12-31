@@ -94,7 +94,11 @@ class CodeConventionsTest {
     private static final Path ACTUAL_ENDPOINT_ACCESS = Path.of("target", "endpoint-access.txt");
 
     /** The codes each endpoint refuses with. ApiTest finds those it lacks; here are those that cannot be right. */
-    private static final Path LISTED_ENDPOINT_REFUSALS = Path.of("docs", "endpoint-refusals.txt");
+    private static final Path LISTED_ENDPOINT_REFUSALS =
+            Path.of("src", "main", "resources", "openapi", "endpoint-refusals.txt");
+
+    /** What the OpenAPI document says of each code. */
+    private static final Path DESCRIBED_ERROR_CODES = Path.of("src", "main", "resources", "openapi", "error-codes.txt");
 
     /** What a request holds a date in. PostgreSQL stores fewer dates than each of them holds. */
     private static final Set<Class<?>> DATE_TYPES =
@@ -342,7 +346,7 @@ class CodeConventionsTest {
     }
 
     @Test
-    void refusals_listed_in_docs_are_in_order_and_of_existing_endpoints_and_codes() throws IOException {
+    void listed_refusals_are_in_order_and_of_existing_endpoints_and_codes() throws IOException {
         var refusal = Pattern.compile("(\\w+) +(\\S+) +(\\S+)");
         var endpoints = endpoints()
                 .flatMap(CodeConventionsTest::accessTo)
@@ -373,6 +377,31 @@ class CodeConventionsTest {
                         .sorted(Comparator.comparing((String line) -> line.split(" +")[1])
                                 .thenComparing(Comparator.naturalOrder()))
                         .toList());
+    }
+
+    @Test
+    void every_listed_error_code_is_described_for_the_api_documentation() throws IOException {
+        var codesOfAnyEndpoint = Set.of(
+                "access-denied",
+                "internal-error",
+                "invalid-request",
+                "malformed-request",
+                "unauthenticated",
+                "validation-failed");
+        var expected = new TreeSet<>(codesOfAnyEndpoint);
+        for (var line : Files.readAllLines(LISTED_ENDPOINT_REFUSALS)) {
+            expected.add(line.substring(line.lastIndexOf(' ') + 1));
+        }
+
+        var described = Files.readAllLines(DESCRIBED_ERROR_CODES);
+
+        assertThat(described)
+                .as("A line of " + DESCRIBED_ERROR_CODES + " is a code, its status and a sentence")
+                .allMatch(line -> line.matches("[a-z-]+ +[45]\\d\\d [A-Z].*\\."));
+        assertThat(described.stream().map(line -> line.split(" +")[0]))
+                .as(DESCRIBED_ERROR_CODES + " describes each code of " + LISTED_ENDPOINT_REFUSALS
+                        + " once, in alphabetical order, and no other")
+                .containsExactlyElementsOf(expected);
     }
 
     /** {@code AnswerExtremeDatesTest} finds a missing endpoint too, but only once the whole application runs. */
@@ -421,6 +450,8 @@ class CodeConventionsTest {
                             .results()
                             .map(MatchResult::group)
                             .filter(codes::contains)
+                            // Thrown by its own exception, which every entity with a version throws.
+                            .filter(code -> !code.equals("concurrent-modification"))
                             .filter(code -> !source.contains("\"" + code + "\""))
                             .forEach(code -> namedElsewhere.add(line + " " + code)));
         });

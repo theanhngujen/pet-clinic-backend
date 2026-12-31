@@ -32,8 +32,16 @@ spring:
       completion-mode: delete
       republish-outstanding-events-on-restart: true
 
-# The OpenAPI document, for apps to generate their clients from.
+# The OpenAPI document, for apps to generate their clients from, and Swagger UI, to try the API out by hand.
 springdoc:
+  swagger-ui:
+    # Without the top bar, whose dark mode follows the operating system: the page is always light.
+    layout: BaseLayout
+    doc-expansion: none
+    tags-sorter: alpha
+    operations-sorter: alpha
+    # Keeps the access token when the page is loaded again.
+    persist-authorization: true
   model-converters:
     # Documents a field marked with @Nullable as one that may be null.
     java-nullable-property-customizer:

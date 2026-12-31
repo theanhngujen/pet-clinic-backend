@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 /** Requests to the Pet endpoints that several tests share, also those of modules that build on Pets. */
 public final class PetsApi {
 
-    static final String OWN_PETS = "/api/v1/customers/me/pets";
+    public static final String OWN_PETS = "/api/v1/customers/me/pets";
     static final String PETS_OF_CUSTOMER = "/api/v1/customers/{customerId}/pets";
     static final String PET = "/api/v1/pets/{id}";
 

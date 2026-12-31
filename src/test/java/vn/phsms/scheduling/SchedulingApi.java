@@ -22,7 +22,7 @@ public final class SchedulingApi {
     static final String TIME_SLOTS = "/api/v1/clinics/{id}/time-slots?date={date}&serviceCategoryId={categoryId}";
     static final String OWN_APPOINTMENTS = "/api/v1/customers/me/appointments";
     static final String APPOINTMENT = "/api/v1/appointments/{id}";
-    static final String CLINIC_APPOINTMENTS = "/api/v1/clinics/{id}/appointments";
+    public static final String CLINIC_APPOINTMENTS = "/api/v1/clinics/{id}/appointments";
 
     /** Opening Hours with two Time Slots, at 08:00 and 08:30, every Tuesday. */
     public static final List<Map<String, String>> TUESDAY_MORNING = List.of(openOn("TUESDAY", "08:00", "09:00"));

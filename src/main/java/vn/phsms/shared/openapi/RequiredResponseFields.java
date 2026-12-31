@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Documents every field of a response as required, because a response carries all its fields, also those that are null.
- * What a request needs follows from its constraints, so a type that a request holds stays as it is.
+ * What a request needs follows from its constraints, so a type that a request holds stays as it is, and so does a
+ * problem, which has some of its fields only for some codes.
  */
 @Component
 class RequiredResponseFields implements OpenApiCustomizer {
@@ -24,14 +25,14 @@ class RequiredResponseFields implements OpenApiCustomizer {
     @Override
     public void customise(OpenAPI openApi) {
         var components = openApi.getComponents();
-        var inRequests = new HashSet<String>();
+        var unchanged = new HashSet<>(Set.of(ProblemSchema.NAME));
         openApi.getPaths().values().stream()
                 .map(PathItem::readOperations)
                 .flatMap(List::stream)
                 .flatMap(RequiredResponseFields::bodySchemas)
-                .forEach(body -> addNames(body, components, inRequests));
+                .forEach(body -> addNames(body, components, unchanged));
         components.getSchemas().forEach((name, schema) -> {
-            if (!inRequests.contains(name) && schema.getProperties() != null) {
+            if (!unchanged.contains(name) && schema.getProperties() != null) {
                 requireAllFields(schema);
             }
         });
