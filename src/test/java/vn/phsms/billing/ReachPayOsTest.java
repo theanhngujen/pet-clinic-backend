@@ -3,6 +3,7 @@ package vn.phsms.billing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static vn.phsms.billing.BillingApi.payInCash;
+import static vn.phsms.billing.BillingApi.requestInvoiceOfVisit;
 import static vn.phsms.billing.BillingApi.requestPaymentLink;
 
 import com.jayway.jsonpath.JsonPath;
@@ -105,7 +106,7 @@ class ReachPayOsTest extends WithUnpaidInvoice {
     }
 
     @Test
-    void link_is_replaced_once_payos_closed_it_but_not_once_it_was_paid() {
+    void link_is_replaced_once_payos_closed_it_but_not_once_money_arrived_or_is_on_its_way() {
         // given
         answers.put("POST", CREATED);
 
@@ -114,16 +115,43 @@ class ReachPayOsTest extends WithUnpaidInvoice {
             requestPaymentLink(staff, invoice.id()).expectStatus().isCreated();
 
             // when
-            answers.put("GET", status("PAID"));
-            var whenPaid = requestPaymentLink(staff, invoice.id());
+            answers.put("GET", status("PROCESSING"));
+            var whileProcessing = requestPaymentLink(staff, invoice.id());
+            answers.put("GET", status("UNDERPAID", 100_000));
+            var whenUnderpaid = requestPaymentLink(staff, invoice.id());
+            answers.put("GET", status("EXPIRED", 100_000));
+            var whenExpiredAfterAPart = requestPaymentLink(staff, invoice.id());
             answers.put("GET", status("CANCELLED"));
             var whenCancelled = requestPaymentLink(staff, invoice.id());
 
             // then
-            expectRefused(whenPaid, 409, "bank-transfer-in-progress");
+            expectRefused(whileProcessing, 409, "bank-transfer-in-progress");
+            expectRefused(whenUnderpaid, 409, "bank-transfer-amount-differs");
+            expectRefused(whenExpiredAfterAPart, 409, "bank-transfer-amount-differs");
             whenCancelled.expectStatus().isCreated();
         }
-        assertThat(requests).extracting(Request::method).containsExactly("POST", "GET", "GET", "POST");
+        assertThat(requests).extracting(Request::method).containsExactly("POST", "GET", "GET", "GET", "GET", "POST");
+    }
+
+    @Test
+    void invoice_is_paid_once_payos_reports_that_the_total_arrived() {
+        // given
+        answers.put("POST", CREATED);
+        answers.put("GET", status("PAID", 270_000));
+
+        try (var instance = startInstance()) {
+            var staff = signedInTo(instance, customerServiceStaffMember);
+            requestPaymentLink(staff, invoice.id()).expectStatus().isCreated();
+
+            // when
+            var response = requestPaymentLink(staff, invoice.id());
+
+            // then
+            expectRefused(response, 409, "invoice-already-paid");
+            requestInvoiceOfVisit(staff, visitId).expectBody().json("""
+                    {"state": "PAID", "paymentMethod": "BANK_TRANSFER", "total": 270000}
+                    """);
+        }
     }
 
     @Test
@@ -183,11 +211,15 @@ class ReachPayOsTest extends WithUnpaidInvoice {
     }
 
     private static String status(String status) {
+        return status(status, 0);
+    }
+
+    private static String status(String status, long amountPaid) {
         return """
                 {"code": "00", "desc": "success", "data": {"id": "124c33293c934a85be5b7f8761a27a07", "orderCode": 123,
-                 "amount": 270000, "amountPaid": 0, "amountRemaining": 270000, "status": "%s",
+                 "amount": 270000, "amountPaid": %d, "amountRemaining": %d, "status": "%s",
                  "createdAt": "2024-01-15T10:30:00.000Z", "transactions": []}, "signature": "bec38349"}
-                """.formatted(status);
+                """.formatted(amountPaid, 270_000 - amountPaid, status);
     }
 
     /** What the application asked PayOS. */

@@ -63,6 +63,7 @@ POST   /api/v1/customers/me/appointments                                        
 POST   /api/v1/customers/me/appointments/{id}/cancel                            appointment-not-booked
 POST   /api/v1/customers/me/appointments/{id}/cancel                            appointment-not-found
 POST   /api/v1/customers/me/appointments/{id}/cancel                            cancellation-window-closed
+POST   /api/v1/customers/me/invoices/{id}/payment-links                         bank-transfer-amount-differs
 POST   /api/v1/customers/me/invoices/{id}/payment-links                         invoice-already-paid
 POST   /api/v1/customers/me/invoices/{id}/payment-links                         invoice-not-found
 POST   /api/v1/customers/me/invoices/{id}/payment-links                         invoice-nothing-to-pay
@@ -89,6 +90,7 @@ PUT    /api/v1/invoices/{id}                                                    
 POST   /api/v1/invoices/{id}/cash-payments                                      invoice-already-paid
 POST   /api/v1/invoices/{id}/cash-payments                                      invoice-not-found
 POST   /api/v1/invoices/{id}/cash-payments                                      payment-not-full-amount
+POST   /api/v1/invoices/{id}/payment-links                                      bank-transfer-amount-differs
 POST   /api/v1/invoices/{id}/payment-links                                      bank-transfer-in-progress
 POST   /api/v1/invoices/{id}/payment-links                                      invoice-already-paid
 POST   /api/v1/invoices/{id}/payment-links                                      invoice-not-found

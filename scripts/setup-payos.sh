@@ -353,7 +353,7 @@ pause "Enter để sang bước tiếp theo"
 
 # ── 5 ─────────────────────────────────────────────────────────────────────
 stage "Webhook"
-say "PayOS gọi API qua webhook khi tiền vào. Chưa có webhook thì Invoice không tự thành Paid."
+say "PayOS gọi API qua webhook khi tiền vào. Chưa có webhook thì Invoice chỉ thành Paid sau vài phút, khi API tự hỏi PayOS."
 say "Cần có: API đang chạy với các khoá vừa lưu, ở một địa chỉ https mà PayOS gọi tới được."
 note "Trên máy này: khởi động lại API, rồi mở tunnel tới cổng 8080 ở một cửa sổ khác, ví dụ"
 note "  winget install Cloudflare.cloudflared"

@@ -55,12 +55,19 @@ class HttpPayOsClient implements PayOsClient {
     }
 
     @Override
-    public LinkStatus statusOf(long orderCode) {
-        var status = send(payOs.get().uri(LINK, orderCode)).successful().status();
+    public LinkReport reportOn(long orderCode) {
+        var link = send(payOs.get().uri(LINK, orderCode)).successful();
+        var amountReceived = link.amountPaid() == null ? 0 : link.amountPaid();
+        return new LinkReport(statusOf(link.status(), amountReceived > 0), amountReceived);
+    }
+
+    private static LinkStatus statusOf(@Nullable String status, boolean isMoneyReceived) {
         return switch (status) {
             case "PENDING" -> LinkStatus.OPEN;
-            case "PROCESSING", "UNDERPAID", "PAID" -> LinkStatus.TRANSFERRED;
-            case "CANCELLED", "EXPIRED", "FAILED" -> LinkStatus.CLOSED;
+            case "PROCESSING" -> LinkStatus.TRANSFERRING;
+            case "UNDERPAID", "PAID" -> isMoneyReceived ? LinkStatus.RECEIVED : LinkStatus.TRANSFERRING;
+            // A part of the amount may have arrived before the link was closed.
+            case "CANCELLED", "EXPIRED", "FAILED" -> isMoneyReceived ? LinkStatus.RECEIVED : LinkStatus.CLOSED;
             case null, default -> throw unavailable("PayOS reported the unknown status " + status, null);
         };
     }
@@ -72,7 +79,7 @@ class HttpPayOsClient implements PayOsClient {
                 .uri(LINK + "/cancel", orderCode)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of()));
-        if (!answer.isSuccessful() && statusOf(orderCode) == LinkStatus.OPEN) {
+        if (!answer.isSuccessful() && reportOn(orderCode).status() == LinkStatus.OPEN) {
             throw refused(answer);
         }
     }
@@ -122,5 +129,6 @@ class HttpPayOsClient implements PayOsClient {
     private record Link(
             @Nullable String checkoutUrl,
             @Nullable String qrCode,
-            @Nullable String status) {}
+            @Nullable String status,
+            @Nullable Long amountPaid) {}
 }

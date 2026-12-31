@@ -1,6 +1,9 @@
 package vn.phsms.billing;
 
 import static vn.phsms.billing.BillingApi.awaitInvoiceOfVisit;
+import static vn.phsms.billing.BillingApi.invoiceEdit;
+import static vn.phsms.billing.BillingApi.line;
+import static vn.phsms.billing.BillingApi.requestEditInvoice;
 import static vn.phsms.catalog.CatalogApi.createMedicine;
 import static vn.phsms.catalog.CatalogApi.createService;
 import static vn.phsms.catalog.CatalogApi.fixedPriceService;
@@ -15,6 +18,7 @@ import static vn.phsms.visits.VisitsApi.prescribe;
 import static vn.phsms.visits.VisitsApi.recordWeight;
 import static vn.phsms.visits.VisitsApi.startVisit;
 
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -52,6 +56,17 @@ abstract class WithUnpaidInvoice extends ApiTest {
         invoice = awaitInvoiceOfVisit(customerServiceStaff, visitId);
         serviceLine = invoice.lines().get(0).id();
         medicineLine = invoice.lines().get(1).id();
+    }
+
+    /**
+     * Edits the Invoice, at version 0, to this many units of the Medicine: 4 lower its total to 198,000 VND, and 10
+     * leave it as it is.
+     */
+    protected void editTo(int medicineUnits) {
+        var edit = invoiceEdit(List.of(line(serviceLine, 1), line(medicineLine, medicineUnits)), null, 0);
+        requestEditInvoice(customerServiceStaff, invoice.id(), edit)
+                .expectStatus()
+                .isOk();
     }
 
     /** Completes a walk-in Visit of the Pet with one new Service and one new Medicine, and returns its id. */

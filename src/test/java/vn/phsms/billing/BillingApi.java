@@ -122,6 +122,15 @@ public final class BillingApi {
                 .isNoContent();
     }
 
+    /** The Invoice of this Visit as the API answers it, to compare with a later answer. */
+    static String invoiceBodyOf(RestTestClient staffMember, UUID visitId) {
+        return requestInvoiceOfVisit(staffMember, visitId)
+                .expectStatus()
+                .isOk()
+                .returnResult(String.class)
+                .getResponseBody();
+    }
+
     /** Sends a webhook to the API as PayOS does, without signing in. */
     static ResponseSpec requestPayOsWebhook(RestTestClient api, Map<String, Object> webhook) {
         return api.post()
