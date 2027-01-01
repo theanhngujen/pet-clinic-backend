@@ -31,4 +31,8 @@ public interface StaffMemberRepository extends JpaRepository<StaffMember, UUID> 
     boolean existsByUsername(String username);
 
     boolean existsByRole(Role role);
+
+    /** The staff member with this role who was created first, locked as by {@link #findLockedById}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<StaffMember> findFirstByRoleOrderByCreatedAtAsc(Role role);
 }

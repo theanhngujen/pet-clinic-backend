@@ -3,6 +3,7 @@ package vn.phsms.auth.controller;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
@@ -38,8 +39,9 @@ class StaffSignInController {
     }
 
     @PostMapping("/sign-in")
-    ResponseEntity<AccessTokenResponse> signIn(@Valid @RequestBody StaffSignInRequest request) {
-        return toResponse(staffSignIn.signIn(request.username(), request.password()));
+    ResponseEntity<AccessTokenResponse> signIn(
+            @Valid @RequestBody StaffSignInRequest request, HttpServletRequest httpRequest) {
+        return toResponse(staffSignIn.signIn(request.username(), request.password(), httpRequest.getRemoteAddr()));
     }
 
     /** Keeps the staff member signed in: answers the next access token and replaces the cookie. */

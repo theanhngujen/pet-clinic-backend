@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import static vn.phsms.auth.AuthApi.requestStaffRefresh;
 import static vn.phsms.auth.AuthApi.staffRefreshTokenOrNone;
 import static vn.phsms.auth.AuthApi.staffTokensIn;
+import static vn.phsms.staff.StaffApi.requestChangeOwnPassword;
 import static vn.phsms.staff.StaffApi.requestDeactivateStaffMember;
 import static vn.phsms.staff.StaffApi.requestResetStaffPassword;
 
@@ -53,6 +54,23 @@ class RevokeSignInsOfStaffTest extends WithSignIns {
         awaitRevoked(device.refreshToken());
         expectRefused(requestStaffRefresh(api, otherDevice.refreshToken()), 401, "invalid-refresh-token");
         requestStaffRefresh(api, somebodyElse.refreshToken()).expectStatus().isOk();
+    }
+
+    @Test
+    void password_the_staff_member_changes_themselves_revokes_their_sign_ins_on_every_device() {
+        // given
+        var device = signInStaffMemberOnDevice(staffMember);
+        var otherDevice = signInStaffMemberOnDevice(staffMember);
+        clock.advance(Duration.ofSeconds(1));
+
+        // when
+        requestChangeOwnPassword(signedIn(device.accessToken()), staffMember.password(), NEW_PASSWORD)
+                .expectStatus()
+                .isNoContent();
+
+        // then
+        awaitRevoked(device.refreshToken());
+        expectRefused(requestStaffRefresh(api, otherDevice.refreshToken()), 401, "invalid-refresh-token");
     }
 
     @Test

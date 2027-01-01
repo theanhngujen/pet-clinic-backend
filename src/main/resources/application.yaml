@@ -81,6 +81,10 @@ phsms:
   first-admin:
     username: ${PHSMS_FIRST_ADMIN_USERNAME:}
     password: ${PHSMS_FIRST_ADMIN_PASSWORD:}
+  # Gives the Admin this password on startup and ends their Sign-Ins, when theirs is forgotten or stolen. The same one is
+  # given only once. Remove it after the next sign-in.
+  admin-recovery:
+    password: ${PHSMS_ADMIN_RECOVERY_PASSWORD:}
   # Scheduled jobs and ShedLock use their own pool, under the jobs role.
   jobs:
     # How long after the start of the application the jobs run for the first time.

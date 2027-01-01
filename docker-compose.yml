@@ -29,6 +29,8 @@ services:
       # Optional: creates the first Admin on startup if none exists.
       PHSMS_FIRST_ADMIN_USERNAME: ${PHSMS_FIRST_ADMIN_USERNAME:-}
       PHSMS_FIRST_ADMIN_PASSWORD: ${PHSMS_FIRST_ADMIN_PASSWORD:-}
+      # Optional: gives the Admin a new password on startup.
+      PHSMS_ADMIN_RECOVERY_PASSWORD: ${PHSMS_ADMIN_RECOVERY_PASSWORD:-}
     ports:
       - "8080:8080"
       - "127.0.0.1:8081:8081"

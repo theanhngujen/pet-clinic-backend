@@ -18,9 +18,9 @@ public class StaffFacade {
         this.staff = staff;
     }
 
-    /** The staff member with this username and password, or empty when either is wrong or they are deactivated. */
-    public Optional<ActiveStaffMember> authenticate(String username, String password) {
-        return staff.authenticate(username, password).map(StaffFacade::toActiveStaffMember);
+    /** The staff member with this username and password, as {@link StaffService#authenticate} finds them. */
+    public Optional<ActiveStaffMember> authenticate(String username, String password, String clientAddress) {
+        return staff.authenticate(username, password, clientAddress).map(StaffFacade::toActiveStaffMember);
     }
 
     /** The staff member with this id as they are now, or empty when there is none or they are deactivated. */

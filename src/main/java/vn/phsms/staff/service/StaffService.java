@@ -37,6 +37,7 @@ public class StaffService {
     private final StaffMemberRepository staffMembers;
     private final ClinicsFacade clinics;
     private final PasswordEncoder passwordEncoder;
+    private final PasswordAttempts attempts;
     private final ApplicationEventPublisher events;
     private final Clock clock;
     /** Checked when the username is unknown, so a wrong username takes as long as a wrong password. */
@@ -46,25 +47,45 @@ public class StaffService {
             StaffMemberRepository staffMembers,
             ClinicsFacade clinics,
             PasswordEncoder passwordEncoder,
+            PasswordAttempts attempts,
             ApplicationEventPublisher events,
             Clock clock) {
         this.staffMembers = staffMembers;
         this.clinics = clinics;
         this.passwordEncoder = passwordEncoder;
+        this.attempts = attempts;
         this.events = events;
         this.clock = clock;
         this.unknownUsernameHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
+    /**
+     * The staff member with this username and password, or empty when either is wrong or they are deactivated. Fails as
+     * {@link PasswordAttempts#begin} does after too many wrong ones.
+     */
     @Transactional(readOnly = true)
-    public Optional<StaffMember> authenticate(String username, String password) {
-        var staffMember = staffMembers.findByUsername(StaffMember.normalizeUsername(username));
+    public Optional<StaffMember> authenticate(String username, String password, String clientAddress) {
+        var normalizedUsername = StaffMember.normalizeUsername(username);
+        attempts.begin(normalizedUsername, clientAddress);
+        var staffMember = staffMembers.findByUsername(normalizedUsername);
         if (staffMember.isEmpty()) {
             passwordEncoder.matches(password, unknownUsernameHash);
+            // The username itself may be a password typed into the wrong field, so it is not logged.
+            log.warn("Refused a sign-in from {} with an unknown username", clientAddress);
             return Optional.empty();
         }
         // The password is checked first, so a deactivated staff member takes as long to refuse as a wrong password.
-        return staffMember.filter(found -> found.passwordMatches(password, passwordEncoder) && found.active());
+        var authenticated =
+                staffMember.filter(found -> found.passwordMatches(password, passwordEncoder) && found.active());
+        if (authenticated.isPresent()) {
+            attempts.succeeded(normalizedUsername, clientAddress);
+        } else {
+            log.warn(
+                    "Refused a sign-in from {} as staff member {}",
+                    clientAddress,
+                    staffMember.get().id());
+        }
+        return authenticated;
     }
 
     @Transactional(readOnly = true)
@@ -181,7 +202,10 @@ public class StaffService {
         return deactivated;
     }
 
-    /** Gives a staff member a new password and publishes {@link StaffPasswordReset}; the old one stops working. */
+    /**
+     * Gives a staff member a new password and publishes {@link StaffPasswordReset}; the old one stops working. Whoever
+     * tried the old one too often can sign in with the new one at once.
+     */
     @Transactional
     public void resetPassword(UUID id, String newPassword) {
         // Locked before the time is taken, so every Sign-In with the old password is saved by then and began earlier.
@@ -189,8 +213,55 @@ public class StaffService {
         var resetAt = clock.instant();
         staffMember.resetPassword(newPassword, passwordEncoder);
         staffMembers.save(staffMember);
+        attempts.forget(staffMember.username());
         events.publishEvent(new StaffPasswordReset(id, resetAt));
         log.info("Reset the password of staff member {}", id);
+    }
+
+    /**
+     * Gives a staff member, also an Admin, the new password they chose and publishes {@link StaffPasswordReset}; the
+     * old one stops working. Fails with wrong-current-password when the current one is another, and as
+     * {@link PasswordAttempts#begin} does after too many wrong ones, since somebody else may hold their access token.
+     */
+    @Transactional
+    public void changePassword(UUID id, String currentPassword, String newPassword, String clientAddress) {
+        // Locked before the time is taken, as in resetPassword, and before the password is checked, so of several
+        // changes at once only the first finds it right.
+        var staffMember = staffMembers.findLockedById(id).orElseThrow();
+        attempts.begin(staffMember.username(), clientAddress);
+        if (!staffMember.passwordMatches(currentPassword, passwordEncoder)) {
+            log.warn("Refused a password change from {} by staff member {}", clientAddress, id);
+            throw new DomainException(
+                    "wrong-current-password", HttpStatus.BAD_REQUEST, "The current password is incorrect");
+        }
+        attempts.succeeded(staffMember.username(), clientAddress);
+        var changedAt = clock.instant();
+        staffMember.changePassword(newPassword, passwordEncoder);
+        staffMembers.save(staffMember);
+        events.publishEvent(new StaffPasswordReset(id, changedAt));
+        log.info("Staff member {} changed their password", id);
+    }
+
+    /**
+     * Gives the Admin this password from the configuration and publishes {@link StaffPasswordReset}. Does nothing when
+     * they were given it before: a setting nobody removed would otherwise undo each later change at the next start.
+     */
+    @Transactional
+    public void recoverAdmin(String password) {
+        // Locked before the time is taken, as in resetPassword.
+        var admin = staffMembers.findFirstByRoleOrderByCreatedAtAsc(Role.ADMIN).orElse(null);
+        if (admin == null) {
+            log.warn("There is no Admin to recover");
+            return;
+        }
+        var recoveredAt = clock.instant();
+        if (!admin.recover(password, passwordEncoder)) {
+            log.info("The Admin {} was given this recovery password before; it is ignored", admin.id());
+            return;
+        }
+        staffMembers.save(admin);
+        events.publishEvent(new StaffPasswordReset(admin.id(), recoveredAt));
+        log.warn("Gave the Admin {} the recovery password", admin.id());
     }
 
     /** Creates the first Admin, unless an Admin already exists. */

@@ -33,6 +33,8 @@ public class StaffMember {
 
     private String passwordHash;
 
+    private @Nullable String recoveryPasswordHash;
+
     @Enumerated(EnumType.STRING)
     private Role role;
 
@@ -103,6 +105,24 @@ public class StaffMember {
     public void resetPassword(String newPassword, PasswordEncoder passwordEncoder) {
         requireStaffOfAClinic();
         this.passwordHash = passwordEncoder.encode(newPassword);
+    }
+
+    /** Replaces the password with one they chose themselves, also that of an Admin; the old one stops working. */
+    public void changePassword(String newPassword, PasswordEncoder passwordEncoder) {
+        this.passwordHash = passwordEncoder.encode(newPassword);
+    }
+
+    /**
+     * Replaces the password of an Admin with this recovery password, unless it is the last one they were given: then
+     * nothing changes and the answer is false.
+     */
+    public boolean recover(String recoveryPassword, PasswordEncoder passwordEncoder) {
+        if (recoveryPasswordHash != null && passwordEncoder.matches(recoveryPassword, recoveryPasswordHash)) {
+            return false;
+        }
+        this.passwordHash = passwordEncoder.encode(recoveryPassword);
+        this.recoveryPasswordHash = passwordHash;
+        return true;
     }
 
     /** Admins belong to no Clinic and are not managed like the staff of one. */

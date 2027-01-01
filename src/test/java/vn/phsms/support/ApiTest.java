@@ -358,8 +358,12 @@ public abstract class ApiTest {
      * on which the access tokens of this one have expired.
      */
     protected static RestTestClient signedInTo(AnotherInstance instance, NewStaffMember staffMember) {
-        var accessToken = accessTokenIn(requestSignIn(instance.api(), staffMember.username(), staffMember.password()));
-        return withAccessToken(instance.api(), accessToken);
+        return signedInTo(instance, staffMember.username(), staffMember.password());
+    }
+
+    /** Returns a client as {@link #signedInTo(AnotherInstance, NewStaffMember)} does, also for the first Admin. */
+    protected static RestTestClient signedInTo(AnotherInstance instance, String username, String password) {
+        return withAccessToken(instance.api(), accessTokenIn(requestSignIn(instance.api(), username, password)));
     }
 
     /** Returns a client that sends the given access token on every request. */

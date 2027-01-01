@@ -20,7 +20,7 @@ public final class AuthApi {
     private AuthApi() {}
 
     /** Refreshes as the staff web app does: the browser sends the cookie. */
-    static ResponseSpec requestStaffRefresh(RestTestClient client, String refreshToken) {
+    public static ResponseSpec requestStaffRefresh(RestTestClient client, String refreshToken) {
         return client.post()
                 .uri(STAFF_REFRESH)
                 .cookie(REFRESH_TOKEN_COOKIE, refreshToken)
@@ -69,7 +69,7 @@ public final class AuthApi {
     }
 
     /** The refresh token a staff sign-in or refresh handed out, or an empty text when it was refused. */
-    static String staffRefreshTokenOrNone(ResponseSpec response) {
+    public static String staffRefreshTokenOrNone(ResponseSpec response) {
         return succeeded(response) ? staffTokensIn(response).refreshToken() : "";
     }
 

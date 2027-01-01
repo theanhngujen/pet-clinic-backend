@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import vn.phsms.staff.StaffMemberDeactivated;
 import vn.phsms.staff.StaffPasswordReset;
 
-/** Revokes the Sign-Ins of a staff member after an Admin reset their password or deactivated them. */
+/** Revokes the Sign-Ins of a staff member after their password was replaced or they were deactivated. */
 @Component
 class StaffSignInRevoker {
 
