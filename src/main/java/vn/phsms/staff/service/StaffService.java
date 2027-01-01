@@ -66,7 +66,7 @@ public class StaffService {
     @Transactional(readOnly = true)
     public Optional<StaffMember> authenticate(String username, String password, String clientAddress) {
         var normalizedUsername = StaffMember.normalizeUsername(username);
-        attempts.begin(normalizedUsername, clientAddress);
+        attempts.begin(PasswordAttempts.Purpose.SIGN_IN, normalizedUsername, clientAddress);
         var staffMember = staffMembers.findByUsername(normalizedUsername);
         if (staffMember.isEmpty()) {
             passwordEncoder.matches(password, unknownUsernameHash);
@@ -78,7 +78,7 @@ public class StaffService {
         var authenticated =
                 staffMember.filter(found -> found.passwordMatches(password, passwordEncoder) && found.active());
         if (authenticated.isPresent()) {
-            attempts.succeeded(normalizedUsername, clientAddress);
+            attempts.signedIn(normalizedUsername, clientAddress);
         } else {
             log.warn(
                     "Refused a sign-in from {} as staff member {}",
@@ -228,13 +228,13 @@ public class StaffService {
         // Locked before the time is taken, as in resetPassword, and before the password is checked, so of several
         // changes at once only the first finds it right.
         var staffMember = staffMembers.findLockedById(id).orElseThrow();
-        attempts.begin(staffMember.username(), clientAddress);
+        attempts.begin(PasswordAttempts.Purpose.CHANGE_PASSWORD, staffMember.username(), clientAddress);
         if (!staffMember.passwordMatches(currentPassword, passwordEncoder)) {
             log.warn("Refused a password change from {} by staff member {}", clientAddress, id);
             throw new DomainException(
                     "wrong-current-password", HttpStatus.BAD_REQUEST, "The current password is incorrect");
         }
-        attempts.succeeded(staffMember.username(), clientAddress);
+        attempts.forget(staffMember.username());
         var changedAt = clock.instant();
         staffMember.changePassword(newPassword, passwordEncoder);
         staffMembers.save(staffMember);
@@ -244,7 +244,8 @@ public class StaffService {
 
     /**
      * Gives the Admin this password from the configuration and publishes {@link StaffPasswordReset}. Does nothing when
-     * they were given it before: a setting nobody removed would otherwise undo each later change at the next start.
+     * it is the last one they were given: a setting nobody removed would otherwise undo each later change at the next
+     * start.
      */
     @Transactional
     public void recoverAdmin(String password) {
@@ -261,7 +262,8 @@ public class StaffService {
         }
         staffMembers.save(admin);
         events.publishEvent(new StaffPasswordReset(admin.id(), recoveredAt));
-        log.warn("Gave the Admin {} the recovery password", admin.id());
+        // Whoever forgot the password may not know the username either.
+        log.warn("Gave the Admin {} the recovery password; their username is {}", admin.id(), admin.username());
     }
 
     /** Creates the first Admin, unless an Admin already exists. */

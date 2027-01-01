@@ -17,8 +17,10 @@ import vn.phsms.shared.DomainException;
  * limited alike, so a refusal never tells whether it exists.
  *
  * <p>The limit for one client address is low. The one for all addresses together is higher, since anyone can use it up
- * and keep the staff member from signing in meanwhile: that takes several addresses. nginx limits how often one address
- * may try at all (deploy/nginx/phsms.conf).
+ * and keep the staff member from signing in meanwhile: that takes several addresses. Changing the password is therefore
+ * counted apart, since only whoever holds an access token can try it: a staff member who is still signed in can replace
+ * a leaked password while others guess it. nginx limits how often one address may sign in at all
+ * (deploy/nginx/phsms.conf).
  *
  * <p>The counts are kept in memory: there is one instance of the application, and a restart may forget them.
  */
@@ -29,7 +31,10 @@ class PasswordAttempts {
     private static final int LIMIT_FOR_ONE_ADDRESS = 10;
     private static final int LIMIT_FOR_ALL_ADDRESSES = 50;
     private static final Duration WINDOW = Duration.ofMinutes(15);
-    /** Keeps an attacker who tries ever more usernames from filling the memory. */
+    /**
+     * Keeps an attacker who tries ever more usernames from filling the memory. It takes them thousands of attempts to
+     * push out the count of one username, for the few more that this gives them.
+     */
     private static final int MOST_COUNTS = 20_000;
 
     private final Clock clock;
@@ -42,13 +47,14 @@ class PasswordAttempts {
 
     /**
      * Counts an attempt before its password is checked, so attempts made at once cannot exceed the limit together. It
-     * stays counted unless {@link #succeeded} is called. Fails with too-many-password-attempts, counting nothing, when
-     * the limit is reached: also for the right password, or the answer would tell which one it is.
+     * stays counted unless {@link #signedIn} or {@link #forget} is called. Fails with too-many-password-attempts,
+     * counting nothing, when the limit is reached: also for the right password, or the answer would tell which one it
+     * is.
      */
-    synchronized void begin(String username, String clientAddress) {
+    synchronized void begin(Purpose purpose, String username, String clientAddress) {
         var now = clock.instant();
-        var ofAddress = new Source(username, clientAddress);
-        var ofAll = new Source(username, null);
+        var ofAddress = new Source(purpose, username, clientAddress);
+        var ofAll = new Source(purpose, username, null);
         if (attemptsOf(ofAddress, now) >= LIMIT_FOR_ONE_ADDRESS || attemptsOf(ofAll, now) >= LIMIT_FOR_ALL_ADDRESSES) {
             log.warn("Refused a password from {} after too many wrong ones for its username", clientAddress);
             throw new DomainException(
@@ -61,13 +67,13 @@ class PasswordAttempts {
         add(ofAll, now);
     }
 
-    /** Forgets the attempts for this username from this address and those of all addresses together. */
-    synchronized void succeeded(String username, String clientAddress) {
-        counts.remove(new Source(username, clientAddress));
-        counts.remove(new Source(username, null));
+    /** Forgets the sign-ins with this username from this address and those of all addresses together. */
+    synchronized void signedIn(String username, String clientAddress) {
+        counts.remove(new Source(Purpose.SIGN_IN, username, clientAddress));
+        counts.remove(new Source(Purpose.SIGN_IN, username, null));
     }
 
-    /** Forgets the attempts for this username from every address. */
+    /** Forgets every attempt for this username, whose password is another one now. */
     synchronized void forget(String username) {
         counts.keySet().removeIf(source -> source.username().equals(username));
     }
@@ -92,8 +98,15 @@ class PasswordAttempts {
         }
     }
 
+    /** What the password is given for. */
+    enum Purpose {
+        SIGN_IN,
+        CHANGE_PASSWORD
+    }
+
     /** A normalized username tried from one address, or from all of them when the address is null. */
-    private record Source(String username, @Nullable String clientAddress) {}
+    private record Source(
+            Purpose purpose, String username, @Nullable String clientAddress) {}
 
     private record Count(Instant startedAt, int attempts) {}
 }

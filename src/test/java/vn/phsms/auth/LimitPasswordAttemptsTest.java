@@ -3,6 +3,7 @@ package vn.phsms.auth;
 import static java.util.Collections.frequency;
 import static java.util.Collections.nCopies;
 import static org.assertj.core.api.Assertions.assertThat;
+import static vn.phsms.staff.StaffApi.requestChangeOwnPassword;
 import static vn.phsms.staff.StaffApi.requestResetStaffPassword;
 
 import java.time.Duration;
@@ -85,6 +86,23 @@ class LimitPasswordAttemptsTest extends ApiTest {
                 .isNoContent();
 
         // then
+        requestSignIn(api, staffMember.username(), "a-brand-new-password")
+                .expectStatus()
+                .isOk();
+    }
+
+    @Test
+    void signed_in_staff_member_replaces_their_password_while_others_guess_it_and_signs_in_with_the_new_one() {
+        // given
+        var staffMember = createStaffMember("VETERINARIAN");
+        var signedIn = signedIn(signIn(staffMember.username(), staffMember.password()));
+        giveWrongPasswords(api, staffMember.username(), 10);
+
+        // when
+        var response = requestChangeOwnPassword(signedIn, staffMember.password(), "a-brand-new-password");
+
+        // then
+        response.expectStatus().isNoContent();
         requestSignIn(api, staffMember.username(), "a-brand-new-password")
                 .expectStatus()
                 .isOk();

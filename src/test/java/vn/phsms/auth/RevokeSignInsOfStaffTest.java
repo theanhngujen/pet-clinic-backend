@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.phsms.staff.StaffPasswordReset;
 
-/** Sign-Ins are revoked shortly after the response to the Admin, so the tests wait for it. */
+/** Sign-Ins are revoked shortly after the response to the request that causes it, so the tests wait for it. */
 class RevokeSignInsOfStaffTest extends WithSignIns {
 
     private static final String NEW_PASSWORD = "a-brand-new-password";

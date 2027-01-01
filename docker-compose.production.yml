@@ -4,7 +4,8 @@ services:
   api:
     restart: unless-stopped
     environment:
-      # Take the scheme and the client's address from nginx, so that Location headers start with https.
+      # Take the scheme and the client's address from nginx, so that Location headers start with https and
+      # wrong passwords are counted for each address.
       SERVER_FORWARD_HEADERS_STRATEGY: native
     # Docker opens published ports past the firewall of the server, so this one stays on the loopback interface.
     ports: !override

@@ -1,5 +1,6 @@
 package vn.phsms.staff;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static vn.phsms.auth.AuthApi.requestStaffRefresh;
@@ -10,6 +11,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import vn.phsms.support.AnotherInstance;
 import vn.phsms.support.ApiTest;
 
@@ -32,7 +36,8 @@ class RecoverAdminTest extends ApiTest {
     }
 
     @Test
-    void restarting_with_a_recovery_password_gives_it_to_the_admin_and_ends_their_sign_ins() {
+    @ExtendWith(OutputCaptureExtension.class)
+    void restarting_with_a_recovery_password_gives_it_to_the_admin_and_ends_their_sign_ins(CapturedOutput log) {
         // given
         var before = staffRefreshTokenOrNone(requestSignIn(api, FIRST_ADMIN_USERNAME, FIRST_ADMIN_PASSWORD));
 
@@ -47,6 +52,9 @@ class RecoverAdminTest extends ApiTest {
                     requestSignIn(restarted.api(), FIRST_ADMIN_USERNAME, FIRST_ADMIN_PASSWORD),
                     401,
                     "invalid-credentials");
+            assertThat(log)
+                    .contains("their username is " + FIRST_ADMIN_USERNAME)
+                    .doesNotContain(recoveryPassword);
             await().untilAsserted(() -> expectRefused(requestStaffRefresh(api, before), 401, "invalid-refresh-token"));
         }
     }
