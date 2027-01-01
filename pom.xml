@@ -12,12 +12,12 @@
         <relativePath/>
     </parent>
 
-    <!-- groupId and root package: vn.phsms -->
-    <groupId>vn.phsms</groupId>
+    <!-- groupId and root package: com.phs -->
+    <groupId>com.phs</groupId>
     <artifactId>pet-health-system</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>phsms-api</name>
-    <description>PHSMS backend (modular monolith)</description>
+    <name>phs-api</name>
+    <description>PHS backend (modular monolith)</description>
 
     <properties>
         <java.version>25</java.version>

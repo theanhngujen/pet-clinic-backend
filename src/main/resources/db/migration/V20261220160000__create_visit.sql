@@ -26,6 +26,6 @@ create table visits.visit (
 -- The open Visits of a Clinic, in the order they started.
 create index visit_clinic_id_started_at_open_idx on visits.visit (clinic_id, started_at) where state = 'OPEN';
 
-grant usage on schema visits to phsms_app;
+grant usage on schema visits to phs_app;
 -- Visits are never deleted.
-grant select, insert, update on visits.visit to phsms_app;
+grant select, insert, update on visits.visit to phs_app;

@@ -58,6 +58,6 @@ create table visits.certified_vaccination (
 );
 
 -- A Health Certificate is never changed or deleted.
-grant select, insert on visits.health_certificate to phsms_app;
-grant select, insert on visits.certified_vaccination to phsms_app;
-grant usage on sequence visits.health_certificate_number_seq to phsms_app;
+grant select, insert on visits.health_certificate to phs_app;
+grant select, insert on visits.certified_vaccination to phs_app;
+grant usage on sequence visits.health_certificate_number_seq to phs_app;

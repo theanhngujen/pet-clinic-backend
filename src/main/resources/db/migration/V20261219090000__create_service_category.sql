@@ -10,6 +10,6 @@ create table catalog.service_category (
     created_at timestamptz  not null
 );
 
-grant usage on schema catalog to phsms_app;
+grant usage on schema catalog to phs_app;
 -- Service Categories are deactivated, never deleted.
-grant select, insert, update on catalog.service_category to phsms_app;
+grant select, insert, update on catalog.service_category to phs_app;

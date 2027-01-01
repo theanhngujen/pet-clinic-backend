@@ -12,4 +12,4 @@ create table catalog.medicine (
 );
 
 -- Medicines are deactivated, never deleted.
-grant select, insert, update on catalog.medicine to phsms_app;
+grant select, insert, update on catalog.medicine to phs_app;

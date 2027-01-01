@@ -26,6 +26,6 @@ create index appointment_customer_id_starts_at_idx on scheduling.appointment (cu
 create unique index appointment_pet_id_starts_at_key on scheduling.appointment (pet_id, starts_at)
     where state in ('BOOKED', 'CHECKED_IN');
 
-grant usage on schema scheduling to phsms_app;
+grant usage on schema scheduling to phs_app;
 -- Appointments are cancelled, never deleted.
-grant select, insert, update on scheduling.appointment to phsms_app;
+grant select, insert, update on scheduling.appointment to phs_app;

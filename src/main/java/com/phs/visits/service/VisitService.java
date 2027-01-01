@@ -1,0 +1,264 @@
+package com.phs.visits.service;
+
+import com.phs.catalog.CatalogFacade;
+import com.phs.customers.CustomersFacade;
+import com.phs.shared.Actor;
+import com.phs.shared.DomainException;
+import com.phs.staff.StaffFacade;
+import com.phs.visits.VisitCompleted;
+import com.phs.visits.VisitToInvoice;
+import com.phs.visits.entity.MedicalRecord;
+import com.phs.visits.entity.Visit;
+import com.phs.visits.repository.PrescribedMedicineRepository;
+import com.phs.visits.repository.ServicePerformedRepository;
+import com.phs.visits.repository.VisitRepository;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Visits, as the staff of their Clinic start, change and complete them, and the checks and locks that everything kept
+ * with a Visit goes through. {@link NamedVisitService} lists them.
+ */
+@Service
+public class VisitService {
+
+    private static final Logger log = LoggerFactory.getLogger(VisitService.class);
+
+    private final VisitRepository visits;
+    private final ServicePerformedRepository servicesPerformed;
+    private final PrescribedMedicineRepository prescribedMedicines;
+    private final NamedVisitService namedVisits;
+    private final CatalogFacade catalog;
+    private final CustomersFacade customers;
+    private final StaffFacade staff;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    VisitService(
+            VisitRepository visits,
+            ServicePerformedRepository servicesPerformed,
+            PrescribedMedicineRepository prescribedMedicines,
+            NamedVisitService namedVisits,
+            CatalogFacade catalog,
+            CustomersFacade customers,
+            StaffFacade staff,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.visits = visits;
+        this.servicesPerformed = servicesPerformed;
+        this.prescribedMedicines = prescribedMedicines;
+        this.namedVisits = namedVisits;
+        this.catalog = catalog;
+        this.customers = customers;
+        this.staff = staff;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * Starts a walk-in or an Emergency Visit at this staff member's Clinic for a Pet of any Customer, whatever the
+     * Opening Hours. Fails as {@link Actor#requireClinic}, {@link CustomersFacade#customerOfActivePet} and
+     * {@link StaffFacade#requireVeterinarianOf} do.
+     */
+    @Transactional
+    public NamedVisit startWithoutAppointment(
+            Actor staffMember, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        staffMember.requireClinic(clinicId);
+        var visit = start(null, clinicId, petId, veterinarianId, emergency);
+        log.info("Staff member {} started Visit {} without an Appointment", staffMember.id(), visit.id());
+        return namedVisits.withNames(visit);
+    }
+
+    /**
+     * Starts the Visit of an Appointment that is checked in at this Clinic, for its Pet. Fails as
+     * {@link CustomersFacade#customerOfActivePet} and {@link StaffFacade#requireVeterinarianOf} do.
+     */
+    @Transactional
+    public Visit startAtCheckIn(UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId) {
+        var visit = start(appointmentId, clinicId, petId, veterinarianId, false);
+        log.info("The check-in of Appointment {} started Visit {}", appointmentId, visit.id());
+        return visit;
+    }
+
+    /**
+     * Records the weight of the Pet at a Visit of this staff member's Clinic, if {@code expectedVersion} is still the
+     * version of the Visit, and prices the Services performed that are priced by Weight Tiers again for that weight.
+     * Fails with visit-not-found when there is none or it is at another Clinic, and as {@link Visit#recordWeight} does.
+     */
+    @Transactional
+    public NamedVisit recordWeight(Actor staffMember, UUID id, BigDecimal weightKg, long expectedVersion) {
+        // Locked, so a Service priced by Weight Tiers is not added at the old weight meanwhile.
+        var visit = lockAtClinicOf(staffMember, id);
+        visit.recordWeight(weightKg, expectedVersion);
+        var recordedKg = visit.weightKg().orElseThrow();
+        for (var performed : servicesPerformed.findByVisitIdAndRemovedAtIsNullOrderByAddedAtAscIdAsc(id)) {
+            if (performed.pricedByWeight()) {
+                visit.repriceForWeight(performed, catalog.priceForWeight(performed.serviceId(), recordedKg));
+            }
+        }
+        // Flushed now, so the returned Visit carries its new version.
+        var recorded = visits.saveAndFlush(visit);
+        log.info("Staff member {} recorded the weight at Visit {}", staffMember.id(), id);
+        return namedVisits.withNames(recorded);
+    }
+
+    /**
+     * Writes the Medical Record of a Visit of this Veterinarian's Clinic, if {@code expectedVersion} is still the
+     * version of the Visit. Fails with visit-not-found when there is none or it is at another Clinic, and as
+     * {@link Visit#writeMedicalRecord} does.
+     */
+    @Transactional
+    public NamedVisit writeMedicalRecord(
+            Actor veterinarian, UUID id, MedicalRecord medicalRecord, long expectedVersion) {
+        var visit = getAtClinicOf(veterinarian, id);
+        visit.writeMedicalRecord(veterinarian.id(), medicalRecord, expectedVersion);
+        // Flushed now, so the returned Visit carries its new version.
+        var written = visits.saveAndFlush(visit);
+        // The Medical Record itself is never logged: it is clinical content.
+        log.info("Veterinarian {} wrote the Medical Record of Visit {}", veterinarian.id(), id);
+        return namedVisits.withNames(written);
+    }
+
+    /**
+     * Records the decision of this Veterinarian that an open Visit of their Clinic goes on without an Anesthesia
+     * Consent, for this reason, so that Surgeries and Services that require anesthesia are accepted from then on. Fails
+     * with visit-not-found when there is no such Visit or it is at another Clinic, and as
+     * {@link Visit#goOnWithoutAnesthesiaConsent} does.
+     */
+    @Transactional
+    public NamedVisit goOnWithoutAnesthesiaConsent(Actor veterinarian, UUID id, String reason) {
+        // Locked, so neither an Anesthesia Consent nor another decision is recorded meanwhile.
+        var visit = lockAtClinicOf(veterinarian, id);
+        visit.goOnWithoutAnesthesiaConsent(reason, veterinarian.id(), clock.instant());
+        // Flushed now, so the returned Visit carries its new version.
+        var decided = visits.saveAndFlush(visit);
+        // The reason is never logged: it may be clinical content.
+        log.info("Veterinarian {} decided that Visit {} goes on without an Anesthesia Consent", veterinarian.id(), id);
+        return namedVisits.withNames(decided);
+    }
+
+    /**
+     * Adds an Addendum by this Veterinarian to the locked Medical Record of a Visit of their Clinic. Fails with
+     * visit-not-found when there is none or it is at another Clinic, and as {@link Visit#addAddendum} does.
+     */
+    @Transactional
+    public NamedVisit addAddendum(Actor veterinarian, UUID id, String text) {
+        // Locked, so Addenda added at the same time follow each other instead of one failing.
+        var visit = lockAtClinicOf(veterinarian, id);
+        visit.addAddendum(veterinarian.id(), text, clock.instant());
+        var added = visits.saveAndFlush(visit);
+        // The Addendum itself is never logged: it is clinical content.
+        log.info("Veterinarian {} added an Addendum to the Medical Record of Visit {}", veterinarian.id(), id);
+        return namedVisits.withNames(added);
+    }
+
+    /**
+     * Completes a Visit of this staff member's Clinic and publishes {@link VisitCompleted}. Fails with visit-not-found
+     * when there is none or it is at another Clinic, and as {@link Visit#complete} does.
+     */
+    @Transactional
+    public NamedVisit complete(Actor staffMember, UUID id) {
+        // Locked, so no Surgery is started after the check for unfinished ones.
+        var visit = lockAtClinicOf(staffMember, id);
+        visit.complete(clock.instant());
+        var completed = visits.saveAndFlush(visit);
+        events.publishEvent(new VisitCompleted(id, completed.appointmentId().orElse(null)));
+        log.info("Staff member {} completed Visit {}", staffMember.id(), id);
+        return namedVisits.withNames(completed);
+    }
+
+    /**
+     * What the Invoice of this completed Visit charges, whatever its Clinic. Fails with visit-not-found when there is
+     * no such Visit.
+     */
+    @Transactional(readOnly = true)
+    public VisitToInvoice toInvoice(UUID id) {
+        var visit = visits.findById(id).orElseThrow(() -> visitNotFound(id));
+        return new VisitToInvoice(
+                visit.clinicId(),
+                visit.customerId(),
+                visit.petId(),
+                servicesPerformed.findByVisitIdAndRemovedAtIsNullOrderByAddedAtAscIdAsc(id).stream()
+                        .map(performed -> new VisitToInvoice.PerformedService(
+                                performed.id(),
+                                performed.serviceName(),
+                                performed.price(),
+                                performed.priceOverrideReason().orElse(null)))
+                        .toList(),
+                prescribedMedicines.findByVisitIdOrderByPrescribedAtAscIdAsc(id).stream()
+                        .map(prescribed -> new VisitToInvoice.DispensedMedicine(
+                                prescribed.id(),
+                                prescribed.medicineName(),
+                                prescribed.quantity(),
+                                prescribed.unitPrice()))
+                        .toList());
+    }
+
+    /** Saves a new Visit of an active Pet, assigned to a Veterinarian who works at the Clinic. */
+    private Visit start(
+            @Nullable UUID appointmentId, UUID clinicId, UUID petId, UUID veterinarianId, boolean emergency) {
+        var customerId = customers.customerOfActivePet(petId);
+        staff.requireVeterinarianOf(clinicId, veterinarianId);
+        return visits.saveAndFlush(
+                Visit.start(appointmentId, customerId, petId, clinicId, veterinarianId, emergency, clock.instant()));
+    }
+
+    /** Checks that there is a Visit with this id, whatever its Clinic; fails with visit-not-found otherwise. */
+    @Transactional(readOnly = true)
+    public void requireVisit(UUID id) {
+        if (!visits.existsById(id)) {
+            throw visitNotFound(id);
+        }
+    }
+
+    /**
+     * Checks that this actor may read the Visit with this id: it fails with visit-not-found when there is none, and for
+     * staff of another Clinic than the Visit's.
+     */
+    void requireReadableBy(Actor reader, UUID id) {
+        visits.findById(id)
+                .filter(visit -> reader.mayReadRecordsOf(visit.clinicId()))
+                .orElseThrow(() -> visitNotFound(id));
+    }
+
+    /**
+     * The Visit with this id, to change it; fails with visit-not-found when there is none or it is at another Clinic.
+     */
+    private Visit getAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findById(id));
+    }
+
+    /**
+     * Checks that something may be added to this Visit now: it fails as {@link #getAtClinicOf} and
+     * {@link Visit#requireOpen} do. {@link #lockAtClinicOf} keeps it open while it is added.
+     */
+    void requireOpenAtClinicOf(Actor staffMember, UUID id) {
+        getAtClinicOf(staffMember, id).requireOpen();
+    }
+
+    /**
+     * As {@link #getAtClinicOf}, and locks the Visit until the transaction ends, so it cannot be completed while
+     * something is added to it or removed from it.
+     */
+    Visit lockAtClinicOf(Actor staffMember, UUID id) {
+        return atClinicOf(staffMember, id, visits.findLockedById(id));
+    }
+
+    private static Visit atClinicOf(Actor staffMember, UUID id, Optional<Visit> found) {
+        return found.filter(visit -> visit.clinicId().equals(staffMember.clinicId()))
+                .orElseThrow(() -> visitNotFound(id));
+    }
+
+    private static DomainException visitNotFound(UUID id) {
+        return new DomainException("visit-not-found", HttpStatus.NOT_FOUND, "No Visit has the id " + id);
+    }
+}

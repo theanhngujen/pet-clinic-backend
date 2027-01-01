@@ -10,4 +10,4 @@ alter table visits.health_certificate
     );
 
 -- Only these columns, so what was certified still never changes.
-grant update (revoked_by, revoked_at, revocation_reason) on visits.health_certificate to phsms_app;
+grant update (revoked_by, revoked_at, revocation_reason) on visits.health_certificate to phs_app;

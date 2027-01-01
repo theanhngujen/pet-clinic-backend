@@ -7,11 +7,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 /** The settings that are more than a random text, made as .env.example describes. */
 const keys = {
-  PHSMS_JWT_SIGNING_JWK: () => {
+  PHS_JWT_SIGNING_JWK: () => {
     const jwk = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' });
     return { ...jwk, kid: `k-${Date.now()}` };
   },
-  PHSMS_FIREBASE_SERVICE_ACCOUNT: () => {
+  PHS_FIREBASE_SERVICE_ACCOUNT: () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     return {
       type: 'service_account',

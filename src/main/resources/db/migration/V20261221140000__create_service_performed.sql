@@ -29,4 +29,4 @@ create table visits.service_performed (
 create index service_performed_visit_id_idx on visits.service_performed (visit_id, added_at);
 
 -- Services performed are never deleted.
-grant select, insert, update on visits.service_performed to phsms_app;
+grant select, insert, update on visits.service_performed to phs_app;

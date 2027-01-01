@@ -18,5 +18,5 @@ create table events.event_publication (
 create index event_publication_serialized_event_hash_idx on events.event_publication using hash (serialized_event);
 create index event_publication_by_completion_date_idx on events.event_publication (completion_date);
 
-grant usage on schema events to phsms_app;
-grant select, insert, update, delete on events.event_publication to phsms_app;
+grant usage on schema events to phs_app;
+grant select, insert, update, delete on events.event_publication to phs_app;

@@ -28,4 +28,4 @@ create table visits.surgery (
 create index surgery_visit_id_idx on visits.surgery (visit_id, started_at);
 
 -- Surgeries are never deleted.
-grant select, insert, update on visits.surgery to phsms_app;
+grant select, insert, update on visits.surgery to phs_app;

@@ -2,35 +2,35 @@
 services:
   api:
     build: .
-    image: phsms-api:local
+    image: phs-api:local
     depends_on:
       postgres:
         condition: service_healthy
       minio-bucket:
         condition: service_completed_successfully
     environment:
-      PHSMS_DB_URL: jdbc:postgresql://postgres:5432/phsms
-      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
-      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?set in .env}
-      PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?set in .env}
-      PHSMS_HASH_PEPPER: ${PHSMS_HASH_PEPPER:?set in .env}
-      PHSMS_JWT_SIGNING_JWK: ${PHSMS_JWT_SIGNING_JWK:?set in .env}
-      PHSMS_FIREBASE_PROJECT_ID: ${PHSMS_FIREBASE_PROJECT_ID:?set in .env}
-      PHSMS_FIREBASE_SERVICE_ACCOUNT: ${PHSMS_FIREBASE_SERVICE_ACCOUNT:?set in .env}
-      PHSMS_STORAGE_ENDPOINT: http://minio:9000
+      PHS_DB_URL: jdbc:postgresql://postgres:5432/phs
+      PHS_DB_OWNER_PASSWORD: ${PHS_DB_OWNER_PASSWORD:?set in .env}
+      PHS_DB_APP_PASSWORD: ${PHS_DB_APP_PASSWORD:?set in .env}
+      PHS_DB_JOBS_PASSWORD: ${PHS_DB_JOBS_PASSWORD:?set in .env}
+      PHS_HASH_PEPPER: ${PHS_HASH_PEPPER:?set in .env}
+      PHS_JWT_SIGNING_JWK: ${PHS_JWT_SIGNING_JWK:?set in .env}
+      PHS_FIREBASE_PROJECT_ID: ${PHS_FIREBASE_PROJECT_ID:?set in .env}
+      PHS_FIREBASE_SERVICE_ACCOUNT: ${PHS_FIREBASE_SERVICE_ACCOUNT:?set in .env}
+      PHS_STORAGE_ENDPOINT: http://minio:9000
       # Where the web and mobile apps reach MinIO; signed photo URLs work only at this address.
-      PHSMS_STORAGE_PUBLIC_ENDPOINT: ${PHSMS_STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
-      PHSMS_STORAGE_ACCESS_KEY: ${PHSMS_MINIO_ROOT_USER:?set in .env}
-      PHSMS_STORAGE_SECRET_KEY: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
-      PHSMS_PAYOS_CLIENT_ID: ${PHSMS_PAYOS_CLIENT_ID:?set in .env}
-      PHSMS_PAYOS_API_KEY: ${PHSMS_PAYOS_API_KEY:?set in .env}
-      PHSMS_PAYOS_CHECKSUM_KEY: ${PHSMS_PAYOS_CHECKSUM_KEY:?set in .env}
-      PHSMS_PAYOS_RETURN_URL: ${PHSMS_PAYOS_RETURN_URL:?set in .env}
+      PHS_STORAGE_PUBLIC_ENDPOINT: ${PHS_STORAGE_PUBLIC_ENDPOINT:-http://localhost:9000}
+      PHS_STORAGE_ACCESS_KEY: ${PHS_MINIO_ROOT_USER:?set in .env}
+      PHS_STORAGE_SECRET_KEY: ${PHS_MINIO_ROOT_PASSWORD:?set in .env}
+      PHS_PAYOS_CLIENT_ID: ${PHS_PAYOS_CLIENT_ID:?set in .env}
+      PHS_PAYOS_API_KEY: ${PHS_PAYOS_API_KEY:?set in .env}
+      PHS_PAYOS_CHECKSUM_KEY: ${PHS_PAYOS_CHECKSUM_KEY:?set in .env}
+      PHS_PAYOS_RETURN_URL: ${PHS_PAYOS_RETURN_URL:?set in .env}
       # Optional: creates the first Admin on startup if none exists.
-      PHSMS_FIRST_ADMIN_USERNAME: ${PHSMS_FIRST_ADMIN_USERNAME:-}
-      PHSMS_FIRST_ADMIN_PASSWORD: ${PHSMS_FIRST_ADMIN_PASSWORD:-}
+      PHS_FIRST_ADMIN_USERNAME: ${PHS_FIRST_ADMIN_USERNAME:-}
+      PHS_FIRST_ADMIN_PASSWORD: ${PHS_FIRST_ADMIN_PASSWORD:-}
       # Optional: gives the Admin a new password on startup.
-      PHSMS_ADMIN_RECOVERY_PASSWORD: ${PHSMS_ADMIN_RECOVERY_PASSWORD:-}
+      PHS_ADMIN_RECOVERY_PASSWORD: ${PHS_ADMIN_RECOVERY_PASSWORD:-}
     ports:
       - "8080:8080"
       - "127.0.0.1:8081:8081"
@@ -39,18 +39,18 @@ services:
   postgres:
     image: postgres:18
     environment:
-      POSTGRES_DB: phsms
-      POSTGRES_PASSWORD: ${PHSMS_DB_SUPERUSER_PASSWORD:?set in .env}
-      PHSMS_DB_OWNER_PASSWORD: ${PHSMS_DB_OWNER_PASSWORD:?set in .env}
-      PHSMS_DB_APP_PASSWORD: ${PHSMS_DB_APP_PASSWORD:?set in .env}
-      PHSMS_DB_JOBS_PASSWORD: ${PHSMS_DB_JOBS_PASSWORD:?set in .env}
+      POSTGRES_DB: phs
+      POSTGRES_PASSWORD: ${PHS_DB_SUPERUSER_PASSWORD:?set in .env}
+      PHS_DB_OWNER_PASSWORD: ${PHS_DB_OWNER_PASSWORD:?set in .env}
+      PHS_DB_APP_PASSWORD: ${PHS_DB_APP_PASSWORD:?set in .env}
+      PHS_DB_JOBS_PASSWORD: ${PHS_DB_JOBS_PASSWORD:?set in .env}
     volumes:
       - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - postgres-data:/var/lib/postgresql
     ports:
-      - "127.0.0.1:${PHSMS_DB_HOST_PORT:-5432}:5432"
+      - "127.0.0.1:${PHS_DB_HOST_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d phsms"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d phs"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -60,8 +60,8 @@ services:
     image: cgr.dev/chainguard/minio:latest
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${PHSMS_MINIO_ROOT_USER:?set in .env}
-      MINIO_ROOT_PASSWORD: ${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}
+      MINIO_ROOT_USER: ${PHS_MINIO_ROOT_USER:?set in .env}
+      MINIO_ROOT_PASSWORD: ${PHS_MINIO_ROOT_PASSWORD:?set in .env}
     volumes:
       - minio-data:/data
     healthcheck:
@@ -80,8 +80,8 @@ services:
       minio:
         condition: service_healthy
     environment:
-      MC_HOST_local: http://${PHSMS_MINIO_ROOT_USER:?set in .env}:${PHSMS_MINIO_ROOT_PASSWORD:?set in .env}@minio:9000
-    command: mb --ignore-existing local/phsms
+      MC_HOST_local: http://${PHS_MINIO_ROOT_USER:?set in .env}:${PHS_MINIO_ROOT_PASSWORD:?set in .env}@minio:9000
+    command: mb --ignore-existing local/phs
 
 volumes:
   postgres-data:

@@ -19,4 +19,4 @@ create table visits.addendum (
 );
 
 -- An Addendum is never changed or removed.
-grant select, insert on visits.addendum to phsms_app;
+grant select, insert on visits.addendum to phs_app;

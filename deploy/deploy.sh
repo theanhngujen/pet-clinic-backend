@@ -27,16 +27,16 @@ main() {
   echo "== Staff web app"
   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$WEB:/app" -w /app node:24 \
     sh -c 'npm ci --no-audit --no-fund && npm run build'
-  sudo mkdir -p /var/www/phsms
-  sudo rsync -a --delete --chown=root:root --chmod=D755,F644 "$WEB/dist/" /var/www/phsms/
+  sudo mkdir -p /var/www/phs
+  sudo rsync -a --delete --chown=root:root --chmod=D755,F644 "$WEB/dist/" /var/www/phs/
 
   echo "== HTTPS and nginx"
   # The wizard asks for consent to the terms of Let's Encrypt. A valid certificate for the same names is kept.
-  sudo certbot certonly --nginx --cert-name phsms -d "$web_domain" -d "$files_domain" --non-interactive --agree-tos \
+  sudo certbot certonly --nginx --cert-name phs -d "$web_domain" -d "$files_domain" --non-interactive --agree-tos \
     --register-unsafely-without-email --keep-until-expiring --renew-with-new-domains
-  sed -e "s/__WEB_DOMAIN__/$web_domain/g" -e "s/__FILES_DOMAIN__/$files_domain/g" deploy/nginx/phsms.conf |
-    sudo tee /etc/nginx/sites-available/phsms >/dev/null
-  sudo ln -sfn /etc/nginx/sites-available/phsms /etc/nginx/sites-enabled/phsms
+  sed -e "s/__WEB_DOMAIN__/$web_domain/g" -e "s/__FILES_DOMAIN__/$files_domain/g" deploy/nginx/phs.conf |
+    sudo tee /etc/nginx/sites-available/phs >/dev/null
+  sudo ln -sfn /etc/nginx/sites-available/phs /etc/nginx/sites-enabled/phs
   sudo rm -f /etc/nginx/sites-enabled/default
   sudo nginx -t
   sudo systemctl reload nginx

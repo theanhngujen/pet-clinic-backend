@@ -10,4 +10,4 @@ create table clinics.slot_capacity (
 );
 
 -- Setting a Clinic's Slot Capacities replaces the rows of the Service Categories that changed.
-grant select, insert, update, delete on clinics.slot_capacity to phsms_app;
+grant select, insert, update, delete on clinics.slot_capacity to phs_app;

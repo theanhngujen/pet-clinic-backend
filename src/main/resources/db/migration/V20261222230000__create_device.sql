@@ -26,10 +26,10 @@ create table notifications.sent_notification (
     constraint sent_notification_kind_subject_id_key unique (kind, subject_id)
 );
 
-grant usage on schema notifications to phsms_app, phsms_jobs;
-grant select, insert, update, delete on notifications.device to phsms_app;
+grant usage on schema notifications to phs_app, phs_jobs;
+grant select, insert, update, delete on notifications.device to phs_app;
 -- A sent notification is never changed.
-grant select, insert on notifications.sent_notification to phsms_app;
+grant select, insert on notifications.sent_notification to phs_app;
 -- The reminder jobs run as the jobs role. They remove a device that notifications no longer reach.
-grant select, delete on notifications.device to phsms_jobs;
-grant select, insert on notifications.sent_notification to phsms_jobs;
+grant select, delete on notifications.device to phs_jobs;
+grant select, insert on notifications.sent_notification to phs_jobs;

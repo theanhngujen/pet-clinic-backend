@@ -14,6 +14,6 @@ create table staff.staff_member (
     constraint staff_member_clinic_matches_role check ((role = 'ADMIN') = (clinic_id is null))
 );
 
-grant usage on schema staff to phsms_app;
+grant usage on schema staff to phs_app;
 -- Staff are deactivated, never deleted.
-grant select, insert, update on staff.staff_member to phsms_app;
+grant select, insert, update on staff.staff_member to phs_app;

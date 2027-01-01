@@ -19,4 +19,4 @@ create table visits.vaccination (
 create index vaccination_pet_id_vaccinated_at_idx on visits.vaccination (pet_id, vaccinated_at, id);
 
 -- Vaccinations are never changed or deleted.
-grant select, insert on visits.vaccination to phsms_app;
+grant select, insert on visits.vaccination to phs_app;

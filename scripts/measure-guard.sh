@@ -4,16 +4,16 @@
 # with @RepeatedTest, runs 20 times and must fail in at least 14. Any other test runs once and must fail. Exits 0 then.
 # Usage: measure-guard.sh <TestClass#method> (<file> <sed expression that takes the guard out of it>)...
 #   measure-guard.sh 'GoOnWithoutAnesthesiaConsentTest#only_the_first_of_several_decisions_made_at_once_counts' \
-#     src/main/java/vn/phsms/visits/service/VisitService.java \
+#     src/main/java/com/phs/visits/service/VisitService.java \
 #     '/NamedVisit goOnWithoutAnesthesiaConsent/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/'
 # Take out the call the change adds: each expression may change one line. A second one makes up for what no longer
 # compiles without it:
 #   measure-guard.sh 'BillHealthCertificateTest#health_certificates_issued_while_visits_are_completed_are_on_their_invoices_or_refused' \
-#     src/main/java/vn/phsms/visits/service/HealthCertificateService.java '/HealthCertificate issue(/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/' \
-#     src/main/java/vn/phsms/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
+#     src/main/java/com/phs/visits/service/HealthCertificateService.java '/HealthCertificate issue(/,/^    }/ s/lockAtClinicOf(/getAtClinicOf(/' \
+#     src/main/java/com/phs/visits/service/VisitService.java 's/private Visit getAtClinicOf/Visit getAtClinicOf/'
 # A test that is no race, of what stays refused:
 #   measure-guard.sh 'AnswerHealthChecksTest#health_checks_are_not_open_on_the_port_of_the_api' \
-#     src/main/java/vn/phsms/auth/config/SecurityConfiguration.java 's/EndpointRequest.to(HealthEndpoint.class)/request -> true/'
+#     src/main/java/com/phs/auth/config/SecurityConfiguration.java 's/EndpointRequest.to(HealthEndpoint.class)/request -> true/'
 # The copies have the changes that are not committed yet, but no file that Git ignores, such as .env. Each call has
 # copies and logs of its own, so the guards of several tests can be measured at once.
 set -euo pipefail

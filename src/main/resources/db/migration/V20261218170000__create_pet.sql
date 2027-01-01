@@ -20,4 +20,4 @@ create table customers.pet (
 create index pet_customer_id_idx on customers.pet (customer_id);
 
 -- Pets are never deleted.
-grant select, insert, update on customers.pet to phsms_app;
+grant select, insert, update on customers.pet to phs_app;

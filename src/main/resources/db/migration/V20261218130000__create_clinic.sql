@@ -12,6 +12,6 @@ create table clinics.clinic (
     created_at timestamptz  not null
 );
 
-grant usage on schema clinics to phsms_app;
+grant usage on schema clinics to phs_app;
 -- Clinics are deactivated, never deleted.
-grant select, insert, update on clinics.clinic to phsms_app;
+grant select, insert, update on clinics.clinic to phs_app;
