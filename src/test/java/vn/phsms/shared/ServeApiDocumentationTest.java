@@ -358,16 +358,27 @@ class ServeApiDocumentationTest extends ApiTest {
     }
 
     @Test
-    void operations_are_grouped_under_the_name_of_their_controller_in_words() {
+    void operations_are_grouped_by_the_part_of_their_path_after_the_version() {
         // given
-        var ownPets = OWN_PETS;
+        var apiPrefix = "/api/";
 
         // when
         var documentation = documentation();
 
         // then
-        assertThat(textsOf(operation(documentation, "get", ownPets).get("tags")))
-                .containsExactly("Own Pet");
+        for (var path : documentation.get("paths").properties()) {
+            if (path.getKey().startsWith(apiPrefix)) {
+                var group = path.getKey().split("/")[3];
+                assertThat(path.getValue().valueStream().map(operation -> textsOf(operation.get("tags"))))
+                        .as(path.getKey())
+                        .isNotEmpty()
+                        .containsOnly(List.of(group));
+            }
+        }
+        assertThat(textsOf(operation(documentation, "post", STAFF_SIGN_IN).get("tags")))
+                .containsExactly("auth");
+        assertThat(textsOf(operation(documentation, "get", OWN_PETS).get("tags")))
+                .containsExactly("customers");
     }
 
     @Test
