@@ -51,13 +51,15 @@ class OpenApiConfiguration {
         return (operation, handlerMethod) -> operation.operationId(nameOf(handlerMethod));
     }
 
-    /** Groups the operations of a controller under its name in words, such as {@code Own Pet}. */
+    /**
+     * Groups the operations by the first part of their path below {@code /api/v1}, so {@code auth} holds everything
+     * under {@code /api/v1/auth}. Swagger UI shows each group as a section that opens and closes.
+     */
     @Bean
-    OperationCustomizer operationGroups() {
-        return (operation, handlerMethod) -> operation.tags(List.of(controllerOf(handlerMethod)
-                .replaceAll("(?<=[a-z])(?=[A-Z])", " ")
-                .replace("Pay Os", "PayOS")
-                .replace("Sign In", "Sign-In")));
+    OpenApiCustomizer operationGroups() {
+        return openApi -> openApi.getPaths()
+                .forEach((path, operations) ->
+                        operations.readOperations().forEach(operation -> operation.setTags(List.of(groupOf(path)))));
     }
 
     /** Leaves out the description springdoc gives the server, which says only that it generated the URL. */
@@ -87,6 +89,10 @@ class OpenApiConfiguration {
         if (values != null && types != null && types.contains("null") && !values.contains(null)) {
             field.addEnumItemObject(null);
         }
+    }
+
+    private static String groupOf(String path) {
+        return path.replaceFirst("^/api/v1/([^/]+).*", "$1");
     }
 
     private static String nameOf(HandlerMethod handlerMethod) {
