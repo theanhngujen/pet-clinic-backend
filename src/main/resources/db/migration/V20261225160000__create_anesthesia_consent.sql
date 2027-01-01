@@ -23,4 +23,4 @@ create unique index anesthesia_consent_visit_id_in_force_key on visits.anesthesi
 create index anesthesia_consent_visit_id_idx on visits.anesthesia_consent (visit_id);
 
 -- Anesthesia Consents are never deleted.
-grant select, insert, update on visits.anesthesia_consent to phsms_app;
+grant select, insert, update on visits.anesthesia_consent to phs_app;

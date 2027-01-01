@@ -8,5 +8,5 @@ create table jobs.shedlock (
     locked_by  varchar(255) not null
 );
 
-grant usage on schema jobs to phsms_jobs;
-grant select, insert, update on jobs.shedlock to phsms_jobs;
+grant usage on schema jobs to phs_jobs;
+grant select, insert, update on jobs.shedlock to phs_jobs;

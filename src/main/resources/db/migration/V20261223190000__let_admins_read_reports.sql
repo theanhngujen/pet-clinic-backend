@@ -1,5 +1,5 @@
 -- The Admin reports run as the report role, the one role that reads the schemas of several modules (ADR 0004).
-grant usage on schema billing, catalog, clinics, customers, visits to phsms_report;
+grant usage on schema billing, catalog, clinics, customers, visits to phs_report;
 grant select on
     billing.invoice,
     catalog.service,
@@ -10,7 +10,7 @@ grant select on
     visits.service_performed,
     visits.vaccination,
     visits.visit
-    to phsms_report;
+    to phs_report;
 
 -- The payments, the Refunds and the Visits of a range of dates at every Clinic.
 create index invoice_paid_at_idx on billing.invoice (paid_at);

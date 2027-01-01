@@ -66,7 +66,7 @@ create table billing.invoice_line (
     constraint invoice_line_unit_price_check check (unit_price >= 0)
 );
 
-grant usage on schema billing to phsms_app;
+grant usage on schema billing to phs_app;
 -- Invoices and their lines are never deleted.
-grant select, insert, update on billing.invoice to phsms_app;
-grant select, insert, update on billing.invoice_line to phsms_app;
+grant select, insert, update on billing.invoice to phs_app;
+grant select, insert, update on billing.invoice_line to phs_app;

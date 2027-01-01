@@ -208,7 +208,7 @@ fi
 LOCAL_ENV="$(dirname "$ENV_FILE")/.env"
 
 REPO="$(cd "$(dirname "${0//\\//}")/.." && pwd)"
-SSH_KEY="$HOME/.ssh/phsms_oracle"
+SSH_KEY="$HOME/.ssh/phs_oracle"
 PAYOS_API="https://api-merchant.payos.vn"
 
 # On Git Bash explorer.exe reports a failure even after it opened the page; open_url tries wslview first.
@@ -291,7 +291,7 @@ stage "SSH key cho máy chủ"
 if [[ -f "$SSH_KEY" ]]; then note "Dùng lại key $SSH_KEY"
 else
   mkdir -p "$HOME/.ssh"
-  ssh-keygen -q -t ed25519 -N "" -C phsms-oracle -f "$SSH_KEY"
+  ssh-keygen -q -t ed25519 -N "" -C phs-oracle -f "$SSH_KEY"
   say "Đã tạo key $SSH_KEY"
 fi
 warn "Ai có file này vào được máy chủ. Đừng gửi nó cho ai; chỉ dòng dưới đây được đưa cho Oracle."
@@ -308,7 +308,7 @@ if [[ -n "$(_existing VM_IP || true)" ]]; then note "Đã có máy chủ: nhấn
 else
   open_url "https://cloud.oracle.com/compute/instances/create"
   note "Hoặc: menu › Compute › Instances › Create instance. Thứ tự các mục trên trang có thể khác."
-  step "Name: phsms"
+  step "Name: phs"
   step "Image › Change image › Ubuntu › Canonical Ubuntu 24.04 (không chọn bản Minimal)."
   step "Shape › Change shape › Virtual machine › Ampere › VM.Standard.A1.Flex."
   step "Đặt 2 OCPU và 12 GB memory. Nhiều hơn mức này là ngoài phần miễn phí."
@@ -347,7 +347,7 @@ pause "Enter khi đã thêm rule"
 stage "Tên miền"
 say "Cần hai tên cùng trỏ về $VM_IP: một cho web app và API, một cho ảnh."
 open_url "https://www.duckdns.org"
-step "Đăng nhập, rồi thêm hai tên, ví dụ phsms-demo và phsms-demo-files."
+step "Đăng nhập, rồi thêm hai tên, ví dụ phs-demo và phs-demo-files."
 step "Ở cả hai tên, đặt current ip là $VM_IP rồi bấm update ip."
 note "Có domain riêng thì tạo hai bản ghi A trỏ về $VM_IP, và nhập hai tên đó ở đây."
 until_done "Nhập lại hai tên miền?" ask_domains
@@ -366,18 +366,18 @@ pause "Enter để sang bước tiếp theo"
 # ── 7 ─────────────────────────────────────────────────────────────────────
 stage "Firebase"
 say "Dùng để khách đăng nhập bằng số điện thoại trong app và nhận push notification."
-if keep_server_value PHSMS_FIREBASE_PROJECT_ID; then note "Giữ nguyên Firebase."
+if keep_server_value PHS_FIREBASE_PROJECT_ID; then note "Giữ nguyên Firebase."
 elif confirm "Bạn đã có project Firebase thật chưa? (N: để sau, web cho nhân viên vẫn chạy)"; then
   open_url "https://console.firebase.google.com/project/_/settings/serviceaccounts/adminsdk"
   step "Chọn project, bấm Generate new private key, rồi lưu file JSON."
   step "Trong Authentication › Sign-in method, bật Phone."
   until_done "Nhập lại đường dẫn?" read_firebase_key
-  write_server "PHSMS_FIREBASE_PROJECT_ID='$FIREBASE_PROJECT_ID'" "PHSMS_FIREBASE_SERVICE_ACCOUNT='$FIREBASE_KEY'"
+  write_server "PHS_FIREBASE_PROJECT_ID='$FIREBASE_PROJECT_ID'" "PHS_FIREBASE_SERVICE_ACCOUNT='$FIREBASE_KEY'"
   note "File JSON là bí mật. Xoá nó khỏi máy này nếu không còn dùng."
 else
   # The command .env.example gives for running without push notifications.
   FIREBASE_KEY=$(node -e "const k=require('crypto').generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'});console.log(JSON.stringify({type:'service_account',client_id:'local',client_email:'local@example.com',private_key_id:'local',private_key:k}))")
-  write_server "PHSMS_FIREBASE_PROJECT_ID='phsms-local'" "PHSMS_FIREBASE_SERVICE_ACCOUNT='$FIREBASE_KEY'"
+  write_server "PHS_FIREBASE_PROJECT_ID='phs-local'" "PHS_FIREBASE_SERVICE_ACCOUNT='$FIREBASE_KEY'"
   SKIPPED+=("Firebase: chạy lại script này khi có project; đến lúc đó khách chưa đăng nhập được")
 fi
 pause "Enter để sang bước tiếp theo"
@@ -385,7 +385,7 @@ pause "Enter để sang bước tiếp theo"
 # ── 8 ─────────────────────────────────────────────────────────────────────
 stage "PayOS"
 warn "PayOS không có sandbox: bật lên thì link thanh toán lấy tiền thật."
-if keep_server_value PHSMS_PAYOS_CLIENT_ID; then note "Giữ nguyên PayOS."
+if keep_server_value PHS_PAYOS_CLIENT_ID; then note "Giữ nguyên PayOS."
 elif confirm "Bật PayOS ngay bây giờ? (N: để sau, phần còn lại vẫn chạy)"; then
   open_url "https://my.payos.vn"
   step "Mở Kênh thanh toán › kênh của dự án, rồi copy ba khoá."
@@ -399,11 +399,11 @@ elif confirm "Bật PayOS ngay bây giờ? (N: để sau, phần còn lại vẫ
     then break; fi
     warn "Có giá trị bị trống hoặc chứa ký tự lạ. Nhập lại cả ba."
   done
-  write_server "PHSMS_PAYOS_CLIENT_ID='$PAYOS_CLIENT_ID'" "PHSMS_PAYOS_API_KEY='$PAYOS_API_KEY'" \
-    "PHSMS_PAYOS_CHECKSUM_KEY='$PAYOS_CHECKSUM_KEY'"
+  write_server "PHS_PAYOS_CLIENT_ID='$PAYOS_CLIENT_ID'" "PHS_PAYOS_API_KEY='$PAYOS_API_KEY'" \
+    "PHS_PAYOS_CHECKSUM_KEY='$PAYOS_CHECKSUM_KEY'"
 else
-  write_server "PHSMS_PAYOS_CLIENT_ID='change-me'" "PHSMS_PAYOS_API_KEY='change-me'" \
-    "PHSMS_PAYOS_CHECKSUM_KEY='change-me'"
+  write_server "PHS_PAYOS_CLIENT_ID='change-me'" "PHS_PAYOS_API_KEY='change-me'" \
+    "PHS_PAYOS_CHECKSUM_KEY='change-me'"
   SKIPPED+=("PayOS: chạy lại script này khi muốn nhận chuyển khoản thật")
 fi
 pause "Enter để sang bước tiếp theo"
@@ -412,7 +412,7 @@ pause "Enter để sang bước tiếp theo"
 stage "Admin và các khoá còn lại"
 write_server "COMPOSE_FILE='docker-compose.yml:docker-compose.production.yml'" \
   "WEB_DOMAIN='$WEB_DOMAIN'" "FILES_DOMAIN='$FILES_DOMAIN'" \
-  "PHSMS_STORAGE_PUBLIC_ENDPOINT='https://$FILES_DOMAIN'" "PHSMS_PAYOS_RETURN_URL='https://$WEB_DOMAIN/'"
+  "PHS_STORAGE_PUBLIC_ENDPOINT='https://$FILES_DOMAIN'" "PHS_PAYOS_RETURN_URL='https://$WEB_DOMAIN/'"
 generate_secrets
 ADMIN_USERNAME=""
 if [[ "$(_existing ADMIN_CREATED || true)" == yes ]]; then note "Admin đầu tiên đã được tạo ở lần chạy trước."
@@ -431,7 +431,7 @@ else
       warn "Hai lần nhập không giống nhau."
     fi
   done
-  write_server "PHSMS_FIRST_ADMIN_USERNAME='$ADMIN_USERNAME'" "PHSMS_FIRST_ADMIN_PASSWORD='$ADMIN_PASSWORD'"
+  write_server "PHS_FIRST_ADMIN_USERNAME='$ADMIN_USERNAME'" "PHS_FIRST_ADMIN_PASSWORD='$ADMIN_PASSWORD'"
 fi
 pause "Enter để sang bước tiếp theo"
 
@@ -449,7 +449,7 @@ if [[ -n "$ADMIN_USERNAME" ]]; then
   until_done "Thử đăng nhập lại?" sign_in_as_admin
   write_env ADMIN_CREATED yes
   # The API ignores both from now on, so the password need not stay on the server.
-  server "sed -i '/^PHSMS_FIRST_ADMIN_/d' pet-clinic-backend/.env && cd pet-clinic-backend && docker compose up -d api"
+  server "sed -i '/^PHS_FIRST_ADMIN_/d' pet-clinic-backend/.env && cd pet-clinic-backend && docker compose up -d api"
   note "Đã xoá mật khẩu Admin khỏi .env trên máy chủ. API đang khởi động lại..."
   until_done "Kiểm tra lại?" wait_for_api
 fi
@@ -458,7 +458,7 @@ pause "Enter để sang bước tiếp theo"
 # ── 11 ────────────────────────────────────────────────────────────────────
 stage "Webhook PayOS"
 WEBHOOK="https://$WEB_DOMAIN/api/v1/payos-webhooks"
-if server "grep -q \"^PHSMS_PAYOS_CLIENT_ID='change-me'\" pet-clinic-backend/.env"; then
+if server "grep -q \"^PHS_PAYOS_CLIENT_ID='change-me'\" pet-clinic-backend/.env"; then
   note "PayOS đang tắt, không cần webhook."
 else
   say "PayOS gọi webhook khi tiền vào, để Invoice tự thành Paid."
@@ -471,7 +471,7 @@ pause "Enter để xem tổng kết"
 
 finish
 say "Web app:    https://$WEB_DOMAIN"
-say "Cập nhật:   ssh -i ~/.ssh/phsms_oracle ubuntu@$VM_IP 'bash pet-clinic-backend/deploy/deploy.sh'"
+say "Cập nhật:   ssh -i ~/.ssh/phs_oracle ubuntu@$VM_IP 'bash pet-clinic-backend/deploy/deploy.sh'"
 warn "Chưa có sao lưu dữ liệu. Đừng nhập dữ liệu thật của phòng khám trước khi có."
 printf '\n'
 }
@@ -479,8 +479,8 @@ printf '\n'
 # ask_domains asks for both names and checks that they lead to the server.
 ask_domains() {
   local name address
-  ask WEB_DOMAIN "Tên cho web app và API (ví dụ phsms-demo.duckdns.org):"
-  ask FILES_DOMAIN "Tên cho ảnh (ví dụ phsms-demo-files.duckdns.org):"
+  ask WEB_DOMAIN "Tên cho web app và API (ví dụ phs-demo.duckdns.org):"
+  ask FILES_DOMAIN "Tên cho ảnh (ví dụ phs-demo-files.duckdns.org):"
   trim WEB_DOMAIN; trim FILES_DOMAIN
   if [[ "$WEB_DOMAIN" == "$FILES_DOMAIN" ]]; then warn "Hai tên phải khác nhau."; return 1; fi
   for name in "$WEB_DOMAIN" "$FILES_DOMAIN"; do
@@ -533,13 +533,13 @@ read_firebase_key() {
 # work only with the pepper they were hashed with.
 generate_secrets() {
   local key missing=()
-  for key in PHSMS_DB_SUPERUSER_PASSWORD PHSMS_DB_OWNER_PASSWORD PHSMS_DB_APP_PASSWORD PHSMS_DB_JOBS_PASSWORD \
-      PHSMS_MINIO_ROOT_PASSWORD PHSMS_HASH_PEPPER; do
+  for key in PHS_DB_SUPERUSER_PASSWORD PHS_DB_OWNER_PASSWORD PHS_DB_APP_PASSWORD PHS_DB_JOBS_PASSWORD \
+      PHS_MINIO_ROOT_PASSWORD PHS_HASH_PEPPER; do
     server_has "$key" || missing+=("$key='$(random)'")
   done
-  server_has PHSMS_MINIO_ROOT_USER || missing+=("PHSMS_MINIO_ROOT_USER='phsms'")
+  server_has PHS_MINIO_ROOT_USER || missing+=("PHS_MINIO_ROOT_USER='phs'")
   # The command .env.example gives for the key that signs access tokens.
-  server_has PHSMS_JWT_SIGNING_JWK || missing+=("PHSMS_JWT_SIGNING_JWK='$(node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'});k.kid='k-'+Date.now();console.log(JSON.stringify(k))")'")
+  server_has PHS_JWT_SIGNING_JWK || missing+=("PHS_JWT_SIGNING_JWK='$(node -e "const k=require('crypto').generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'});k.kid='k-'+Date.now();console.log(JSON.stringify(k))")'")
   if (( ${#missing[@]} )); then write_server "${missing[@]}"
   else note "Các khoá đã có trên máy chủ, giữ nguyên."; fi
 }
@@ -554,7 +554,7 @@ check_site() {
   status=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "https://$WEB_DOMAIN/api/v1/customers") || true
   if [[ "$status" != 401 ]]; then warn "API trả lời $status thay vì 401 khi chưa đăng nhập."; return 1; fi
   # MinIO refuses to list the bucket without a signature, which shows that nginx reaches it.
-  status=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "https://$FILES_DOMAIN/phsms/") || true
+  status=$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "https://$FILES_DOMAIN/phs/") || true
   if [[ "$status" != 403 ]]; then warn "Kho ảnh trả lời $status thay vì 403."; return 1; fi
   say "Web app, API và kho ảnh đều trả lời qua HTTPS."
 }
@@ -586,7 +586,7 @@ sign_in_as_admin() {
 register_webhook() {
   local answer
   answer=$(server "set -a; . pet-clinic-backend/.env
-    printf 'header = \"x-client-id: %s\"\nheader = \"x-api-key: %s\"\n' \"\$PHSMS_PAYOS_CLIENT_ID\" \"\$PHSMS_PAYOS_API_KEY\" |
+    printf 'header = \"x-client-id: %s\"\nheader = \"x-api-key: %s\"\n' \"\$PHS_PAYOS_CLIENT_ID\" \"\$PHS_PAYOS_API_KEY\" |
       curl -sS -m 30 -K - -H 'Content-Type: application/json' -d '{\"webhookUrl\":\"$WEBHOOK\"}' $PAYOS_API/confirm-webhook") || true
   if [[ "$answer" =~ \"code\"\ *:\ *\"00\" ]]; then
     say "PayOS đã gửi thử một webhook và API nhận nó: webhook và Checksum Key đều đúng."

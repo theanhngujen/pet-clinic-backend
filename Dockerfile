@@ -19,13 +19,13 @@ FROM eclipse-temurin:25-jre
 # never uses it, so it is removed.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/bin/pebble /var/lib/pebble \
- && groupadd --system phsms && useradd --system --gid phsms --no-create-home phsms
+ && groupadd --system phs && useradd --system --gid phs --no-create-home phs
 WORKDIR /app
 COPY --from=build /src/extracted/dependencies/ ./
 COPY --from=build /src/extracted/spring-boot-loader/ ./
 COPY --from=build /src/extracted/snapshot-dependencies/ ./
 COPY --from=build /src/extracted/application/ ./
-USER phsms
+USER phs
 EXPOSE 8080 8081
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60"
 # Liveness on the management port, without adding curl to the image.

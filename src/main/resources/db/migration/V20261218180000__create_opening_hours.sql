@@ -12,4 +12,4 @@ create table clinics.opening_hours (
 );
 
 -- Setting a Clinic's Opening Hours replaces the rows of the days that changed.
-grant select, insert, update, delete on clinics.opening_hours to phsms_app;
+grant select, insert, update, delete on clinics.opening_hours to phs_app;

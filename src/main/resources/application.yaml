@@ -1,6 +1,6 @@
 spring:
   application:
-    name: phsms-api
+    name: phs-api
   main:
     banner-mode: off
   threads:
@@ -8,13 +8,13 @@ spring:
       enabled: true
   # The application pool: business data through Spring Data JPA.
   datasource:
-    url: ${PHSMS_DB_URL:jdbc:postgresql://localhost:5432/phsms}
-    username: phsms_app
-    password: ${PHSMS_DB_APP_PASSWORD}
+    url: ${PHS_DB_URL:jdbc:postgresql://localhost:5432/phs}
+    username: phs_app
+    password: ${PHS_DB_APP_PASSWORD}
   # Migrations run as the owner role, the only role allowed to change the schema.
   flyway:
-    user: phsms_owner
-    password: ${PHSMS_DB_OWNER_PASSWORD}
+    user: phs_owner
+    password: ${PHS_DB_OWNER_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
@@ -47,52 +47,52 @@ springdoc:
     java-nullable-property-customizer:
       enabled: true
 
-phsms:
+phs:
   security:
     # Keys the hashes of passwords and refresh tokens; at least 32 random characters.
-    hash-pepper: ${PHSMS_HASH_PEPPER}
+    hash-pepper: ${PHS_HASH_PEPPER}
     # Signs access tokens: a private P-256 JWK with a kid.
-    jwt-signing-jwk: ${PHSMS_JWT_SIGNING_JWK}
+    jwt-signing-jwk: ${PHS_JWT_SIGNING_JWK}
   firebase:
     # The Firebase project whose Phone Auth ID tokens Customers sign in with.
-    project-id: ${PHSMS_FIREBASE_PROJECT_ID}
+    project-id: ${PHS_FIREBASE_PROJECT_ID}
     # Sends push notifications: the JSON key of a service account of that project.
-    service-account: ${PHSMS_FIREBASE_SERVICE_ACCOUNT}
+    service-account: ${PHS_FIREBASE_SERVICE_ACCOUNT}
   # Photos of Pets and of signed Anesthesia Consents in S3-compatible object storage. The key needs to read, write and
   # list the objects of the bucket.
   photo-storage:
-    endpoint: ${PHSMS_STORAGE_ENDPOINT:http://localhost:9000}
+    endpoint: ${PHS_STORAGE_ENDPOINT:http://localhost:9000}
     # Where clients reach the storage, when that is not where the API does.
-    public-endpoint: ${PHSMS_STORAGE_PUBLIC_ENDPOINT:${phsms.photo-storage.endpoint}}
-    region: ${PHSMS_STORAGE_REGION:us-east-1}
-    bucket: ${PHSMS_STORAGE_BUCKET:phsms}
-    access-key: ${PHSMS_STORAGE_ACCESS_KEY}
-    secret-key: ${PHSMS_STORAGE_SECRET_KEY}
+    public-endpoint: ${PHS_STORAGE_PUBLIC_ENDPOINT:${phs.photo-storage.endpoint}}
+    region: ${PHS_STORAGE_REGION:us-east-1}
+    bucket: ${PHS_STORAGE_BUCKET:phs}
+    access-key: ${PHS_STORAGE_ACCESS_KEY}
+    secret-key: ${PHS_STORAGE_SECRET_KEY}
   # Bank transfers. The ids and keys are those of a payment channel at https://my.payos.vn.
   payos:
-    base-url: ${PHSMS_PAYOS_BASE_URL:https://api-merchant.payos.vn}
-    client-id: ${PHSMS_PAYOS_CLIENT_ID}
-    api-key: ${PHSMS_PAYOS_API_KEY}
+    base-url: ${PHS_PAYOS_BASE_URL:https://api-merchant.payos.vn}
+    client-id: ${PHS_PAYOS_CLIENT_ID}
+    api-key: ${PHS_PAYOS_API_KEY}
     # Signs Payment Links and the webhook that confirms a transfer.
-    checksum-key: ${PHSMS_PAYOS_CHECKSUM_KEY}
+    checksum-key: ${PHS_PAYOS_CHECKSUM_KEY}
     # Where the checkout page leads the Customer once they paid or gave up; PayOS adds which of the two to its query.
-    return-url: ${PHSMS_PAYOS_RETURN_URL}
+    return-url: ${PHS_PAYOS_RETURN_URL}
   # Creates the first Admin on startup if no Admin exists; ignored afterwards and safe to remove.
   first-admin:
-    username: ${PHSMS_FIRST_ADMIN_USERNAME:}
-    password: ${PHSMS_FIRST_ADMIN_PASSWORD:}
+    username: ${PHS_FIRST_ADMIN_USERNAME:}
+    password: ${PHS_FIRST_ADMIN_PASSWORD:}
   # Gives the Admin this password on startup and ends their Sign-Ins, when theirs is forgotten or stolen. A start with
   # the same one as last time changes nothing. Remove it after the next sign-in.
   admin-recovery:
-    password: ${PHSMS_ADMIN_RECOVERY_PASSWORD:}
+    password: ${PHS_ADMIN_RECOVERY_PASSWORD:}
   # Scheduled jobs and ShedLock use their own pool, under the jobs role.
   jobs:
     # How long after the start of the application the jobs run for the first time.
     initial-delay: PT1M
     datasource:
       url: ${spring.datasource.url}
-      username: phsms_jobs
-      password: ${PHSMS_DB_JOBS_PASSWORD}
+      username: phs_jobs
+      password: ${PHS_DB_JOBS_PASSWORD}
       hikari:
         pool-name: jobs
         maximum-pool-size: 3

@@ -10,4 +10,4 @@ create table scheduling.slot_usage (
     constraint slot_usage_places_taken_check check (places_taken >= 0)
 );
 
-grant select, insert, update on scheduling.slot_usage to phsms_app;
+grant select, insert, update on scheduling.slot_usage to phs_app;

@@ -23,4 +23,4 @@ create table visits.prescribed_medicine (
 create index prescribed_medicine_visit_id_idx on visits.prescribed_medicine (visit_id, prescribed_at);
 
 -- Prescribed Medicines are never changed or deleted.
-grant select, insert on visits.prescribed_medicine to phsms_app;
+grant select, insert on visits.prescribed_medicine to phs_app;

@@ -8,4 +8,4 @@ create table clinics.closure_day (
 );
 
 -- An Admin removes a Closure Day by deleting it; no other record refers to one.
-grant select, insert, delete on clinics.closure_day to phsms_app;
+grant select, insert, delete on clinics.closure_day to phs_app;

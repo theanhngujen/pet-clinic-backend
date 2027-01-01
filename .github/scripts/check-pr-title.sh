@@ -7,7 +7,7 @@ set -euo pipefail
 title=$1
 base=$2
 head=${3:-HEAD}
-modules=src/main/java/vn/phsms
+modules=src/main/java/com/phs
 
 fail() {
   echo "$1" >&2

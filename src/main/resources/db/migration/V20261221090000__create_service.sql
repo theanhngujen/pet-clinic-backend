@@ -13,7 +13,7 @@ create table catalog.service (
 );
 
 -- Services are deactivated, never deleted.
-grant select, insert, update on catalog.service to phsms_app;
+grant select, insert, update on catalog.service to phs_app;
 
 -- Weight Tiers: the prices of a grooming Service by Pet weight, from min_weight_kg up to, but not including,
 -- max_weight_kg. Together they cover every weight once: the first starts at zero, each next one starts where the one
@@ -30,4 +30,4 @@ create table catalog.weight_tier (
 );
 
 -- Editing a Service replaces its Weight Tiers.
-grant select, insert, update, delete on catalog.weight_tier to phsms_app;
+grant select, insert, update, delete on catalog.weight_tier to phs_app;

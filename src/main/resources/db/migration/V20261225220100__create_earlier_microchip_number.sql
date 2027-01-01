@@ -12,4 +12,4 @@ create table customers.earlier_microchip_number (
 create index earlier_microchip_number_pet_id_idx on customers.earlier_microchip_number (pet_id);
 
 -- Earlier numbers are never changed or deleted.
-grant select, insert on customers.earlier_microchip_number to phsms_app;
+grant select, insert on customers.earlier_microchip_number to phs_app;

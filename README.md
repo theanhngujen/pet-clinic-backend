@@ -7,8 +7,8 @@ Backend REST API of the Pet Health System: one Spring Boot application (Java 25,
 Each module is one top-level package and owns one PostgreSQL schema (ADR 0004). Other modules may use only its facade and public DTOs in the module's root package; its sub-packages are internal. A module's package appears with the first feature that needs it.
 
 ```text
-src/main/java/vn/phsms/
-├── PhsmsApplication.java
+src/main/java/com/phs/
+├── PhsApplication.java
 ├── shared/          # problem details, correlation ids, clock, jobs pool and ShedLock, current actor, photo storage
 ├── auth/            # Sign-Ins, access and refresh tokens, security configuration
 ├── clinics/         # Clinics, Opening Hours, Closure Days, Slot Capacity
@@ -23,7 +23,7 @@ src/main/java/vn/phsms/
 src/main/resources/
 ├── application.yaml
 └── db/migration/    # Flyway migrations, run by the owner role
-src/test/java/vn/phsms/
+src/test/java/com/phs/
 └── support/ApiTest.java   # base for tests: the app on Testcontainers PostgreSQL and MinIO, driven over HTTP
 ```
 
@@ -43,13 +43,13 @@ To run the API from the Maven Wrapper instead, start only the services, then pas
 
 ```powershell
 docker compose up -d postgres minio minio-bucket
-$env:PHSMS_DB_OWNER_PASSWORD = '...'; $env:PHSMS_DB_APP_PASSWORD = '...'; $env:PHSMS_DB_JOBS_PASSWORD = '...'
-$env:PHSMS_HASH_PEPPER = '...'; $env:PHSMS_JWT_SIGNING_JWK = '{...}'; $env:PHSMS_FIREBASE_PROJECT_ID = '...'
-$env:PHSMS_FIREBASE_SERVICE_ACCOUNT = '{...}'
-$env:PHSMS_STORAGE_ACCESS_KEY = '...'; $env:PHSMS_STORAGE_SECRET_KEY = '...'
-$env:PHSMS_PAYOS_CLIENT_ID = '...'; $env:PHSMS_PAYOS_API_KEY = '...'; $env:PHSMS_PAYOS_CHECKSUM_KEY = '...'
-$env:PHSMS_PAYOS_RETURN_URL = 'http://localhost:5173/'
-$env:PHSMS_FIRST_ADMIN_USERNAME = 'admin'; $env:PHSMS_FIRST_ADMIN_PASSWORD = '...'
+$env:PHS_DB_OWNER_PASSWORD = '...'; $env:PHS_DB_APP_PASSWORD = '...'; $env:PHS_DB_JOBS_PASSWORD = '...'
+$env:PHS_HASH_PEPPER = '...'; $env:PHS_JWT_SIGNING_JWK = '{...}'; $env:PHS_FIREBASE_PROJECT_ID = '...'
+$env:PHS_FIREBASE_SERVICE_ACCOUNT = '{...}'
+$env:PHS_STORAGE_ACCESS_KEY = '...'; $env:PHS_STORAGE_SECRET_KEY = '...'
+$env:PHS_PAYOS_CLIENT_ID = '...'; $env:PHS_PAYOS_API_KEY = '...'; $env:PHS_PAYOS_CHECKSUM_KEY = '...'
+$env:PHS_PAYOS_RETURN_URL = 'http://localhost:5173/'
+$env:PHS_FIRST_ADMIN_USERNAME = 'admin'; $env:PHS_FIRST_ADMIN_PASSWORD = '...'
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -57,7 +57,7 @@ On macOS or Linux, export the same variables and run `./mvnw spring-boot:run`.
 
 The API listens on port 8080 and serves its OpenAPI document at [/v3/api-docs](http://localhost:8080/v3/api-docs). To try it out in the browser, open [Swagger UI](http://localhost:8080/swagger-ui/index.html), send `POST /api/v1/auth/staff/sign-in`, and paste the access token under **Authorize**. The browser keeps the token until you log out there. nginx on the server does not pass Swagger UI on, so it is reached only locally. Readiness is on the management port, at [http://localhost:8081/actuator/health/readiness](http://localhost:8081/actuator/health/readiness). The MinIO console is at [http://localhost:9001](http://localhost:9001). Logs are JSON, and each line of a request carries its `correlationId`.
 
-On its first start the API creates the first Admin from `PHSMS_FIRST_ADMIN_USERNAME` and `PHSMS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. When the Admin's password is forgotten or stolen, set `PHSMS_ADMIN_RECOVERY_PASSWORD` in `.env` to a new one of 8 to 128 characters and run `docker compose up -d api` (`docker compose restart` does not read `.env` again). The Admin signs in with it, every Sign-In from before ends, and the log names the Admin's username. Another start with the same recovery password changes nothing; remove the setting after the next sign-in. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every endpoint except those of `/api/v1/auth`, the OpenAPI document and Swagger UI, the PayOS webhook, and liveness and readiness needs a token.
+On its first start the API creates the first Admin from `PHS_FIRST_ADMIN_USERNAME` and `PHS_FIRST_ADMIN_PASSWORD`; once an Admin exists those settings are ignored. When the Admin's password is forgotten or stolen, set `PHS_ADMIN_RECOVERY_PASSWORD` in `.env` to a new one of 8 to 128 characters and run `docker compose up -d api` (`docker compose restart` does not read `.env` again). The Admin signs in with it, every Sign-In from before ends, and the log names the Admin's username. Another start with the same recovery password changes nothing; remove the setting after the next sign-in. Staff sign in with `POST /api/v1/auth/staff/sign-in` and send the returned access token as `Authorization: Bearer <token>`. Customers verify their phone number in the mobile app with Firebase Phone Auth and exchange the Firebase ID token for the same kind of access token with `POST /api/v1/auth/customers/sign-in`. Every endpoint except those of `/api/v1/auth`, the OpenAPI document and Swagger UI, the PayOS webhook, and liveness and readiness needs a token.
 
 An access token expires after 15 minutes. Each app stays signed in by exchanging its refresh token, which lasts 30 days, for a new access token and the next refresh token ([ADR 0006](docs/adr/0006-refresh-tokens-in-a-cookie-for-the-web-app.md)):
 
@@ -70,9 +70,9 @@ After 10 wrong passwords for one username from one address within 15 minutes, or
 
 When a refresh answers `invalid-refresh-token`, the person signs in again. A refresh token works once, and again for 30 seconds; using it later than that ends all Sign-Ins of that person, so an app always stores the newest one.
 
-The apps upload and read photos, of Pets and of signed Anesthesia Consents, directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHSMS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
+The apps upload and read photos, of Pets and of signed Anesthesia Consents, directly in object storage, through URLs the API signs. Another S3-compatible storage than MinIO is set with the `PHS_STORAGE_*` variables in [application.yaml](src/main/resources/application.yaml). Its bucket stays private and exists before the API starts. For the staff web app it needs a CORS rule that allows `GET` and `PUT` with the `Content-Type` header from the web app's origin; MinIO allows every origin by default.
 
-Bank transfers go through a payment channel of [PayOS](https://my.payos.vn), set with the `PHSMS_PAYOS_*` variables. PayOS confirms them at `POST /api/v1/payos-webhooks`: register that URL, at the public address of the API, as the webhook of the channel. PayOS has no sandbox, so a link created with real keys takes real money.
+Bank transfers go through a payment channel of [PayOS](https://my.payos.vn), set with the `PHS_PAYOS_*` variables. PayOS confirms them at `POST /api/v1/payos-webhooks`: register that URL, at the public address of the API, as the webhook of the channel. PayOS has no sandbox, so a link created with real keys takes real money.
 
 ## Deploy to Oracle Cloud
 
@@ -82,15 +82,15 @@ One Ubuntu server runs everything: nginx terminates HTTPS, serves the staff web 
 bash scripts/deploy-oracle.sh
 ```
 
-The wizard leads through the Oracle account, the server, its domain names, Firebase and PayOS, and installs the rest over SSH. It deploys `main` as it is on GitHub. Run it again to change a setting: it keeps what is already in place. The secrets are only in `~/pet-clinic-backend/.env` on the server. Keep a copy of that file somewhere safe: without `PHSMS_HASH_PEPPER`, no staff password works. To recover the Admin there, add `PHSMS_ADMIN_RECOVERY_PASSWORD='<new password>'` to the file with an editor, without `'` or `\` in the password, run `docker compose up -d api` in `~/pet-clinic-backend`, sign in, then remove the line and run the command again.
+The wizard leads through the Oracle account, the server, its domain names, Firebase and PayOS, and installs the rest over SSH. It deploys `main` as it is on GitHub. Run it again to change a setting: it keeps what is already in place. The secrets are only in `~/pet-clinic-backend/.env` on the server. Keep a copy of that file somewhere safe: without `PHS_HASH_PEPPER`, no staff password works. To recover the Admin there, add `PHS_ADMIN_RECOVERY_PASSWORD='<new password>'` to the file with an editor, without `'` or `\` in the password, run `docker compose up -d api` in `~/pet-clinic-backend`, sign in, then remove the line and run the command again.
 
 To bring the server to the newest `main` of this repository and of the staff web app, use the address the wizard ends with:
 
 ```sh
-ssh -i ~/.ssh/phsms_oracle ubuntu@<address> 'bash pet-clinic-backend/deploy/deploy.sh'
+ssh -i ~/.ssh/phs_oracle ubuntu@<address> 'bash pet-clinic-backend/deploy/deploy.sh'
 ```
 
-[docker-compose.production.yml](docker-compose.production.yml) holds what differs from the local stack, and [deploy/nginx/phsms.conf](deploy/nginx/phsms.conf) the nginx configuration. Nothing backs up the database or the photos yet, so do not enter real data before that exists.
+[docker-compose.production.yml](docker-compose.production.yml) holds what differs from the local stack, and [deploy/nginx/phs.conf](deploy/nginx/phs.conf) the nginx configuration. Nothing backs up the database or the photos yet, so do not enter real data before that exists.
 
 ## Verify
 

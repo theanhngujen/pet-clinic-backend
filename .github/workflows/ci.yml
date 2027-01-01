@@ -83,9 +83,9 @@ jobs:
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Build linux/arm64 image
-        run: docker buildx build --platform linux/arm64 -t "phsms-api:${GITHUB_SHA}" --load .
+        run: docker buildx build --platform linux/arm64 -t "phs-api:${GITHUB_SHA}" --load .
       - name: Trivy scan (fails on fixable critical/high)
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image
-          --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH "phsms-api:${GITHUB_SHA}"
+          --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH "phs-api:${GITHUB_SHA}"
       # Push to GHCR and staging deploy are added once the repository, registry and VM exist.

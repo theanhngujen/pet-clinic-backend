@@ -27,5 +27,5 @@ create table auth.refresh_token (
     first_used_at timestamptz
 );
 
-grant usage on schema auth to phsms_app;
-grant select, insert, update on auth.sign_in, auth.refresh_token to phsms_app;
+grant usage on schema auth to phs_app;
+grant select, insert, update on auth.sign_in, auth.refresh_token to phs_app;

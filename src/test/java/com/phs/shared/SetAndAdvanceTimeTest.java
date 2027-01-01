@@ -1,0 +1,24 @@
+package com.phs.shared;
+
+import com.phs.support.ApiTest;
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+
+class SetAndAdvanceTimeTest extends ApiTest {
+
+    @Test
+    void api_reads_the_time_from_the_fake_clock_when_it_is_set_and_advanced() {
+        // given
+        clock.set(Instant.parse("2026-03-10T08:15:00Z"));
+
+        // when
+        var beforeAdvancing = asFirstAdmin().get().uri(UNKNOWN_ROUTE).exchange();
+        clock.advance(Duration.ofMinutes(30));
+        var afterAdvancing = asFirstAdmin().get().uri(UNKNOWN_ROUTE).exchange();
+
+        // then
+        beforeAdvancing.expectBody().jsonPath("$.timestamp").isEqualTo("2026-03-10T08:15:00Z");
+        afterAdvancing.expectBody().jsonPath("$.timestamp").isEqualTo("2026-03-10T08:45:00Z");
+    }
+}

@@ -226,7 +226,7 @@ is_key() { [[ "$1" != change-me && "$1" =~ ^[A-Za-z0-9._-]+$ ]]; }
 call_payos() {
   local answer
   answer=$(printf 'header = "x-client-id: %s"\nheader = "x-api-key: %s"\n' \
-      "$PHSMS_PAYOS_CLIENT_ID" "$PHSMS_PAYOS_API_KEY" |
+      "$PHS_PAYOS_CLIENT_ID" "$PHS_PAYOS_API_KEY" |
     curl -sS -m 30 -K - -w '\n%{http_code}' "$@") || return 1
   HTTP_STATUS="${answer##*$'\n'}"
   PAYOS_CODE=$(printf '%s' "$answer" | grep -oE '"code" *: *"[^"]*"' | head -n1 | cut -d'"' -f4) || true
@@ -266,12 +266,12 @@ step "Đăng nhập, mở menu 'Kênh thanh toán', rồi mở kênh dùng cho d
 step "Tìm Client ID, API Key và Checksum Key của kênh, copy từng giá trị vào đây."
 note "API Key và Checksum Key không hiện ra khi dán. Đừng gửi chúng vào chat."
 while true; do
-  ask PHSMS_PAYOS_CLIENT_ID "Client ID:"
-  ask_secret PHSMS_PAYOS_API_KEY "API Key (ẩn):"
-  ask_secret PHSMS_PAYOS_CHECKSUM_KEY "Checksum Key (ẩn):"
-  trim PHSMS_PAYOS_CLIENT_ID; trim PHSMS_PAYOS_API_KEY; trim PHSMS_PAYOS_CHECKSUM_KEY
-  if ! is_key "$PHSMS_PAYOS_CLIENT_ID" || ! is_key "$PHSMS_PAYOS_API_KEY" \
-      || ! is_key "$PHSMS_PAYOS_CHECKSUM_KEY"; then
+  ask PHS_PAYOS_CLIENT_ID "Client ID:"
+  ask_secret PHS_PAYOS_API_KEY "API Key (ẩn):"
+  ask_secret PHS_PAYOS_CHECKSUM_KEY "Checksum Key (ẩn):"
+  trim PHS_PAYOS_CLIENT_ID; trim PHS_PAYOS_API_KEY; trim PHS_PAYOS_CHECKSUM_KEY
+  if ! is_key "$PHS_PAYOS_CLIENT_ID" || ! is_key "$PHS_PAYOS_API_KEY" \
+      || ! is_key "$PHS_PAYOS_CHECKSUM_KEY"; then
     warn "Có giá trị bị trống hoặc chứa ký tự lạ. Nhập lại cả ba."
     continue
   fi
@@ -284,9 +284,9 @@ while true; do
   SKIPPED+=("Kiểm tra lại Client ID và API Key: PayOS chưa xác nhận chúng")
   break
 done
-write_env PHSMS_PAYOS_CLIENT_ID "$PHSMS_PAYOS_CLIENT_ID"
-write_env PHSMS_PAYOS_API_KEY "$PHSMS_PAYOS_API_KEY"
-write_env PHSMS_PAYOS_CHECKSUM_KEY "$PHSMS_PAYOS_CHECKSUM_KEY"
+write_env PHS_PAYOS_CLIENT_ID "$PHS_PAYOS_CLIENT_ID"
+write_env PHS_PAYOS_API_KEY "$PHS_PAYOS_API_KEY"
+write_env PHS_PAYOS_CHECKSUM_KEY "$PHS_PAYOS_CHECKSUM_KEY"
 pause "Enter để sang bước tiếp theo"
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
@@ -294,60 +294,60 @@ stage "Return URL"
 say "Trang của web app mà khách quay về sau khi trả tiền hoặc bấm huỷ trên trang PayOS."
 note "Chạy trên máy này thì nhấn Enter khi ô trống để dùng http://localhost:5173/"
 while true; do
-  ask PHSMS_PAYOS_RETURN_URL "Return URL:"
-  trim PHSMS_PAYOS_RETURN_URL
-  PHSMS_PAYOS_RETURN_URL="${PHSMS_PAYOS_RETURN_URL:-http://localhost:5173/}"
-  if [[ "$PHSMS_PAYOS_RETURN_URL" =~ ^https?://[^\'\"]+$ ]]; then break; fi
+  ask PHS_PAYOS_RETURN_URL "Return URL:"
+  trim PHS_PAYOS_RETURN_URL
+  PHS_PAYOS_RETURN_URL="${PHS_PAYOS_RETURN_URL:-http://localhost:5173/}"
+  if [[ "$PHS_PAYOS_RETURN_URL" =~ ^https?://[^\'\"]+$ ]]; then break; fi
   warn "URL phải bắt đầu bằng http:// hoặc https://"
 done
-write_env PHSMS_PAYOS_RETURN_URL "$PHSMS_PAYOS_RETURN_URL"
+write_env PHS_PAYOS_RETURN_URL "$PHS_PAYOS_RETURN_URL"
 pause "Enter để sang bước tiếp theo"
 
 # ── 3 ─────────────────────────────────────────────────────────────────────
 stage "MinIO và cổng PostgreSQL"
 say "Bước này tự sinh giá trị và chỉ điền biến còn thiếu."
-if is_set PHSMS_MINIO_ROOT_USER; then note "Giữ nguyên PHSMS_MINIO_ROOT_USER"
-else write_env PHSMS_MINIO_ROOT_USER phsms; fi
-if is_set PHSMS_MINIO_ROOT_PASSWORD; then note "Giữ nguyên PHSMS_MINIO_ROOT_PASSWORD"
-else write_env PHSMS_MINIO_ROOT_PASSWORD "$(openssl rand -hex 24)"; fi
-if is_set PHSMS_DB_HOST_PORT; then note "Giữ nguyên PHSMS_DB_HOST_PORT"
+if is_set PHS_MINIO_ROOT_USER; then note "Giữ nguyên PHS_MINIO_ROOT_USER"
+else write_env PHS_MINIO_ROOT_USER phs; fi
+if is_set PHS_MINIO_ROOT_PASSWORD; then note "Giữ nguyên PHS_MINIO_ROOT_PASSWORD"
+else write_env PHS_MINIO_ROOT_PASSWORD "$(openssl rand -hex 24)"; fi
+if is_set PHS_DB_HOST_PORT; then note "Giữ nguyên PHS_DB_HOST_PORT"
 elif (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null; then
   warn "Cổng 5432 đang có chương trình khác dùng, nên PostgreSQL của Docker không mở được ở đó."
-  if confirm "Dùng cổng 5433 cho PostgreSQL của Docker?"; then write_env PHSMS_DB_HOST_PORT 5433
-  else SKIPPED+=("Đặt PHSMS_DB_HOST_PORT thành một cổng trống"); fi
+  if confirm "Dùng cổng 5433 cho PostgreSQL của Docker?"; then write_env PHS_DB_HOST_PORT 5433
+  else SKIPPED+=("Đặt PHS_DB_HOST_PORT thành một cổng trống"); fi
 fi
 pause "Enter để sang bước tiếp theo"
 
 # ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Firebase"
-if is_set PHSMS_FIREBASE_PROJECT_ID; then note "Giữ nguyên PHSMS_FIREBASE_PROJECT_ID"
+if is_set PHS_FIREBASE_PROJECT_ID; then note "Giữ nguyên PHS_FIREBASE_PROJECT_ID"
 else
   say "API dùng Project ID để nhận khách đăng nhập bằng số điện thoại."
   if confirm "Bạn đã có project Firebase cho dự án này chưa?"; then
     open_url "https://console.firebase.google.com/project/_/settings/general"
     step "Chọn project, rồi copy 'Project ID' trong Project settings › General."
     while true; do
-      ask PHSMS_FIREBASE_PROJECT_ID "Project ID:"
-      trim PHSMS_FIREBASE_PROJECT_ID
-      if [[ "$PHSMS_FIREBASE_PROJECT_ID" =~ ^[a-z0-9-]+$ && "$PHSMS_FIREBASE_PROJECT_ID" != change-me ]]; then
+      ask PHS_FIREBASE_PROJECT_ID "Project ID:"
+      trim PHS_FIREBASE_PROJECT_ID
+      if [[ "$PHS_FIREBASE_PROJECT_ID" =~ ^[a-z0-9-]+$ && "$PHS_FIREBASE_PROJECT_ID" != change-me ]]; then
         break
       fi
       warn "Project ID chỉ gồm chữ thường, số và dấu gạch ngang."
     done
   else
-    PHSMS_FIREBASE_PROJECT_ID=phsms-local
-    warn "Dùng tạm 'phsms-local': API chạy được, nhưng khách chưa đăng nhập được."
-    SKIPPED+=("Thay PHSMS_FIREBASE_PROJECT_ID khi có project Firebase")
+    PHS_FIREBASE_PROJECT_ID=phs-local
+    warn "Dùng tạm 'phs-local': API chạy được, nhưng khách chưa đăng nhập được."
+    SKIPPED+=("Thay PHS_FIREBASE_PROJECT_ID khi có project Firebase")
   fi
-  write_env PHSMS_FIREBASE_PROJECT_ID "$PHSMS_FIREBASE_PROJECT_ID"
+  write_env PHS_FIREBASE_PROJECT_ID "$PHS_FIREBASE_PROJECT_ID"
 fi
-if is_set PHSMS_FIREBASE_SERVICE_ACCOUNT; then note "Giữ nguyên PHSMS_FIREBASE_SERVICE_ACCOUNT"
+if is_set PHS_FIREBASE_SERVICE_ACCOUNT; then note "Giữ nguyên PHS_FIREBASE_SERVICE_ACCOUNT"
 else
   say "Sinh một khoá giả để API khởi động mà không gửi push notification."
   # The command .env.example gives for running without push notifications.
-  PHSMS_FIREBASE_SERVICE_ACCOUNT=$(node -e "const k=require('crypto').generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'});console.log(JSON.stringify({type:'service_account',client_id:'local',client_email:'local@example.com',private_key_id:'local',private_key:k}))")
-  write_env PHSMS_FIREBASE_SERVICE_ACCOUNT "$PHSMS_FIREBASE_SERVICE_ACCOUNT"
-  SKIPPED+=("Thay PHSMS_FIREBASE_SERVICE_ACCOUNT bằng khoá thật khi cần push notification")
+  PHS_FIREBASE_SERVICE_ACCOUNT=$(node -e "const k=require('crypto').generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'});console.log(JSON.stringify({type:'service_account',client_id:'local',client_email:'local@example.com',private_key_id:'local',private_key:k}))")
+  write_env PHS_FIREBASE_SERVICE_ACCOUNT "$PHS_FIREBASE_SERVICE_ACCOUNT"
+  SKIPPED+=("Thay PHS_FIREBASE_SERVICE_ACCOUNT bằng khoá thật khi cần push notification")
 fi
 pause "Enter để sang bước tiếp theo"
 

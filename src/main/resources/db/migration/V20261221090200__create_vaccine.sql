@@ -14,4 +14,4 @@ create table catalog.vaccine (
 );
 
 -- Vaccines are deactivated, never deleted.
-grant select, insert, update on catalog.vaccine to phsms_app;
+grant select, insert, update on catalog.vaccine to phs_app;

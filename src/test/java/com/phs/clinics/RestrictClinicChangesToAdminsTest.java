@@ -1,0 +1,85 @@
+package com.phs.clinics;
+
+import static com.phs.clinics.ClinicsApi.CLINIC;
+import static com.phs.clinics.ClinicsApi.createClinic;
+import static com.phs.clinics.ClinicsApi.requestCreateClinic;
+import static com.phs.clinics.ClinicsApi.requestDeactivateClinic;
+import static com.phs.clinics.ClinicsApi.requestEditClinic;
+import static com.phs.clinics.ClinicsApi.uniqueClinicName;
+
+import com.phs.support.ApiTest;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class RestrictClinicChangesToAdminsTest extends ApiTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_create_a_clinic(String role) {
+        // given
+        var nonAdmin = signedInAs(role);
+
+        // when
+        var response = requestCreateClinic(nonAdmin, uniqueClinicName());
+
+        // then
+        expectForbidden(response);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_edit_a_clinic_which_stays_unchanged(String role) {
+        // given
+        var admin = asFirstAdmin();
+        var name = uniqueClinicName();
+        var clinic = createClinic(admin, name);
+        var nonAdmin = signedInAs(role);
+
+        // when
+        var response = requestEditClinic(nonAdmin, clinic.id(), uniqueClinicName(), clinic.version());
+
+        // then
+        expectForbidden(response);
+        admin.get()
+                .uri(CLINIC, clinic.id())
+                .exchange()
+                .expectBody()
+                .jsonPath("$.name")
+                .isEqualTo(name);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF", "CUSTOMER"})
+    void non_admin_is_forbidden_to_deactivate_a_clinic_which_stays_active(String role) {
+        // given
+        var admin = asFirstAdmin();
+        var clinic = createClinic(admin, uniqueClinicName());
+        var nonAdmin = signedInAs(role);
+
+        // when
+        var response = requestDeactivateClinic(nonAdmin, clinic.id());
+
+        // then
+        expectForbidden(response);
+        admin.get()
+                .uri(CLINIC, clinic.id())
+                .exchange()
+                .expectBody()
+                .jsonPath("$.active")
+                .isEqualTo(true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VETERINARIAN", "CUSTOMER_SERVICE_STAFF"})
+    void non_admin_staff_member_can_read_a_clinic(String role) {
+        // given
+        var clinic = createClinic(asFirstAdmin(), uniqueClinicName());
+        var staffMember = asNewStaffMember(role);
+
+        // when
+        var response = staffMember.get().uri(CLINIC, clinic.id()).exchange();
+
+        // then
+        response.expectStatus().isOk();
+    }
+}

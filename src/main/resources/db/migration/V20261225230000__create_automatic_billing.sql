@@ -11,4 +11,4 @@ create table catalog.automatic_billing (
 -- Every kind has its row from the start, so choosing its Service is always an update.
 insert into catalog.automatic_billing (billed_record, version) values ('MICROCHIP_IMPLANT', 0);
 
-grant select, update on catalog.automatic_billing to phsms_app;
+grant select, update on catalog.automatic_billing to phs_app;

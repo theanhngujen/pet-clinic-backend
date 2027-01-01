@@ -22,7 +22,7 @@ create table customers.customer_account (
     constraint customer_account_customer_id_key unique (customer_id)
 );
 
-grant usage on schema customers to phsms_app;
+grant usage on schema customers to phs_app;
 -- Customers and Customer Accounts are never deleted.
-grant select, insert, update on customers.customer to phsms_app;
-grant select, insert on customers.customer_account to phsms_app;
+grant select, insert, update on customers.customer to phs_app;
+grant select, insert on customers.customer_account to phs_app;

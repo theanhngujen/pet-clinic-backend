@@ -19,4 +19,4 @@ create table billing.payment_link (
 create unique index payment_link_open_invoice_id_key on billing.payment_link (invoice_id) where state = 'OPEN';
 
 -- Payment Links are never deleted.
-grant select, insert, update on billing.payment_link to phsms_app;
+grant select, insert, update on billing.payment_link to phs_app;
