@@ -9,7 +9,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Events that were waiting for their listener when the root package was renamed still reach it. */
+/** Events that waited for their listener when the root package was renamed name its classes, so Modulith finds both. */
 class KeepEventsOfEarlierPackageTest {
 
     private static DatabaseBeforeMigration database;
