@@ -69,6 +69,18 @@ class SignInStaffTest extends ApiTest {
     }
 
     @Test
+    void username_longer_than_64_characters_is_refused() {
+        // given
+        var username = "a".repeat(65);
+
+        // when
+        var response = requestSignIn(api, username, FIRST_ADMIN_PASSWORD);
+
+        // then
+        expectInvalid(response, "username");
+    }
+
+    @Test
     void username_is_matched_without_regard_to_case_or_surrounding_spaces() {
         // given
         var username = "  First-ADMIN ";

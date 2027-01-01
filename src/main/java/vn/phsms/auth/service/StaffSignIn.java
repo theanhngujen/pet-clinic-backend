@@ -29,16 +29,19 @@ public class StaffSignIn {
         this.clock = clock;
     }
 
-    /** Signs a staff member in. A wrong username and a wrong password give the same invalid-credentials error. */
-    public IssuedTokens signIn(String username, String password) {
+    /**
+     * Signs a staff member in. A wrong username and a wrong password give the same invalid-credentials error. Fails as
+     * {@link StaffFacade#authenticate} does after too many wrong ones.
+     */
+    public IssuedTokens signIn(String username, String password, String clientAddress) {
         var startedAt = clock.instant();
-        var staffMember = staff.authenticate(username, password)
+        var staffMember = staff.authenticate(username, password, clientAddress)
                 .orElseThrow(() -> new DomainException(
                         "invalid-credentials", HttpStatus.UNAUTHORIZED, "The username or password is incorrect"));
         var refreshToken = signIns.startForStaffMember(staffMember, startedAt);
         if (refreshToken.isEmpty()) {
-            // An Admin changed the staff member meanwhile, perhaps their password: check it again.
-            return signIn(username, password);
+            // The staff member was changed meanwhile, perhaps their password: check it again.
+            return signIn(username, password, clientAddress);
         }
         log.info("Staff member {} signed in", staffMember.id());
         return issue(staffMember, refreshToken.get());

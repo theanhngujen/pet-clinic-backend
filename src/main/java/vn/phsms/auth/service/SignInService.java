@@ -59,7 +59,7 @@ class SignInService {
      * Starts a Sign-In of this staff member in the web app and returns its first refresh token, or returns empty when
      * they changed since their password was checked. {@code startedAt} is a time before that check.
      *
-     * <p>Checking a password is slow, so an Admin may reset it or deactivate the staff member meanwhile. Their Sign-Ins
+     * <p>Checking a password is slow, so it may be replaced or the staff member deactivated meanwhile. Their Sign-Ins
      * are revoked once, right after that, and one saved later would stay alive. So the staff member is held unchanged
      * while it is saved: the change came first and is seen here, or it waits and its revocation finds the Sign-In.
      */

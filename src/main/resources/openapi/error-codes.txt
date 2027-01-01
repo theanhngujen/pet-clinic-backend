@@ -85,6 +85,7 @@ surgery-already-finished                    409 The Surgery is finished already.
 surgery-not-finished                        409 The Surgery, or one of the Visit, is not finished yet.
 surgery-not-found                           404 The Visit has no Surgery with this id.
 time-slot-not-offered                       422 The Clinic does not offer this Time Slot for the Service Category.
+too-many-password-attempts                  429 Too many wrong passwords were given for this username, so try again later.
 unauthenticated                             401 A valid access token is required.
 username-taken                              409 Another staff member has this username.
 vaccine-deactivated                         409 The Vaccine is deactivated.
@@ -98,3 +99,4 @@ weight-not-recorded                         409 The weight of the Pet is not rec
 weight-tier-empty                           400 A Weight Tier does not end above its start.
 weight-tiers-gapped                         400 The Weight Tiers leave a weight without a price.
 weight-tiers-overlapping                    400 Two Weight Tiers overlap.
+wrong-current-password                      400 The current password is incorrect.

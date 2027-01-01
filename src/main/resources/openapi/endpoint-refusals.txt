@@ -11,6 +11,7 @@ POST   /api/v1/auth/customers/sign-in                                           
 POST   /api/v1/auth/customers/sign-in                                           invalid-firebase-token
 POST   /api/v1/auth/staff/refresh                                               invalid-refresh-token
 POST   /api/v1/auth/staff/sign-in                                               invalid-credentials
+POST   /api/v1/auth/staff/sign-in                                               too-many-password-attempts
 PUT    /api/v1/automatic-billing/health-certificates                            service-deactivated
 PUT    /api/v1/automatic-billing/health-certificates                            service-not-found
 PUT    /api/v1/automatic-billing/microchip-implants                             service-deactivated
@@ -181,6 +182,8 @@ POST   /api/v1/staff                                                            
 POST   /api/v1/staff                                                            clinic-not-found
 POST   /api/v1/staff                                                            role-not-assignable
 POST   /api/v1/staff                                                            username-taken
+POST   /api/v1/staff/me/change-password                                         too-many-password-attempts
+POST   /api/v1/staff/me/change-password                                         wrong-current-password
 GET    /api/v1/staff/{id}                                                       staff-member-not-found
 POST   /api/v1/staff/{id}/deactivate                                            concurrent-modification
 POST   /api/v1/staff/{id}/deactivate                                            staff-member-is-admin

@@ -94,6 +94,7 @@ POST   /api/v1/services/{id}/deactivate                                         
 GET    /api/v1/staff                                                            ADMIN
 POST   /api/v1/staff                                                            ADMIN
 GET    /api/v1/staff/me                                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
+POST   /api/v1/staff/me/change-password                                         ADMIN, VETERINARIAN, CUSTOMER_SERVICE_STAFF
 GET    /api/v1/staff/{id}                                                       ADMIN
 POST   /api/v1/staff/{id}/deactivate                                            ADMIN
 POST   /api/v1/staff/{id}/move                                                  ADMIN

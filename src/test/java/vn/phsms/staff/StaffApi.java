@@ -45,6 +45,15 @@ public final class StaffApi {
                 .exchange();
     }
 
+    public static ResponseSpec requestChangeOwnPassword(
+            RestTestClient client, String currentPassword, String newPassword) {
+        return client.post()
+                .uri(CURRENT_STAFF_MEMBER + "/change-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("currentPassword", currentPassword, "newPassword", newPassword))
+                .exchange();
+    }
+
     static ResponseSpec requestVeterinarians(RestTestClient customerServiceStaff, UUID clinicId) {
         return customerServiceStaff
                 .get()
