@@ -37,7 +37,7 @@ springdoc:
   swagger-ui:
     # Without the top bar, whose dark mode follows the operating system: the page is always light.
     layout: BaseLayout
-    doc-expansion: none
+    doc-expansion: list
     tags-sorter: alpha
     operations-sorter: alpha
     # Keeps the access token when the page is loaded again.

@@ -1,6 +1,5 @@
 package com.phs.shared.openapi;
 
-import com.phs.shared.Role;
 import com.phs.shared.openapi.ErrorCodes.ErrorCode;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.responses.ApiResponse;
@@ -13,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -29,8 +29,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.HandlerMethod;
 
 /**
- * Describes each status an operation answers, and by which codes it refuses a request: those listed for the endpoint,
- * and those that follow from its access rule and its parameters.
+ * Documents each status an operation answers, without a description. Those of its refusals follow from the codes listed
+ * for the endpoint, its access rule and its parameters; the body of each has an example with the first of its codes.
  */
 @Component
 class DocumentedResponses implements OperationCustomizer {
@@ -38,12 +38,10 @@ class DocumentedResponses implements OperationCustomizer {
     /** The name of the security scheme of the access token. */
     static final String ACCESS_TOKEN = "accessToken";
 
-    private static final Map<String, String> SUCCESSES = Map.of(
-            "200", "The request succeeded.",
-            "201", "The record was created.",
-            "204", "The request succeeded, and the response has no body.");
+    /** Empty rather than left out, since OpenAPI requires a description of every response. */
+    private static final String NO_DESCRIPTION = "";
 
-    private static final Pattern ROLE = Pattern.compile("'(\\w+)'");
+    private static final Pattern ROLE = Pattern.compile("'\\w+'");
 
     private final ErrorCodes errorCodes = ErrorCodes.read();
 
@@ -54,22 +52,18 @@ class DocumentedResponses implements OperationCustomizer {
             operation.addSecurityItem(new SecurityRequirement().addList(ACCESS_TOKEN));
         }
         var responses = operation.getResponses();
-        SUCCESSES.forEach((status, description) -> {
-            if (responses.get(status) != null) {
-                responses.get(status).setDescription(description);
-            }
-        });
+        responses.values().forEach(response -> response.setDescription(NO_DESCRIPTION));
         refusalsOf(handlerMethod, accessRule)
-                .forEach((status, codes) ->
-                        responses.addApiResponse(String.valueOf(status.value()), refusal(codes, accessRule)));
+                .forEach((status, code) -> responses.addApiResponse(String.valueOf(status.value()), refusal(code)));
         return operation;
     }
 
-    private Map<HttpStatus, List<ErrorCode>> refusalsOf(HandlerMethod handlerMethod, @Nullable String accessRule) {
+    /** The first code of each status the endpoint refuses a request with. */
+    private Map<HttpStatus, ErrorCode> refusalsOf(HandlerMethod handlerMethod, @Nullable String accessRule) {
         var names = new LinkedHashSet<>(namesFollowingFrom(handlerMethod.getMethodParameters()));
         if (accessRule != null) {
             names.add("unauthenticated");
-            if (!rolesIn(accessRule).isEmpty()) {
+            if (ROLE.matcher(accessRule).find()) {
                 names.add("access-denied");
             }
         }
@@ -77,7 +71,8 @@ class DocumentedResponses implements OperationCustomizer {
         names.add("internal-error");
         return names.stream()
                 .map(errorCodes::get)
-                .collect(Collectors.groupingBy(ErrorCode::status, TreeMap::new, Collectors.toList()));
+                .collect(
+                        Collectors.toMap(ErrorCode::status, Function.identity(), (first, next) -> first, TreeMap::new));
     }
 
     private static List<String> namesFollowingFrom(MethodParameter... parameters) {
@@ -122,23 +117,8 @@ class DocumentedResponses implements OperationCustomizer {
         return mapping == null || mapping.path().length == 0 ? "" : mapping.path()[0];
     }
 
-    private static ApiResponse refusal(List<ErrorCode> codes, @Nullable String accessRule) {
-        var descriptions = codes.stream()
-                .map(code -> "`" + code.name() + "`: " + meaningOf(code, accessRule))
-                .toList();
-        return new ApiResponse()
-                .description(
-                        descriptions.size() == 1
-                                ? descriptions.getFirst()
-                                : descriptions.stream().collect(Collectors.joining("\n- ", "- ", "")))
-                .content(ProblemSchema.contentWith(codes.getFirst()));
-    }
-
-    /** Names the roles that may call the endpoint, so whoever tries it out knows whom to sign in as. */
-    private static String meaningOf(ErrorCode code, @Nullable String accessRule) {
-        return accessRule != null && code.name().equals("access-denied")
-                ? "Only " + String.join(", ", rolesIn(accessRule)) + " may call this."
-                : code.meaning();
+    private static ApiResponse refusal(ErrorCode code) {
+        return new ApiResponse().description(NO_DESCRIPTION).content(ProblemSchema.contentWith(code));
     }
 
     /** The {@link PreAuthorize} expression of the endpoint or its controller, or null when it is open to everyone. */
@@ -148,15 +128,5 @@ class DocumentedResponses implements OperationCustomizer {
             rule = AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), PreAuthorize.class);
         }
         return rule == null ? null : rule.value();
-    }
-
-    /** The roles a {@link PreAuthorize} expression lets in, in the order {@link Role} declares them. */
-    private static List<String> rolesIn(String accessRule) {
-        return ROLE.matcher(accessRule)
-                .results()
-                .map(role -> Role.valueOf(role.group(1)))
-                .sorted()
-                .map(Role::name)
-                .toList();
     }
 }
