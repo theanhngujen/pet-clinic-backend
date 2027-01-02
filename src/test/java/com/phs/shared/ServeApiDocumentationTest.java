@@ -211,11 +211,11 @@ class ServeApiDocumentationTest extends ApiTest {
                 .contains("currentCustomerGet", "customerCreate", "customerFindByPhoneNumber", "ownInvoiceList");
     }
 
-    /** Every endpoint, also one that a later change adds. */
+    /** Every endpoint, also one that a later change adds. OpenAPI requires the description, so it is empty. */
     @Test
-    void every_status_of_an_endpoint_is_described() {
+    void no_status_of_an_endpoint_is_described() {
         // given
-        var descriptionsOfSpringdoc = List.of("OK", "Created", "No Content", "default response");
+        var noDescription = "";
 
         // when
         var documentation = documentation();
@@ -228,8 +228,7 @@ class ServeApiDocumentationTest extends ApiTest {
                             .map(response -> response.get("description").asString()))
                     .as(operation.get("operationId").asString())
                     .isNotEmpty()
-                    .noneMatch(String::isBlank)
-                    .doesNotContainAnyElementsOf(descriptionsOfSpringdoc);
+                    .containsOnly(noDescription);
             assertThat(responses.propertyNames())
                     .as(operation.get("operationId").asString())
                     .contains("500");
@@ -258,7 +257,7 @@ class ServeApiDocumentationTest extends ApiTest {
     }
 
     @Test
-    void refusals_of_an_endpoint_are_documented_with_their_codes_under_their_status() {
+    void refusals_of_an_endpoint_are_documented_under_their_status_with_an_example() {
         // given
         var bookAtClinic = CLINIC_APPOINTMENTS;
 
@@ -268,14 +267,10 @@ class ServeApiDocumentationTest extends ApiTest {
         // then
         var responses = operation(documentation, "post", bookAtClinic).get("responses");
         assertThat(responses.propertyNames()).containsExactly("201", "400", "401", "403", "404", "409", "422", "500");
-        assertThat(descriptionOf(responses, "201")).isEqualTo("The record was created.");
-        assertThat(descriptionOf(responses, "409"))
-                .contains("- `slot-full`: The Time Slot has no place left for the Service Category.")
-                .contains("- `pet-already-booked`: ");
-        assertThat(descriptionOf(responses, "403"))
-                .contains("- `access-denied`: Only CUSTOMER_SERVICE_STAFF may call this.")
-                .contains("- `not-your-clinic`: ");
-        assertThat(descriptionOf(responses, "422")).startsWith("`time-slot-not-offered`: ");
+        assertThat(exampleCodeOf(responses, "400")).isEqualTo("validation-failed");
+        assertThat(exampleCodeOf(responses, "401")).isEqualTo("unauthenticated");
+        assertThat(exampleCodeOf(responses, "403")).isEqualTo("access-denied");
+        assertThat(exampleCodeOf(responses, "422")).isEqualTo("time-slot-not-offered");
     }
 
     @Test
@@ -289,7 +284,7 @@ class ServeApiDocumentationTest extends ApiTest {
         // then
         var edit = operation(documentation, "put", medicine).get("responses");
         var create = operation(documentation, "post", MEDICINES).get("responses");
-        assertThat(descriptionOf(edit, "409")).startsWith("`concurrent-modification`: ");
+        assertThat(exampleCodeOf(edit, "409")).isEqualTo("concurrent-modification");
         assertThat(create.has("409")).isFalse();
     }
 
@@ -311,7 +306,7 @@ class ServeApiDocumentationTest extends ApiTest {
                 .isTrue();
         var signIn = operation(documentation, "post", openToEveryone);
         assertThat(signIn.has("security")).isFalse();
-        assertThat(descriptionOf(signIn.get("responses"), "401")).startsWith("`invalid-credentials`: ");
+        assertThat(exampleCodeOf(signIn.get("responses"), "401")).isEqualTo("invalid-credentials");
     }
 
     @Test
@@ -341,9 +336,9 @@ class ServeApiDocumentationTest extends ApiTest {
         assertThat(requiredFieldsOf(documented)).containsExactlyInAnyOrder("title", "status", "code", "timestamp");
     }
 
-    /** It is for trying the API out, so nothing but the statuses is explained. */
+    /** It is for trying the API out, so nothing is explained. */
     @Test
-    void documentation_has_no_notes_beside_the_statuses() {
+    void documentation_has_no_notes() {
         // given
         var titleAndVersion = List.of("title", "version");
 
@@ -418,8 +413,10 @@ class ServeApiDocumentationTest extends ApiTest {
                 .toList();
     }
 
-    private static String descriptionOf(JsonNode responses, String status) {
-        return responses.at("/" + status + "/description").asString();
+    private static String exampleCodeOf(JsonNode responses, String status) {
+        return responses
+                .at("/" + status + "/content/application~1problem+json/example/code")
+                .asString();
     }
 
     private JsonNode documentedSchema(String name) {
